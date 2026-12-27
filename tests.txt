@@ -1,0 +1,424 @@
+ Downloading crates ...
+  Downloaded fastrand v2.5.0
+  Downloaded tempfile v3.27.0
+warning: struct `Moving` is never constructed
+   --> crates\bae-text\src\layout.rs:733:19
+    |
+733 | pub(crate) struct Moving {
+    |                   ^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+warning: function `moving` is never used
+   --> crates\bae-text\src\layout.rs:743:15
+    |
+743 | pub(crate) fn moving(layouts: &[&TextLayout]) -> Option<Vec<Moving>> {
+    |               ^^^^^^
+warning: function `run_of` is never used
+  --> crates\bae-text\src\outline.rs:60:15
+   |
+60 | pub(crate) fn run_of(run: &GlyphRun, glyph: crate::layout::PositionedGlyph) -> GlyphRun {
+   |               ^^^^^^
+warning: function `wider_than_a_contour` is never used
+  --> crates\bae-text\src\outline.rs:72:15
+   |
+72 | pub(crate) fn wider_than_a_contour(run: &GlyphRun, glyph: u32, width: f64) -> bool {
+   |               ^^^^^^^^^^^^^^^^^^^^
+warning: `bae-text` (lib) generated 4 warnings
+warning: constant `STRAIGHT` is never used
+  --> crates\bae-render\src\color_pass.rs:83:7
+   |
+83 | const STRAIGHT: u32 = 1 << 30;
+   |       ^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+warning: constant `INWARDS` is never used
+  --> crates\bae-render\src\color_pass.rs:84:7
+   |
+84 | const INWARDS: u32 = 1 << 31;
+   |       ^^^^^^^
+warning: method `for_one_frame` is never used
+   --> crates\bae-render\src\source.rs:213:19
+    |
+158 | impl GpuImage {
+    | ------------- method in this implementation
+...
+213 |     pub(crate) fn for_one_frame(mut self) -> Self {
+    |                   ^^^^^^^^^^^^^
+warning: field `revision` is never read
+  --> crates\bae-render\src\source_sound.rs:59:16
+   |
+57 | pub struct CompSound {
+   |            --------- field in this struct
+58 |     /// The state of the document it was read in, by whoever read it.
+59 |     pub(crate) revision: u64,
+   |                ^^^^^^^^
+warning: `bae-render` (lib) generated 4 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 32.56s
+     Running unittests src\lib.rs (target\debug\build\bae-aex/20bd904b808843a7\out\bae_aex-20bd904b808843a7.exe)
+running 75 tests
+test catalog::dialog_test::every_installed_plugin_draws ... ignored, loads every installed effect
+test catalog::dialog_test::installed_plugin_answers_a_change ... ignored, asks the installed effect
+test catalog::dialog_test::installed_plugin_draws_its_controls ... ignored, asks the installed effect
+test catalog::dialog_test::preset_round_trip ... ignored, opens the installed effect's preset browser
+test result: ok. 71 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 2.19s
+     Running tests\point_defaults.rs (target\debug\build\bae-aex/ba5d4cdad15bc186\out\point_defaults-ba5d4cdad15bc186.exe)
+running 3 tests
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running tests\samples.rs (target\debug\build\bae-aex/e9466f5552d52b86\out\samples-e9466f5552d52b86.exe)
+running 4 tests
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src\lib.rs (target\debug\build\bae-aex-host/2853f5c32158a4d9\out\bae_aex_host-2853f5c32158a4d9.exe)
+running 81 tests
+test result: ok. 81 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+     Running unittests src\lib.rs (target\debug\build\bae-aex-runner/a7e76e5d9bee6ee5\out\bae_aex_runner-a7e76e5d9bee6ee5.exe)
+running 184 tests
+bae-aex-runner: suite AEGP Comp Suite v26
+bae-aex-runner: suite AEGP Comp Suite v25
+bae-aex-runner: suite AEGP Comp Suite v18
+bae-aex-runner: suite AEGP Stream Suite v10
+bae-aex-runner: refused a call from the plug-in (aegp/comp.rs:419, error 6)
+bae-aex-runner: refused a call from the plug-in (aegp/comp.rs:1403, error 6)
+bae-aex-runner: suite AEGP Hash Suite v1
+bae-aex-runner: suite AEGP Iterate Suite v1
+bae-aex-runner: refused a call from the plug-in (aegp/hash.rs:48, error 3)
+bae-aex-runner: suite AEGP Iterate Suite v2
+bae-aex-runner: refused a call from the plug-in (aegp/dynamic.rs:337, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp/dynamic.rs:128, error 1)
+test aegp::keyframes::tests::keys_cost ... ignored, a measurement
+bae-aex-runner: refused a call from the plug-in (aegp/streams.rs:108, error 1)
+bae-aex-runner: refused a call from the plug-in (ops/function.rs:250, error 3)
+bae-aex-runner: it asks for an expression of a layer's at other times than the frame's
+test aegp::keyframes::tests::a_layers_expression_is_told ... okbae-aex-runner: refused a call from the plug-in (aegp/keyframes.rs:196, error 3)
+bae-aex-runner: suite AEGP Stream Suite v11
+bae-aex-runner: BAE does not give stream 11 (Zoom) of layer 5 in idle time yet
+bae-aex-runner: refused a call from the plug-in (aegp/streams.rs:797, error 1)
+bae-aex-runner: suite AEGP Item Suite v14
+bae-aex-runner: suite AEGP Layer Suite v15
+bae-aex-runner: it asks for a moving layer's transform at other times than the frame's
+bae-aex-runner: refused a call from the plug-in (aegp/profiles.rs:147, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp/project.rs:58, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp/project.rs:130, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp/profiles.rs:176, error 3)
+test aegp::project::tests::the_items_of_a_frame ... bae-aex-runner: refused a call from the plug-in (aegp/project.rs:85, error 3)
+ok
+test aegp::profiles::tests::a_profile_and_back ... FAILED
+bae-aex-runner: refused a call from the plug-in (aegp/script.rs:413, error 1)
+bae-aex-runner: refused a call from the plug-in (aegp/script.rs:393, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp/streams.rs:1380, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp/streams.rs:1052, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp/streams.rs:1522, error 3)
+bae-aex-runner: discover: AEGP Layer Suite v15/11 #0 AEGP_GetCompNumLayers
+bae-aex-runner: suite AEGP Effect Suite v1
+bae-aex-runner: suite AEGP Effect Suite v2
+bae-aex-runner: suite AEGP Effect Suite v3
+bae-aex-runner: suite AEGP Light Suite v3
+bae-aex-runner: suite AEGP Effect Suite v4
+bae-aex-runner: a moving layer's transform at another time: it got the one of the frame
+bae-aex-runner: suite AEGP Effect Suite v5
+bae-aex-runner: suite AEGP Utility Suite v3
+bae-aex-runner: suite AEGP Utility Suite v5test aegp::tests::gaps_are_named ... 
+ok
+bae-aex-runner: suite AEGP Utility Suite v7
+bae-aex-runner: suite AEGP Utility Suite v10
+bae-aex-runner: suite AEGP Utility Suite v11
+bae-aex-runner: suite AEGP Utility Suite v13
+bae-aex-runner: suite PF AE App Suite v6
+bae-aex-runner: suite PF AE App Suite v7
+bae-aex-runner: suite PF AE App Suite v1
+bae-aex-runner: suite AEGP Proj Suite v9
+bae-aex-runner: refused a call from the plug-in (aegp/project.rs:326, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp/project.rs:342, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp/items.rs:127, error 3)
+test aegp::tests::persistent_data_is_text ... okbae-aex-runner: refused a call from the plug-in (aegp/comp.rs:120, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp/comp.rs:112, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp/comp.rs:845, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp/streams.rs:223, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp.rs:654, error 3)
+test aegp::tests::persistent_data_keeps_what_plug_ins_set ... bae-aex-runner: suite AEGP Memory Suite v1ok
+bae-aex-runner: refused a call from the plug-in (aegp.rs:858, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp/idle.rs:54, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp/layers.rs:29, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp.rs:619, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp.rs:533, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp.rs:545, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp.rs:601, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp.rs:1366, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp.rs:950, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp/streams.rs:918, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp/streams.rs:1024, error 3)
+test aegp::tests::sequence_setup_knows_the_time_in_the_comp ... bae-aex-runner: refused a call from the plug-in (aegp/streams.rs:1044, error 3)
+bae-aex-runner: ok
+refused a call from the plug-in (aegp.rs:913, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp/streams.rs:1131, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp/streams.rs:1616, error 3)
+bae-aex-runner: suite AEGP Dynamic Stream Suite v5
+bae-aex-runner: refused a call from the plug-in (aegp/dynamic.rs:123, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp/dynamic.rs:227, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp/dynamic.rs:257, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp/dynamic.rs:321, error 3)
+bae-aex-runner: suite AEGP Text Document Suite v1
+bae-aex-runner: suite AEGP Footage Suite v11
+bae-aex-runner: refused a call from the plug-in (aegp.rs:498, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp/text.rs:38, error 3)
+bae-aex-runner: callback not provided: AEGP Footage Suite #3 (AEGP_GetFootagePath)test aegp::tests::stream_values_are_full_resolution ... 
+ok
+bae-aex-runner: suite AEGP Marker Suite v3
+bae-aex-runner: refused a call from the plug-in (aegp/markers.rs:67, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp/markers.rs:214, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp/script.rs:244, error 3)
+bae-aex-runner: suite AEGP Text Layer Suite v1
+bae-aex-runner: refused a call from the plug-in (aegp/text.rs:85, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp/script.rs:260, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp/text.rs:211, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp.rs:1784, error 3)
+bae-aex-runner: suite AEGP Layer Mask Suite v7
+test aegp::tests::what_is_not_there_leaves_no_handle ... okbae-aex-runner: refused a call from the plug-in (aegp/masks.rs:134, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp/text.rs:209, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp/text.rs:127, error 1)
+bae-aex-runner: refused a call from the plug-in (aegp/text.rs:191, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp/register.rs:363, error 3)
+bae-aex-runner: suite PF Color Settings Suite v7
+bae-aex-runner: refused a call from the plug-in (aegp/profiles.rs:94, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp/profiles.rs:228, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp/streams.rs:280, error 1)
+bae-aex-runner: refused a call from the plug-in (aegp/profiles.rs:211, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp/times.rs:253, error 4358)
+bae-aex-runner: refused a call from the plug-in (aegp/profiles.rs:192, error 3)
+test aegp::text::tests::text_outlines_are_paths_and_missing_ones_asked_for ... bae-aex-runner: refused a call from the plug-in (aegp.rs:702, error 3)
+ok
+bae-aex-runner: suite AEGP Camera Suite v2
+bae-aex-runner: refused a call from the plug-in (aegp/camera.rs:338, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp/camera.rs:323, error 3)
+bae-aex-runner: suite AEGP Persistent Data Suite v4
+bae-aex-runner: refused a call from the plug-in (aegp.rs:2757, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp.rs:2784, error 3)
+test color::tests::colors_come_back_as_in_ae ... okbae-aex-runner: suite 
+AEGP Collection Suite v2
+refused a call from the plug-in (color.rs:339, error 516)
+bae-aex-runner: suite AEGP World Suite v3
+bae-aex-runner: refused a call from the plug-in (aegp/render.rs:504, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp/render.rs:583, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp/render.rs:654, error 3)
+bae-aex-runner: suite AEGP Render Options Suite v4
+bae-aex-runner: suite AEGP Layer Render Options Suite v2
+bae-aex-runner: refused a call from the plug-in (aegp/render.rs:100, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp/render.rs:127, error 3)
+bae-aex-runner: suite AEGP Render Suite v8
+bae-aex-runner: refused a call from the plug-in (aegp/render.rs:417, error 3)
+bae-aex-runner: refused a call from the plug-in (aegp/render.rs:430, error 3)
+bae-aex-runner: suite AEGP Comp Suite v21
+bae-aex-runner: suite AEGP Comp Suite v19
+bae-aex-runner: suite AEGP Comp Suite v15
+bae-aex-runner: suite AEGP Comp Suite v14
+bae-aex-runner: suite AEGP Comp Suite v11
+bae-aex-runner: suite AEGP Comp Suite v9
+bae-aex-runner: suite AEGP Comp Suite v7
+bae-aex-runner: suite AEGP Comp Suite v6
+bae-aex-runner: suite AEGP Comp Suite v4
+bae-aex-runner: suite AEGP Layer Suite v14
+bae-aex-runner: suite AEGP Layer Suite v13
+bae-aex-runner: suite AEGP Layer Suite v12
+bae-aex-runner: suite AEGP Layer Suite v10
+bae-aex-runner: suite AEGP Layer Suite v8
+bae-aex-runner: suite AEGP Stream Suite v9
+bae-aex-runner: suite AEGP Stream Suite v8
+bae-aex-runner: suite AEGP Stream Suite v7
+bae-aex-runner: refused a call from the plug-in (gaps.rs:171, error 516)
+bae-aex-runner: suite AEGP Stream Suite v4
+bae-aex-runner: refused a call from the plug-in (gaps.rs:172, error 516)
+bae-aex-runner: suite AEGP Layer Suite v5
+bae-aex-runner: suite AEGP Layer Suite v7
+bae-aex-runner: suite AEGP Layer Mask Suite v6
+bae-aex-runner: suite AEGP Layer Mask Suite v5
+bae-aex-runner: suite AEGP Layer Mask Suite v4
+bae-aex-runner: suite AEGP Layer Mask Suite v2
+bae-aex-runner: suite AEGP Layer Mask Suite v3
+bae-aex-runner: suite AEGP Camera Suite v1
+bae-aex-runner: suite AEGP Item Suite v13
+bae-aex-runner: suite AEGP Item Suite v11
+bae-aex-runner: suite AEGP Item Suite v10
+bae-aex-runner: suite AEGP Item Suite v7
+bae-aex-runner: suite AEGP Item Suite v6
+bae-aex-runner: suite AEGP Item Suite v5
+bae-aex-runner: suite AEGP Item Suite v4
+bae-aex-runner: suite AEGP Item Suite v3
+bae-aex-runner: suite AEGP Render Suite v1
+bae-aex-runner: suite AEGP Render Suite v2
+bae-aex-runner: suite AEGP Render Suite v3
+bae-aex-runner: suite AEGP Render Suite v5
+bae-aex-runner: suite AEGP World Suite v2
+bae-aex-runner: suite AEGP World Suite v1
+bae-aex-runner: suite AEGP Collection Suite v1
+bae-aex-runner: suite AEGP Dynamic Stream Suite v1
+bae-aex-runner: suite AEGP Dynamic Stream Suite v2
+bae-aex-runner: suite AEGP Dynamic Stream Suite v3
+bae-aex-runner: suite AEGP Render Options Suite v3
+bae-aex-runner: suite AEGP Render Options Suite v2
+bae-aex-runner: suite AEGP Render Options Suite v1
+bae-aex-runner: suite AEGP Layer Render Options Suite v1
+bae-aex-runner: suite PF Color Settings Suite v1
+bae-aex-runner: suite PF Color Settings Suite v3
+bae-aex-runner: suite PF Color Settings Suite v4
+bae-aex-runner: suite PF Color Settings Suite v5
+bae-aex-runner: suite PF Color Settings Suite v6
+bae-aex-runner: suite AEGP Marker Suite v1
+bae-aex-runner: suite AEGP Marker Suite v2
+bae-aex-runner: suite AEGP Proj Suite v8
+bae-aex-runner: suite AEGP Persistent Data Suite v3
+bae-aex-runner: suite AEGP Compute Cache v1
+bae-aex-runner: refused a call from the plug-in (aegp.rs:2255, error 3)
+bae-aex-runner: suite not provided: SP Suites Suite v1 (not a suite BAE knows)
+bae-aex-runner: suite not provided: BAE Duck Suite 1 v1 (not a suite BAE knows)
+bae-aex-runner: suite not provided: BAE Duck Suite 1 v0 (not a suite BAE knows)
+bae-aex-runner: suite not provided: BAE Duck Suite 1 v2 (not a suite BAE knows)
+bae-aex-runner: suite not provided: BAE Duck Suite 1 v3 (not a suite BAE knows)
+bae-aex-runner: refused a call from the plug-in (host.rs:4038, error 3)
+bae-aex-runner: refused a call from the plug-in (drawbot.rs:538, error 516) during EVENT
+bae-aex-runner: refused a call from the plug-in (drawbot.rs:334, error 516) during EVENT
+bae-aex-runner: refused a call from the plug-in (host/sound.rs:35, error 4)
+bae-aex-runner: suite AEGP PF Interface Suite v1
+bae-aex-runner: what the plug-in kept is left out: SEQUENCE_RESETUP failed (512)
+bae-aex-runner: refused: a layer's parent during SEQUENCE_SETUP
+bae-aex-runner: what the plug-in kept is left out: SEQUENCE_RESETUP failed (512)
+bae-aex-runner: a layer at another time: it got the one of the frame during GLOBAL_SETUP
+bae-aex-runner: refused a call from the plug-in (host.rs:526, error 3) during SMART_RENDER
+bae-aex-runner: refused a call from the plug-in (host.rs:531, error 516) during SMART_RENDER
+bae-aex-runner: refused: the layer at a time it was not rendered during SMART_RENDER
+bae-aex-runner: the system's text has not all of C:\Users\RUNNER~1\AppData\Local\Temp\bae-aex-path-5712\xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx: the plug-in gets C:\Users\RUNNER~1\AppData\Local\Temp\bae-aex-path-5712\xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+bae-aex-runner: the system's text has not all of C:\Users\RUNNER~1\AppData\Local\Temp\bae-aex-path-5712\xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx: the plug-in gets C:\Users\RUNNER~1\AppData\Local\Temp\bae-aex-path-5712\xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+bae-aex-runner: suite not provided: Combustion Basic Suite v1 (not a suite BAE knows) during GLOBAL_SETUP
+bae-aex-runner: no utility callback 0 during SMART_RENDER
+bae-aex-runner: refused a call from the plug-in (host.rs:5448, error 515) during SMART_RENDER
+bae-aex-runner: no utility callback -7 during SMART_RENDER
+bae-aex-runner: suite not provided: PF World Suite v3 (BAE knows versions 1, 2) during SMART_RENDER
+bae-aex-runner: the plug-in called the host while no command ran during SMART_RENDER
+bae-aex-runner: refused a call from the plug-in (host.rs:2074, error 512) during SMART_RENDER
+test host::tests::an_instance_is_handed_the_same_structs ... bae-aex-runner: refused a call from the plug-in (host.rs:2882, error 516)ok during SMART_RENDER
+bae-aex-runner: refused a call from the plug-in (host.rs:2935, error 516) during SMART_RENDER
+bae-aex-runner: refused a call from the plug-in (host.rs:2712, error 516) during SMART_RENDER
+bae-aex-runner: refused: a layer render BAE did not send during FRAME_SETDOWN
+bae-aex-runner: refused a call from the plug-in (host.rs:2819, error 516) during SMART_PRE_RENDER
+test host::tree::tests::tree_cost ... ignored, a measurement
+test interface::list ... ignored, prints the list
+test host::transfer_test::transfer_modes_in_float_are_aes ... bae-aex-runner: suite PF AE Adv App Suite vok1
+bae-aex-runner: suite PF AE Adv App Suite v2
+bae-aex-runner: suite PF AE Adv Time Suite v1
+bae-aex-runner: suite PF AE Adv Time Suite v2
+bae-aex-runner: suite PF AE Adv Time Suite v3
+bae-aex-runner: suite PF AE Adv Time Suite v4
+bae-aex-runner: suite AEGP Item View Suite v1
+bae-aex-runner: suite AEGP Item View Suite v2
+bae-aex-runner: suite AEGP Keyframe Suite v1
+bae-aex-runner: suite AEGP Keyframe Suite v2
+bae-aex-runner: suite AEGP Keyframe Suite v3
+bae-aex-runner: suite AEGP Keyframe Suite v4
+bae-aex-runner: suite AEGP Keyframe Suite v5
+bae-aex-runner: suite AEGP Text Layer Suite v2
+bae-aex-runner: suite AEGP Mask Outline Suite v2
+bae-aex-runner: suite AEGP Mask Outline Suite v3
+bae-aex-runner: suite AEGP Mask Outline Suite v5
+bae-aex-runner: suite AEGP Register Suite v6
+bae-aex-runner: suite AEGP Register Suite v7
+bae-aex-runner: suite AEGP Register Suite v8
+bae-aex-runner: suite AEGP Command Suite v1
+bae-aex-runner: suite AEGP Math Suite v1
+bae-aex-runner: suite AEGP Render Queue Suite v1
+bae-aex-runner: suite AEGP Render Queue Item Suite v1
+bae-aex-runner: suite AEGP Render Queue Item Suite v3
+bae-aex-runner: suite AEGP Render Queue Item Suite v4
+bae-aex-runner: suite AEGP Render Queue Item Suite v5
+bae-aex-runner: suite AEGP Output Module Suite v4
+bae-aex-runner: suite AEGP Canvas Suite v9
+bae-aex-runner: suite AEGP Canvas Suite v10
+bae-aex-runner: suite AEGP Canvas Suite v11
+bae-aex-runner: suite AEGP Canvas Suite v13
+bae-aex-runner: suite AEGP Canvas Suite v14
+bae-aex-runner: suite AEGP Artisan Util Suite v1
+bae-aex-runner: suite AEGP Artisan Util Suite v2
+bae-aex-runner: suite AEGP Light Suite v1
+bae-aex-runner: suite AEGP Light Suite v2
+bae-aex-runner: suite AEGP QueryXform Suite v1
+bae-aex-runner: suite AEGP QueryXform Suite v4
+bae-aex-runner: suite AEGP Composite Suite v4
+bae-aex-runner: suite AEGP IO In Suite v5
+bae-aex-runner: suite AEGP IO In Suite v6
+bae-aex-runner: suite AEGP IO In Suite v7
+bae-aex-runner: suite AEGP IO In Suite v8
+bae-aex-runner: suite AEGP IO Out Suite v7
+bae-aex-runner: suite AEGP IO Out Suite v8
+bae-aex-runner: suite AEGP IO Out Suite v9
+bae-aex-runner: suite AEGP File Import Manager Suite v3
+bae-aex-runner: suite AEGP File Import Manager Suite v4
+bae-aex-runner: suite AEGP Render Asyc Manager Suite v1
+bae-aex-runner: suite AEGP Tracker Suite v1
+bae-aex-runner: suite AEGP Tracker Utility Suite v1
+bae-aex-runner: suite AEGP RenderQueue Monitor Suite v1
+bae-aex-runner: suite AEGP Sound Data Suite v1
+bae-aex-runner: refused a call from the plug-in (param_utils.rs:524, error 3) during FRAME_SETDOWN
+bae-aex-runner: refused a call from the plug-in (param_utils.rs:550, error 516) during FRAME_SETDOWN
+bae-aex-runner call: Test #0 many(0x1, 0x7ff7018531f0, 0xb89fdff11c, 0xc8, 0xfffffffffffffffd, 0x401c000000000000)
+bae-aex-runner call:   Test #0 many -> 0x1b5, 2: 0xc8
+bae-aex-runner call: Test #1 (0x0, 0x0, 0x7ff701e987e0, 0x0, 0xfffffffffffffffd, 0x401c000000000000)
+bae-aex-runner call:   Test #1  -> 0x1
+bae-aex-runner call: Test #1 (0x1, 0x1, 0x7ff701e987e0, 0x36, 0xfffffffffffffffd, 0x401c000000000000)
+bae-aex-runner call:   Test #1  -> 0x2
+bae-aex-runner call: Test #1 (0x2, 0x2, 0x7ff701e987e0, 0x36, 0xfffffffffffffffd, 0x401c000000000000)
+bae-aex-runner call:   Test #1  -> 0x3
+bae-aex-runner call: Test #1 (0x3, 0x3, 0x7ff701e987e0, 0x36, 0xfffffffffffffffd, 0x401c000000000000)
+bae-aex-runner call:   Test #1  -> 0x4
+bae-aex-runner call: Test #1 (0x4, 0x4, 0x7ff701e987e0, 0x36, 0xfffffffffffffffd, 0x401c000000000000)
+bae-aex-runner call:   Test #1  -> 0x5
+bae-aex-runner call: Test #1 (0x5, 0x5, 0x7ff701e987e0, 0x36, 0xfffffffffffffffd, 0x401c000000000000)
+bae-aex-runner call:   Test #1  -> 0x6
+bae-aex-runner: refused a call from the plug-in (paths.rs:21, error 516) during FRAME_SETDOWN
+failures:
+---- aegp::profiles::tests::a_profile_and_back stdout ----
+thread 'aegp::profiles::tests::a_profile_and_back' (10032) panicked at crates\bae-aex-runner\src\aegp\profiles.rs:465:9:
+assertion `left == right` failed
+  left: 2.3999665
+ right: 2.3999937
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+failures:
+    aegp::profiles::tests::a_profile_and_back
+test result: FAILED. 180 passed; 1 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.40s
+error: test failed, to rerun pass `-p bae-aex-runner --lib`
+     Running unittests src\main.rs (target\debug\build\bae-aex-runner/11cad8a0a3aff659\out\bae_aex_runner-11cad8a0a3aff659.exe)
+running 1 test
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests\idle.rs (target\debug\build\bae-aex-runner/6680d65843fe95fd\out\idle-6680d65843fe95fd.exe)
+running 1 test
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.38s
+     Running tests\memory.rs (target\debug\build\bae-aex-runner/ee55a36409589560\out\memory-ee55a36409589560.exe)
+running 1 test
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.82s
+     Running tests\memory_limit.rs (target\debug\build\bae-aex-runner/905802640158d58c\out\memory_limit-905802640158d58c.exe)
+running 1 test
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.66s
+     Running tests\samples.rs (target\debug\build\bae-aex-runner/6775c68505e5cb72\out\samples-6775c68505e5cb72.exe)
+running 10 tests
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests\several.rs (target\debug\build\bae-aex-runner/b89108c1c482a17b\out\several-b89108c1c482a17b.exe)
+running 1 test
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.06s
+     Running tests\suites.rs (target\debug\build\bae-aex-runner/0503cdb6f1fb5778\out\suites-0503cdb6f1fb5778.exe)
+running 4 tests
+test what_suites_nobody_has_cost ... ignored, a measurement; needs After Effects
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.60s
+     Running tests\unseen.rs (target\debug\build\bae-aex-runner/0c88f5a3fce72e1a\out\unseen-0c88f5a3fce72e1a.exe)
+running 4 tests
+test what_plugins_draw_and_open ... ignored, a list; needs After Effects' plug-ins
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 12.92s
+     Running tests\unseen_idle.rs (target\debug\build\bae-aex-runner/82e2c68139c3c96b\out\unseen_idle-82e2c68139c3c96b.exe)
+running 1 test
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.15s
+   Doc-tests bae_aex
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests bae_aex_host
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests bae_aex_runner
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+error: 1 target failed:
+    `-p bae-aex-runner --lib`

@@ -1,0 +1,35 @@
+     Running unittests src\lib.rs (target\debug\build\bae-aex/20bd904b808843a7\out\bae_aex-20bd904b808843a7.exe)
+test result: ok. 71 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 2.19s
+     Running tests\point_defaults.rs (target\debug\build\bae-aex/ba5d4cdad15bc186\out\point_defaults-ba5d4cdad15bc186.exe)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running tests\samples.rs (target\debug\build\bae-aex/e9466f5552d52b86\out\samples-e9466f5552d52b86.exe)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src\lib.rs (target\debug\build\bae-aex-host/2853f5c32158a4d9\out\bae_aex_host-2853f5c32158a4d9.exe)
+test result: ok. 81 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+     Running unittests src\lib.rs (target\debug\build\bae-aex-runner/a7e76e5d9bee6ee5\out\bae_aex_runner-a7e76e5d9bee6ee5.exe)
+test aegp::profiles::tests::a_profile_and_back ... FAILED
+thread 'aegp::profiles::tests::a_profile_and_back' (10032) panicked at crates\bae-aex-runner\src\aegp\profiles.rs:465:9:
+test result: FAILED. 180 passed; 1 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.40s
+error: test failed, to rerun pass `-p bae-aex-runner --lib`
+     Running unittests src\main.rs (target\debug\build\bae-aex-runner/11cad8a0a3aff659\out\bae_aex_runner-11cad8a0a3aff659.exe)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests\idle.rs (target\debug\build\bae-aex-runner/6680d65843fe95fd\out\idle-6680d65843fe95fd.exe)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.38s
+     Running tests\memory.rs (target\debug\build\bae-aex-runner/ee55a36409589560\out\memory-ee55a36409589560.exe)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.82s
+     Running tests\memory_limit.rs (target\debug\build\bae-aex-runner/905802640158d58c\out\memory_limit-905802640158d58c.exe)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.66s
+     Running tests\samples.rs (target\debug\build\bae-aex-runner/6775c68505e5cb72\out\samples-6775c68505e5cb72.exe)
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests\several.rs (target\debug\build\bae-aex-runner/b89108c1c482a17b\out\several-b89108c1c482a17b.exe)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.06s
+     Running tests\suites.rs (target\debug\build\bae-aex-runner/0503cdb6f1fb5778\out\suites-0503cdb6f1fb5778.exe)
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.60s
+     Running tests\unseen.rs (target\debug\build\bae-aex-runner/0c88f5a3fce72e1a\out\unseen-0c88f5a3fce72e1a.exe)
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 12.92s
+     Running tests\unseen_idle.rs (target\debug\build\bae-aex-runner/82e2c68139c3c96b\out\unseen_idle-82e2c68139c3c96b.exe)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.15s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+error: 1 target failed:
