@@ -96,6 +96,11 @@ const SMALL_BLOCK: u64 = 32 << 20;
 /// the whole block they might need.)
 const SMALL_BUFFER: u64 = 16 << 20;
 
+/// BAE: a texture or buffer of so many bytes or more gets a block of its own size, which goes
+/// back with it. In the blocks of 256 MiB, pictures of 100 to 200 left as much unused as they
+/// took: a project of such had 12.9 GB of the card for 6.6.
+const OWN_BLOCK: u64 = 64 << 20;
+
 /// BAE: [`small_memory_blocks`].
 static SMALL_BLOCKS: AtomicBool = AtomicBool::new(false);
 
@@ -152,9 +157,10 @@ impl Allocator {
         })
     }
 
-    /// BAE: where new memory comes from now, and whether that is [`Self::small`].
-    fn now(&self) -> (bool, MutexGuard<'_, gpu_allocator::d3d12::Allocator>) {
-        let small = SMALL_BLOCKS.load(Ordering::Relaxed);
+    /// BAE: where `size` bytes of new memory come from now, and whether that is
+    /// [`Self::small`], in which all that is larger than its blocks has one of its own.
+    fn now(&self, size: u64) -> (bool, MutexGuard<'_, gpu_allocator::d3d12::Allocator>) {
+        let small = size >= OWN_BLOCK || SMALL_BLOCKS.load(Ordering::Relaxed);
         (small, self.of(small).lock())
     }
 
@@ -368,7 +374,7 @@ impl<'a> DeviceAllocationContext<'a> {
     ) -> Result<(Direct3D12::ID3D12Resource, Allocation), crate::DeviceError> {
         let name = desc.label.unwrap_or("Unlabeled buffer");
 
-        let (small, mut allocator) = self.mem_allocator.now();
+        let (small, mut allocator) = self.mem_allocator.now(allocation_info.SizeInBytes);
 
         let allocation_desc = AllocationCreateDesc {
             name,
@@ -407,7 +413,7 @@ impl<'a> DeviceAllocationContext<'a> {
     ) -> Result<(Direct3D12::ID3D12Resource, Allocation), crate::DeviceError> {
         let name = desc.label.unwrap_or("Unlabeled texture");
 
-        let (small, mut allocator) = self.mem_allocator.now();
+        let (small, mut allocator) = self.mem_allocator.now(allocation_info.SizeInBytes);
 
         let allocation_desc = AllocationCreateDesc {
             name,
@@ -446,7 +452,7 @@ impl<'a> DeviceAllocationContext<'a> {
     ) -> Result<(Direct3D12::ID3D12Resource, Allocation), crate::DeviceError> {
         let name = desc.label.unwrap_or("Unlabeled acceleration structure");
 
-        let (small, mut allocator) = self.mem_allocator.now();
+        let (small, mut allocator) = self.mem_allocator.now(allocation_info.SizeInBytes);
 
         let allocation_desc = AllocationCreateDesc {
             name,
@@ -692,7 +698,11 @@ impl<'a> DeviceAllocationContext<'a> {
 
         let memblock_size = match location {
             MemoryLocation::Unknown => unreachable!(),
-            _ if SMALL_BLOCKS.load(Ordering::Relaxed) => SMALL_BLOCK,
+            _ if allocation_info.SizeInBytes >= OWN_BLOCK
+                || SMALL_BLOCKS.load(Ordering::Relaxed) =>
+            {
+                SMALL_BLOCK
+            }
             MemoryLocation::GpuOnly => self.mem_allocator.device_memblock_size,
             MemoryLocation::CpuToGpu | MemoryLocation::GpuToCpu => {
                 self.mem_allocator.host_memblock_size
