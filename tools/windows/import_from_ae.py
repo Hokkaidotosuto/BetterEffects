@@ -274,6 +274,49 @@ def imports(me, results):
     time.sleep(3)
     keymaps()
     press_and_see("only shortcuts, F5", VK_KEY)
+    me.open()
+    me.click("Put Back")
+    press(ENTER)
+    time.sleep(1)
+    press(ESC)
+    time.sleep(1)
+
+    # Put Back asks where a workspace was changed after the import.
+    asks = "Put Back deletes the"
+    me.open()
+    me.click("Import")
+    me.sees(said("Done"))
+    me.click("Done")
+    me.mouse.settle()
+    close = [n for n in me.mouse.panels.read() if n[0].startswith(SCRIPT) and "Close" in n[0]]
+    print("to close:", close, [n[0] for n in me.mouse.panels.read() if "Close" in n[0]], flush=True)
+    if close:
+        me.mouse.hand.click(((close[0][1] + close[0][3]) / 2, (close[0][2] + close[0][4]) / 2))
+    else:
+        click(*me.mouse.middle(f"^{SCRIPT}$"))
+        press(CTRL, ord("W"))
+    time.sleep(2)
+    gone = not [n for n in me.mouse.panels.read() if n[0] == "The panel is open"]
+    results.add(gone, "ASK: the script's panel is closed after the import")
+    me.shot("changed")
+    me.open()
+    me.click("Put Back")
+    time.sleep(2)
+    said_so = [n[0] for n in me.mouse.panels.read() if asks in n[0]]
+    me.shot("asked")
+    results.add(bool(said_so), f"ASK: Put Back asks first: {said_so}")
+    press(ESC)
+    time.sleep(2)
+    me.shot("not put back")
+    still = bool(me.mouse.rects("^Put Back$"))
+    results.add(still, "ASK: Cancel leaves everything as it is")
+    me.click("Put Back")
+    time.sleep(2)
+    press(ENTER)
+    time.sleep(3)
+    done = [n[0] for n in me.mouse.panels.read() if "as it was before the import" in n[0]]
+    me.shot("put back after all")
+    results.add(bool(done), f"ASK: Put Back in the question does it: {done}")
 
 
 def looks_the_same(results, places, me):
