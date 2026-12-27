@@ -1506,9 +1506,9 @@ fn animation_presets_save_and_apply_effects_with_their_values() {
     );
     // Save: the layer's effects and their values.
     let preset = crate::presets::preset_of(&fx.stage, &[blur], bae_model::Time::ZERO);
-    assert_eq!(preset.effects[0].match_name, "ADBE Gaussian Blur 2");
+    assert_eq!(preset.content.effects[0].match_name, "ADBE Gaussian Blur 2");
     assert_eq!(
-        preset.effects[0].values.get("param:1"),
+        preset.content.effects[0].values.get("param:1"),
         Some(&Value::Float(25.0))
     );
     // Apply to another layer: the effect with the stored value, one step.
@@ -1517,7 +1517,7 @@ fn animation_presets_save_and_apply_effects_with_their_values() {
     let other = PrimPath::new(other["path"].as_str().unwrap()).unwrap();
     let out = fx.run(
         "effect.apply_preset",
-        json!({"layers": [other], "effects": preset.effects}),
+        json!({"layers": [other], "effects": preset.content.effects}),
     );
     let applied = PrimPath::new(out["effects"][0].as_str().unwrap()).unwrap();
     let v = fx.stage.prim(&applied).unwrap();
@@ -1549,7 +1549,7 @@ fn animation_presets_save_and_apply_effects_with_their_values() {
         &mut cx,
         std::slice::from_ref(&other),
         &source,
-        &preset.effects.clone().into(),
+        &preset.content.effects.clone().into(),
     );
     fx.exec_all(requests);
     assert_eq!(recent.names(), ["Blur 25"]);
@@ -1900,9 +1900,36 @@ fn after_effects_presets_are_listed_in_their_folders() {
         std::fs::create_dir_all(file.parent().unwrap()).unwrap();
         std::fs::write(file, bytes).unwrap();
     }
+    // The user's own in After Effects' documents, one of them in both places;
+    // an older version that has one preset the newer does not.
+    let (own, older) = (dir.path().join("documents"), dir.path().join("older"));
+    for file in [
+        own.join("自己的.ffx"),
+        own.join("Top.baepreset"),
+        older.join("Text/Text Loose.ffx"),
+        older.join("Gone.ffx"),
+    ] {
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(file, b"not read yet").unwrap();
+    }
     let index = |ae: Option<std::path::PathBuf>| {
-        let find = move || Some(("After Effects 2026".to_owned(), ae.clone()?));
-        let index = std::sync::Arc::new(PresetIndex::new(user.clone(), Box::new(find)));
+        let folder = |app: &str, path: &std::path::Path, own| bae_aex::PresetFolder {
+            app: app.to_owned(),
+            path: path.to_owned(),
+            own,
+        };
+        let folders: Vec<_> = ae
+            .into_iter()
+            .flat_map(|ae| {
+                [
+                    folder("After Effects 2026", &own, true),
+                    folder("After Effects 2026", &ae, false),
+                    folder("After Effects 2025", &older, false),
+                ]
+            })
+            .collect();
+        let find = Box::new(move || folders.clone());
+        let index = std::sync::Arc::new(PresetIndex::new(user.clone(), find));
         index.scan();
         index
     };
@@ -1951,9 +1978,17 @@ fn after_effects_presets_are_listed_in_their_folders() {
     assert_eq!(bae_motion::effect::effects_of(&fx.stage, &layer).len(), 2);
 
     click(&mut fx, &mut panel, "User Presets");
-    assert!(find(&fx, &mut panel, "Top").is_some());
+    let tops = drawn_texts(&fx, &mut panel);
+    assert_eq!(tops.iter().filter(|t| *t == "Top").count(), 1);
+    assert!(find(&fx, &mut panel, "自己的").is_some());
     click(&mut fx, &mut panel, "Mine");
     assert!(find(&fx, &mut panel, "Deep").is_some());
+
+    click(&mut fx, &mut panel, "After Effects 2025");
+    assert!(find(&fx, &mut panel, "Gone").is_some());
+    // (The newer one's folder and the effects' category.)
+    let texts = drawn_texts(&fx, &mut panel);
+    assert_eq!(texts.iter().filter(|t| *t == "Text").count(), 2);
 }
 
 /// There can be thousands of presets: the panel lays out the ones in sight, and those further
@@ -1970,7 +2005,7 @@ fn presets_out_of_sight_are_not_laid_out() {
     for n in 0..600 {
         std::fs::write(dir.path().join(format!("Preset {n:03}.baepreset")), &preset).unwrap();
     }
-    let index = PresetIndex::new(dir.path().to_owned(), Box::new(|| None));
+    let index = PresetIndex::new(dir.path().to_owned(), Box::new(Vec::new));
     index.scan();
     fx.resources.insert(std::sync::Arc::new(index));
     let session = fx.resources.get::<SharedSession>().unwrap().clone();
@@ -2631,7 +2666,7 @@ fn animation_presets_keep_their_keyframes_from_the_current_time() {
     let other = fx.solid();
     let out = fx.run(
         "effect.apply_preset",
-        json!({"layers": [other], "effects": preset.effects, "time": secs(3.0)}),
+        json!({"layers": [other], "effects": preset.content.effects, "time": secs(3.0)}),
     );
     let applied = PrimPath::new(out["effects"][0].as_str().unwrap()).unwrap();
     let times = |attr: &str| -> Vec<f64> {

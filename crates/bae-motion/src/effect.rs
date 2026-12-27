@@ -17,6 +17,7 @@
 use std::sync::Arc;
 
 use bae_app::Registry;
+use bae_model::Command as _;
 use bae_model::effect::{PointDefaultSpace, param_attr};
 use bae_model::{
     AttrSpec, CommandError, CommandRegistry, DynCommand, EffectDef, Keyframe, Op, ParamKind, Place,
@@ -182,6 +183,9 @@ pub struct PresetEffect {
     /// presets: those with an expression).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub fractions: Vec<String>,
+    /// Puppet pins and paint strokes; keys from the playhead, too.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub children: Vec<bae_model::PrimTree>,
 }
 
 impl PresetEffect {
@@ -207,21 +211,31 @@ pub struct PresetProperty {
     pub keys: Vec<(Time, Keyframe)>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expression: Option<String>,
-    /// The pixel aspect ratio of the comp a position is in (AE presets): a
-    /// comp with another gets it as wide on the screen.
+    /// The pixel aspect ratio of the comp a position is in, of the layer an
+    /// anchor point is in (AE presets): one with another gets it as wide on
+    /// the screen.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pixel_aspect: Option<f64>,
 }
 
-/// A Photoshop layer style an animation preset turns on (AE presets: Layer
-/// Styles ▸ Drop Shadow …), with the values it stores.
+/// A Photoshop layer style an animation preset adds (AE presets: Layer
+/// Styles ▸ Drop Shadow …), with what it stores of it.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct PresetStyle {
     /// `dropShadow`, `outerGlow` … ([`bae_model::layer_styles::GROUPS`]).
     pub style: String,
+    /// Whether it comes switched off.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub disabled: bool,
     /// `param:<id>` → value.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub values: std::collections::BTreeMap<String, Value>,
+    /// Keys relative to the playhead, in composition time.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub keys: std::collections::BTreeMap<String, Vec<(Time, Keyframe)>>,
+    /// `param:<id>` → expression.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub expressions: std::collections::BTreeMap<String, String>,
 }
 
 /// Layer contents an animation preset adds (AE presets: masks, shape items,
@@ -249,17 +263,8 @@ impl ApplyPreset {
 #[derive(Deserialize, JsonSchema)]
 pub struct ApplyPresetParams {
     pub layers: Vec<PrimPath>,
-    #[serde(default)]
-    pub effects: Vec<PresetEffect>,
-    /// Layer properties the preset sets.
-    #[serde(default)]
-    pub properties: Vec<PresetProperty>,
-    /// Layer styles the preset turns on.
-    #[serde(default)]
-    pub styles: Vec<PresetStyle>,
-    /// Layer contents the preset adds.
-    #[serde(default)]
-    pub contents: Vec<PresetLayerContent>,
+    #[serde(flatten)]
+    pub preset: crate::preset::PresetContent,
     #[serde(default)]
     pub time: Time,
     /// With no `layers`: a new layer in this comp, named after the preset,
@@ -273,13 +278,24 @@ impl ApplyPresetParams {
     /// applied with no layer on a new text layer.
     fn has_text(&self) -> bool {
         let unmapped = bae_interop_ae::names::encode_names(&["ADBE Text Properties"]);
-        self.contents.iter().any(|c| c.container == "animators")
-            || self.properties.iter().any(|p| {
+        self.preset
+            .contents
+            .iter()
+            .any(|c| c.container == "animators")
+            || self.preset.properties.iter().any(|p| {
                 p.attr.starts_with(&unmapped)
                     || bae_model::schema::attr_def(&PrimType::LAYER, &p.attr)
                         .is_some_and(|d| d.kinds == ["text"])
             })
     }
+}
+
+/// What a preset was put on and added.
+#[derive(Clone, Debug, Serialize, JsonSchema)]
+pub struct AppliedPreset {
+    /// The layers it went on, the one made for it too.
+    pub layers: Vec<PrimPath>,
+    pub effects: Vec<PrimPath>,
 }
 
 /// The layer [`ApplyPreset`] makes for a preset applied with no layer: a
@@ -288,7 +304,9 @@ impl ApplyPresetParams {
 #[derive(Deserialize, JsonSchema)]
 pub struct NewPresetLayer {
     pub comp: PrimPath,
-    pub name: String,
+    /// Its name (none: as any new layer's).
+    #[serde(default)]
+    pub name: Option<String>,
     /// A text layer even for a preset without text properties.
     #[serde(default)]
     pub text: bool,
@@ -296,7 +314,7 @@ pub struct NewPresetLayer {
 
 impl bae_model::Command for ApplyPreset {
     type Params = ApplyPresetParams;
-    type Output = EffectsOutput;
+    type Output = AppliedPreset;
     const ID: &'static str = "effect.apply_preset";
     const TITLE: &'static str = "Apply Animation Preset";
     const DESCRIPTION: &'static str = "Apply an animation preset (AE: Animation > Apply Animation Preset, Effects & Presets): add its effects with their stored parameter values, keys and expressions to each layer, at the bottom of the stack, and set the layer properties it stores. Keys start at `time`. One undo step.";
@@ -305,12 +323,8 @@ impl bae_model::Command for ApplyPreset {
         &self,
         tx: &mut Transaction<'_>,
         mut p: Self::Params,
-    ) -> Result<EffectsOutput, CommandError> {
-        if p.effects.is_empty()
-            && p.properties.is_empty()
-            && p.styles.is_empty()
-            && p.contents.is_empty()
-        {
+    ) -> Result<AppliedPreset, CommandError> {
+        if p.preset.is_empty() {
             return Err(fail("the preset has nothing to apply"));
         }
         if p.layers.is_empty() {
@@ -319,7 +333,7 @@ impl bae_model::Command for ApplyPreset {
             };
             let kind = if new.text || p.has_text() {
                 "text"
-            } else if p.contents.iter().any(|c| c.container == query::CONTENTS) {
+            } else if (p.preset.contents.iter()).any(|c| c.container == query::CONTENTS) {
                 "shape"
             } else {
                 "solid"
@@ -333,6 +347,7 @@ impl bae_model::Command for ApplyPreset {
         // A pseudo effect is defined by the preset when the app does not
         // know it (AE's own effects never are).
         let defs: Vec<Arc<EffectDef>> = p
+            .preset
             .effects
             .iter()
             .map(|e| {
@@ -355,232 +370,394 @@ impl bae_model::Command for ApplyPreset {
             if !query::is_layer(tx.stage(), layer) {
                 return Err(fail(format!("{layer} is not a layer")));
             }
-            for (e, def) in p.effects.iter().zip(&defs) {
-                // Named like any new instance (AE numbers repeats).
-                let effect = add_instance(tx, layer, def, None)?;
-                if let Some(name) = e.name.as_deref().filter(|n| *n != def.name) {
-                    let display = instance_name(tx.stage(), layer, name);
-                    set(tx, &effect, "name", Value::String(display))?;
+            self.apply(tx, layer, &p.preset, &defs, p.time, &mut out)?;
+        }
+        Ok(AppliedPreset {
+            layers: p.layers,
+            effects: out,
+        })
+    }
+}
+
+impl ApplyPreset {
+    /// Puts a preset on one layer, its keys from comp time `time` on; what
+    /// the layer has no place for is left out (AE 26.2.1).
+    fn apply(
+        &self,
+        tx: &mut Transaction<'_>,
+        layer: &PrimPath,
+        preset: &crate::preset::PresetContent,
+        defs: &[Arc<EffectDef>],
+        time: Time,
+        out: &mut Vec<PrimPath>,
+    ) -> Result<(), CommandError> {
+        let kind = query::layer_kind(tx.stage(), layer);
+        let kind = kind.as_deref().unwrap_or_default();
+        // Cameras and lights have no picture for effects and masks to work on.
+        let has_picture = !matches!(kind, "camera" | "light");
+        let has_styles = has_picture && kind != "null";
+        // A list the preset has whole takes the place of the layer's.
+        for folder in &preset.replaces {
+            if folder == bae_model::layer_styles::PRIM {
+                if has_styles {
+                    edit_styles(tx, layer, crate::layer_styles::Operation::RemoveAll)?;
                 }
-                if find_def(&self.defs, &e.match_name).is_none()
-                    && let Ok(json) = serde_json::to_string(def.as_ref())
-                {
-                    set(
-                        tx,
-                        &effect,
-                        bae_model::effect::DEFINITION_ATTR,
-                        Value::String(json),
-                    )?;
-                }
-                if e.disabled {
-                    set(tx, &effect, "enabled", Value::Bool(false))?;
-                }
-                // Parameters, and the Compositing Options of AE presets.
-                let settable = |attr: &str| {
-                    bae_model::effect::param_id(attr).is_some()
-                        || bae_interop_ae::aep::is_compositing_attr(attr)
-                };
-                let is_point = |attr: &str| {
-                    bae_model::effect::param_id(attr)
-                        .and_then(|id| def.param(id))
-                        .is_some_and(|p| matches!(p.kind, ParamKind::Point | ParamKind::Point3d))
-                };
-                let scale = |tx: &Transaction<'_>, attr: &str| {
-                    is_point(attr)
-                        .then(|| e.point_scale(tx.stage(), layer, attr))
-                        .flatten()
-                };
-                for (attr, value) in &e.values {
-                    if attr.starts_with("param:")
-                        || bae_interop_ae::aep::is_compositing_attr(attr)
-                        || attr == bae_model::effect::STATE_ATTR
-                    {
-                        let mut value = value.clone();
-                        if let Some(by) = scale(tx, attr) {
-                            value.scale_points(by);
-                        }
-                        set(tx, &effect, attr, value)?;
-                    }
-                }
-                for (attr, keys) in &e.keys {
-                    if !settable(attr) {
-                        return Err(fail("expected an effect parameter for the preset keys"));
-                    }
-                    let by = scale(tx, attr);
-                    for (offset, keyframe) in keys {
-                        let time =
-                            query::to_key_time(tx.stage(), &effect, p.time.saturating_add(*offset));
-                        let mut keyframe = keyframe.clone();
-                        if let Some(by) = by {
-                            keyframe.scale_points(by);
-                        }
-                        tx.apply(Op::SetKeyframe {
-                            path: effect.clone(),
-                            attr: attr.clone(),
-                            time,
-                            keyframe,
-                        })?;
-                    }
-                }
-                for (attr, source) in &e.expressions {
-                    if !settable(attr) {
-                        return Err(fail(
-                            "expected an effect parameter for the preset expressions",
-                        ));
-                    }
-                    tx.apply(Op::SetExpression {
-                        path: effect.clone(),
-                        attr: attr.clone(),
-                        expression: Some(bae_model::Expression::new(source.clone())),
-                    })?;
-                }
-                out.push(effect);
+                continue;
             }
-            // Contents (masks, shape items, text animators), each into its
-            // folder where the layer has one (text animators: text layers).
-            let mut placed: Vec<(PrimPath, PrimPath)> = Vec::new();
-            for item in &p.contents {
-                let from = PrimPath::new(&format!(
-                    "{}/{}/{}",
-                    bae_interop_ae::aep::PRESET_LAYER,
-                    item.container,
-                    item.tree.name
-                ))
-                .map_err(|e| fail(e.to_string()))?;
-                let Some(parent) = crate::content::content_container(tx.stage(), layer, &from)
-                else {
-                    continue;
-                };
-                let mut tree = item.tree.clone();
-                let sourced = tx
-                    .stage()
-                    .prim(layer)
-                    .is_some_and(|v| v.value("source").is_some());
-                // AE 26.2.1: a text or shape layer's middle is that of one
-                // pixel.
-                if item.container == "masks" {
-                    let size = layer_size(tx.stage(), layer).filter(|_| sourced);
+            let prims = tx.stage().children(&child(layer, folder)?);
+            crate::content::DeleteContent.run(tx, crate::content::DeleteContentParams { prims })?;
+        }
+        let mut effects = Vec::new();
+        for (e, def) in preset.effects.iter().zip(defs).filter(|_| has_picture) {
+            effects.push(self.add_effect(tx, layer, e, def, time)?);
+        }
+        // Contents (masks, shape items, text animators), each into its folder
+        // where the layer has one (text animators: text layers).
+        let mut placed: Vec<(PrimPath, PrimPath)> = Vec::new();
+        for item in &preset.contents {
+            let from = PrimPath::new(&format!(
+                "{}/{}/{}",
+                bae_interop_ae::aep::PRESET_LAYER,
+                item.container,
+                item.tree.name
+            ))
+            .map_err(|e| fail(e.to_string()))?;
+            let masks = item.container == "masks";
+            let parent = crate::content::content_container(tx.stage(), layer, &from);
+            let Some(parent) = parent.filter(|_| has_picture || !masks) else {
+                continue;
+            };
+            let mut tree = item.tree.clone();
+            name_new_items(&mut tree);
+            if masks {
+                let size = layer_size(tx.stage(), layer);
+                if !tree.spec.attrs.contains_key("path") {
+                    let path = Value::Bezier(new_mask_path(size.unwrap_or_default()).into());
+                    let attrs = &mut tree.spec.attrs;
+                    attrs.insert("path".into(), AttrSpec::with_value(path));
+                } else {
+                    let sourced = tx.stage().prim(layer);
+                    let sourced = sourced.is_some_and(|v| v.value("source").is_some());
+                    // AE 26.2.1: a text or shape layer's middle is that of one
+                    // pixel.
+                    let size = size.filter(|_| sourced);
                     move_paths(&mut tree, size.unwrap_or([1.0, 1.0]).map(|v| v / 2.0));
                 }
-                let out = crate::content::PasteContent.run(
-                    tx,
-                    crate::content::PasteContentParams {
-                        parent,
-                        items: vec![crate::content::CopiedContent {
-                            path: from.clone(),
-                            tree,
-                        }],
-                        at: None,
-                    },
-                )?;
-                placed.extend(out.prims.into_iter().map(|to| (from.clone(), to)));
             }
-            // A reference to a part of the preset (a text path's mask)
-            // follows it; none when the layer did not take that part.
-            let follow = |v: &Value| -> Option<Value> {
-                match v {
-                    Value::PrimRef(r)
-                        if r.as_str().starts_with(bae_interop_ae::aep::PRESET_LAYER) =>
-                    {
-                        placed
-                            .iter()
-                            .find_map(|(f, t)| r.reparent(f, t))
-                            .map(Value::PrimRef)
-                    }
-                    v => Some(v.clone()),
+            let key_time = |t| query::to_key_time(tx.stage(), layer, time.saturating_add(t));
+            crate::preset::retime(&mut tree, &key_time);
+            placed.push((from, crate::content::append(tx, &parent, tree)?));
+        }
+        // A reference to a part of the preset (a text path's mask) follows it;
+        // none when the layer did not take that part.
+        let follow = |v: &Value| -> Option<Value> {
+            match v {
+                Value::PrimRef(r) if r.as_str().starts_with(bae_interop_ae::aep::PRESET_LAYER) => {
+                    let mut at = placed.iter().filter_map(|(f, t)| r.reparent(f, t));
+                    at.next().map(Value::PrimRef)
                 }
-            };
-            // The masks effects are limited to are there now.
-            let added = out.len() - p.effects.len();
-            for (e, effect) in p.effects.iter().zip(&out[added..]) {
-                let mask = e.values.get(bae_model::effect::MASK_ATTR);
-                if let Some(mask) = mask.and_then(follow) {
-                    set(tx, effect, bae_model::effect::MASK_ATTR, mask)?;
-                }
+                v => Some(v.clone()),
             }
-            // A layer takes only the properties it has (text options: text
-            // layers), as in AE.
-            let kind = query::layer_kind(tx.stage(), layer);
-            let has = |attr: &str| {
-                bae_model::schema::attr_def(&PrimType::LAYER, attr).is_none_or(|d| {
-                    d.kinds.is_empty() || kind.as_deref().is_some_and(|k| d.kinds.contains(&k))
-                })
-            };
-            let per_char = |p: &PresetProperty| p.attr == bae_interop_ae::aep::PER_CHAR_3D;
-            if p.properties.iter().any(|p| per_char(p) && has(&p.attr)) {
-                set(tx, layer, "three_d", Value::Bool(true))?;
-            }
-            // A 2D layer does not get what only a 3D one has (AE 26.2.1).
-            let three_d = tx.stage().prim(layer).is_some_and(|v| {
-                query::static_value(&v, "three_d").and_then(|v| v.as_bool()) == Some(true)
-            });
-            let has = |attr: &str| {
-                has(attr)
-                    && (three_d
-                        || !matches!(
-                            attr,
-                            "transform:rotation_x"
-                                | "transform:rotation_y"
-                                | "transform:orientation"
-                        ))
-            };
-            for property in p.properties.iter().filter(|p| has(&p.attr)) {
-                let by = property
-                    .pixel_aspect
-                    .map(|from| [from / comp_aspect(tx.stage(), layer), 1.0]);
-                if let Some(value) = &property.value {
-                    let Some(mut value) = follow(value) else {
-                        continue;
-                    };
-                    if let Some(by) = by {
-                        value.scale_points(by);
-                    }
-                    set(tx, layer, &property.attr, value)?;
-                }
-                if !property.keys.is_empty() {
-                    crate::util::check_animatable(tx.stage(), layer, &property.attr)?;
-                }
-                tx.ensure_spec(layer)?;
-                for (offset, keyframe) in &property.keys {
-                    let time =
-                        query::to_key_time(tx.stage(), layer, p.time.saturating_add(*offset));
-                    let mut keyframe = keyframe.clone();
-                    if let Some(by) = by {
-                        keyframe.scale_points(by);
-                    }
-                    tx.apply(Op::SetKeyframe {
-                        path: layer.clone(),
-                        attr: property.attr.clone(),
-                        time,
-                        keyframe,
-                    })?;
-                }
-                if let Some(source) = &property.expression {
-                    tx.apply(Op::SetExpression {
-                        path: layer.clone(),
-                        attr: property.attr.clone(),
-                        expression: Some(bae_model::Expression::new(source.clone())),
-                    })?;
-                }
-            }
-            for style in &p.styles {
-                crate::layer_styles::EditStyles.run(
-                    tx,
-                    crate::layer_styles::Params {
-                        layers: vec![layer.clone()],
-                        operation: crate::layer_styles::Operation::Add {
-                            style: style.style.clone(),
-                        },
-                    },
-                )?;
-                let prim = child(layer, bae_model::layer_styles::PRIM)?;
-                for (attr, value) in &style.values {
-                    set(tx, &prim, attr, value.clone())?;
-                }
+        };
+        // The masks effects are limited to are there now.
+        for (e, effect) in preset.effects.iter().zip(&effects) {
+            let mask = e.values.get(bae_model::effect::MASK_ATTR);
+            if let Some(mask) = mask.and_then(follow) {
+                set(tx, effect, bae_model::effect::MASK_ATTR, mask)?;
             }
         }
-        Ok(EffectsOutput { effects: out })
+        out.extend(effects);
+        set_properties(tx, layer, kind, &preset.properties, time, &follow)?;
+        for style in preset.styles.iter().filter(|_| has_styles) {
+            add_style(tx, layer, style, time)?;
+        }
+        Ok(())
     }
+
+    /// Adds one effect of a preset at the bottom of the layer's.
+    fn add_effect(
+        &self,
+        tx: &mut Transaction<'_>,
+        layer: &PrimPath,
+        e: &PresetEffect,
+        def: &EffectDef,
+        from: Time,
+    ) -> Result<PrimPath, CommandError> {
+        // Named like any new instance (AE numbers repeats).
+        let effect = add_instance(tx, layer, def, None)?;
+        if let Some(name) = e.name.as_deref().filter(|n| *n != def.name) {
+            let display = instance_name(tx.stage(), layer, name);
+            set(tx, &effect, "name", Value::String(display))?;
+        }
+        if find_def(&self.defs, &e.match_name).is_none()
+            && let Ok(json) = serde_json::to_string(def)
+        {
+            let attr = bae_model::effect::DEFINITION_ATTR;
+            set(tx, &effect, attr, Value::String(json))?;
+        }
+        if e.disabled {
+            set(tx, &effect, "enabled", Value::Bool(false))?;
+        }
+        // Parameters, and the Compositing Options of AE presets.
+        let settable = |attr: &str| {
+            bae_model::effect::param_id(attr).is_some()
+                || bae_interop_ae::aep::is_compositing_attr(attr)
+        };
+        let is_point = |attr: &str| {
+            bae_model::effect::param_id(attr)
+                .and_then(|id| def.param(id))
+                .is_some_and(|p| matches!(p.kind, ParamKind::Point | ParamKind::Point3d))
+        };
+        let scale = |tx: &Transaction<'_>, attr: &str| {
+            is_point(attr)
+                .then(|| e.point_scale(tx.stage(), layer, attr))
+                .flatten()
+        };
+        for (attr, value) in &e.values {
+            if attr.starts_with("param:")
+                || bae_interop_ae::aep::is_compositing_attr(attr)
+                || attr == bae_model::effect::STATE_ATTR
+            {
+                let mut value = value.clone();
+                if let Some(by) = scale(tx, attr) {
+                    value.scale_points(by);
+                }
+                set(tx, &effect, attr, value)?;
+            }
+        }
+        for (attr, keys) in &e.keys {
+            if !settable(attr) {
+                return Err(fail("expected an effect parameter for the preset keys"));
+            }
+            let by = scale(tx, attr);
+            put_keys(tx, &effect, attr, keys, from, by)?;
+        }
+        for (attr, source) in &e.expressions {
+            if !settable(attr) {
+                return Err(fail(
+                    "expected an effect parameter for the preset expressions",
+                ));
+            }
+            put_expression(tx, &effect, attr, source)?;
+        }
+        for tree in &e.children {
+            let mut tree = tree.clone();
+            let key_time = |t| query::to_key_time(tx.stage(), &effect, from.saturating_add(t));
+            crate::preset::retime(&mut tree, &key_time);
+            let path = child(&effect, &tree.name)?;
+            insert(tx, &path, tree, None, Place::Last)?;
+        }
+        Ok(effect)
+    }
+}
+
+/// The path AE gives a new mask that got none: the layer's edge.
+fn new_mask_path([w, h]: [f64; 2]) -> bae_model::BezierPath {
+    bae_model::BezierPath {
+        vertices: vec![[0.0, 0.0], [0.0, h], [w, h], [w, 0.0]],
+        in_tangents: vec![[0.0; 2]; 4],
+        out_tangents: vec![[0.0; 2]; 4],
+        closed: true,
+        feather: Vec::new(),
+    }
+}
+
+/// Writes a preset's keys, counted from comp time `from`; points scaled `by`.
+fn put_keys(
+    tx: &mut Transaction<'_>,
+    path: &PrimPath,
+    attr: &str,
+    keys: &[(Time, Keyframe)],
+    from: Time,
+    by: Option<[f64; 2]>,
+) -> Result<(), CommandError> {
+    for (offset, keyframe) in keys {
+        let time = query::to_key_time(tx.stage(), path, from.saturating_add(*offset));
+        let mut keyframe = keyframe.clone();
+        if let Some(by) = by {
+            keyframe.scale_points(by);
+        }
+        tx.apply(Op::SetKeyframe {
+            path: path.clone(),
+            attr: attr.to_owned(),
+            time,
+            keyframe,
+        })?;
+    }
+    Ok(())
+}
+
+fn put_expression(
+    tx: &mut Transaction<'_>,
+    path: &PrimPath,
+    attr: &str,
+    source: &str,
+) -> Result<(), CommandError> {
+    tx.apply(Op::SetExpression {
+        path: path.clone(),
+        attr: attr.to_owned(),
+        expression: Some(bae_model::Expression::new(source)),
+    })?;
+    Ok(())
+}
+
+/// Sets the layer properties a preset has, those the layer has: text options
+/// on text layers, a 3D layer's on 3D ones (AE 26.2.1).
+fn set_properties(
+    tx: &mut Transaction<'_>,
+    layer: &PrimPath,
+    kind: &str,
+    properties: &[PresetProperty],
+    time: Time,
+    follow: &dyn Fn(&Value) -> Option<Value>,
+) -> Result<(), CommandError> {
+    use crate::dimensions::{COMPONENTS, POSITION, SeparateDimensions, SeparateDimensionsParams};
+    let of_kind = |attr: &str| {
+        bae_model::schema::attr_def(&PrimType::LAYER, attr)
+            .is_none_or(|d| d.kinds.is_empty() || d.kinds.contains(&kind))
+    };
+    let on = |stage: &Stage, attr: &str| {
+        let layer = stage.prim(layer);
+        let value = layer.and_then(|v| query::static_value(&v, attr));
+        value.and_then(|v| v.as_bool()) == Some(true)
+    };
+    let per_char = |p: &PresetProperty| p.attr == bae_interop_ae::aep::PER_CHAR_3D;
+    if properties.iter().any(|p| per_char(p) && of_kind(&p.attr)) {
+        set(tx, layer, "three_d", Value::Bool(true))?;
+    }
+    let three_d = on(tx.stage(), "three_d") || matches!(kind, "camera" | "light");
+    let has = |attr: &str| {
+        let in_3d = matches!(
+            attr,
+            "transform:rotation_x"
+                | "transform:rotation_y"
+                | "transform:orientation"
+                | "transform:position_z"
+        ) || attr.starts_with("material:")
+            || attr.starts_with("geometry:");
+        of_kind(attr)
+            && (three_d || !in_3d)
+            // Time Remapping is of what has a time of its own.
+            && (attr != "time_remap" || matches!(kind, "footage" | "pre_comp" | "audio"))
+    };
+    // X Position alone separates the dimensions, Position joins them again.
+    let one = properties
+        .iter()
+        .any(|p| COMPONENTS.contains(&p.attr.as_str()));
+    if one || properties.iter().any(|p| p.attr == POSITION) {
+        let params = SeparateDimensionsParams {
+            layers: vec![layer.clone()],
+            separated: Some(one),
+        };
+        SeparateDimensions.run(tx, params)?;
+    }
+    for property in properties.iter().filter(|p| has(&p.attr)) {
+        let attr = &property.attr;
+        let by = property.pixel_aspect.map(|from| {
+            let to = match attr.as_str() {
+                "transform:anchor_point" => layer_aspect(tx.stage(), layer),
+                _ => comp_aspect(tx.stage(), layer),
+            };
+            [from / to, 1.0]
+        });
+        if attr == "time_remap" {
+            set(tx, layer, "time_remap_enabled", Value::Bool(true))?;
+        }
+        if let Some(value) = &property.value {
+            let Some(mut value) = follow(value) else {
+                continue;
+            };
+            if let Some(by) = by {
+                value.scale_points(by);
+            }
+            // A property with keys gets one at the playhead.
+            if query::attr_spec(tx.stage(), layer, attr).is_some_and(AttrSpec::is_animated) {
+                let now = query::to_key_time(tx.stage(), layer, time);
+                let spec =
+                    crate::keys::spec_with_value_at(tx.stage(), layer, attr, now, value, false);
+                write_attr(tx, layer, attr, spec)?;
+            } else {
+                set(tx, layer, attr, value)?;
+            }
+        }
+        if !property.keys.is_empty() {
+            crate::util::check_animatable(tx.stage(), layer, attr)?;
+        }
+        tx.ensure_spec(layer)?;
+        put_keys(tx, layer, attr, &property.keys, time, by)?;
+        if let Some(source) = &property.expression {
+            put_expression(tx, layer, attr, source)?;
+        }
+    }
+    Ok(())
+}
+
+fn edit_styles(
+    tx: &mut Transaction<'_>,
+    layer: &PrimPath,
+    operation: crate::layer_styles::Operation,
+) -> Result<(), CommandError> {
+    let layers = vec![layer.clone()];
+    crate::layer_styles::EditStyles.run(tx, crate::layer_styles::Params { layers, operation })
+}
+
+/// Adds a layer style of a preset, or switches the whole group
+/// ([`bae_model::layer_styles::PRIM`]).
+fn add_style(
+    tx: &mut Transaction<'_>,
+    layer: &PrimPath,
+    style: &PresetStyle,
+    time: Time,
+) -> Result<(), CommandError> {
+    use bae_model::layer_styles as styles;
+    let prim = child(layer, styles::PRIM)?;
+    if style.style == styles::PRIM {
+        return set(tx, &prim, "enabled", Value::Bool(!style.disabled));
+    }
+    let operation = crate::layer_styles::Operation::Add {
+        style: style.style.clone(),
+    };
+    edit_styles(tx, layer, operation)?;
+    if style.disabled
+        && let Some(group) = styles::group(&style.style)
+    {
+        set(tx, &prim, &param_attr(group.enabled), Value::Bool(false))?;
+    }
+    for (attr, value) in &style.values {
+        set(tx, &prim, attr, value.clone())?;
+    }
+    for (attr, keys) in &style.keys {
+        put_keys(tx, &prim, attr, keys, time, None)?;
+    }
+    for (attr, source) in &style.expressions {
+        put_expression(tx, &prim, attr, source)?;
+    }
+    Ok(())
+}
+
+/// Names what a preset has only a part of, which AE makes anew around it (a
+/// Fill saved without its group), as new items are named.
+fn name_new_items(tree: &mut bae_model::PrimTree) {
+    let word = |attr: &str| {
+        let value = tree.spec.attrs.get(attr)?.value.as_ref()?;
+        value.as_str().map(str::to_owned)
+    };
+    if let (Some(name), Some(match_name)) = (word("name"), word("match_name"))
+        && name == match_name
+    {
+        let ty = tree.spec.prim_type.as_ref().map_or("", |t| t.as_str());
+        match crate::shape::item_base(ty, word("operator").as_deref()) {
+            Some(base) => {
+                let name = format!("{} 1", crate::names::localized(base));
+                let name = AttrSpec::with_value(Value::String(name));
+                tree.spec.attrs.insert("name".into(), name);
+            }
+            None => {
+                tree.spec.attrs.remove("name");
+            }
+        }
+    }
+    tree.children.iter_mut().for_each(name_new_items);
 }
 
 /// Moves the paths of `tree` and its children `by` pixels.

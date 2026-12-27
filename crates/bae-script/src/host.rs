@@ -2577,35 +2577,24 @@ fn answer(s: &mut RunState<'_, '_, '_>, method: &str, args: &Json) -> R {
                         .ok_or_else(|| format!("{layer} is not in a composition"))?
                 }
             };
-            let mut layers: Vec<PrimPath> = s
+            let layers: Vec<PrimPath> = s
                 .selected
                 .iter()
                 .filter(|l| query::owning_comp(s.stage(), l).as_ref() == Some(&comp))
                 .cloned()
                 .collect();
-            if layers.is_empty() {
-                let shapes = preset.contents.iter().any(|c| c.container == query::CONTENTS);
-                let kind = if shapes { "shape" } else { "solid" };
-                let out = s.invoke("layer.create", json!({ "comp": comp, "kind": kind }))?;
-                let new = out["path"]
-                    .as_str()
-                    .and_then(|p| PrimPath::new(p).ok())
-                    .ok_or("no layer was made")?;
-                s.select_only(new.clone());
-                layers.push(new);
-            }
             let time = s.comp_time(&comp);
-            s.invoke(
-                "effect.apply_preset",
-                json!({
-                    "layers": layers,
-                    "effects": preset.effects,
-                    "properties": preset.properties,
-                    "styles": preset.styles,
-                    "contents": preset.contents,
-                    "time": time,
-                }),
-            )?;
+            let mut params = serde_json::to_value(&preset).map_err(|e| e.to_string())?;
+            params["layers"] = json!(layers);
+            params["time"] = json!(time);
+            if layers.is_empty() {
+                params["new_layer"] = json!({ "comp": comp });
+            }
+            let out = s.invoke("effect.apply_preset", params)?;
+            // The layer it made is the selected one.
+            if let Some(new) = out["layers"][0].as_str().filter(|_| layers.is_empty()) {
+                s.select_only(PrimPath::new(new).map_err(|e| e.to_string())?);
+            }
             Ok(Json::Null)
         }
         "removeEffect" => s.invoke("effect.remove", json!({ "effects": [path(args, "path")?] })),

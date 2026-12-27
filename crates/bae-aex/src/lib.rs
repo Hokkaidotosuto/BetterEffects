@@ -142,18 +142,29 @@ fn searched(dirs: &bae_platform::AppDirs) -> Vec<PathBuf> {
     folders.into_iter().map(|(_, folder)| folder).collect()
 }
 
-/// The animation presets that come with the After Effects installed here: its
-/// name and its Presets folder.
-pub fn ae_presets() -> Option<(String, PathBuf)> {
-    bae_aex_host::scan::ae_presets().or_else(|| {
-        let ae = |f: &PathBuf| bae_aex_host::scan::ae_in_folder(f);
-        let mut presets = added_folders().into_iter().filter_map(|folder| {
-            let presets = ae(&folder)?.join("Presets");
-            let name = folder.file_name()?.to_string_lossy().into_owned();
-            presets.is_dir().then_some((name, presets))
+pub use bae_aex_host::scan::PresetFolder;
+
+/// The folders with animation presets of After Effects (`.ffx`): those of every
+/// After Effects of this machine, the newest first, then the folders `added` in
+/// the preferences.
+pub fn preset_folders(added: &[PathBuf]) -> Vec<(Whose, PresetFolder)> {
+    let ae = bae_aex_host::scan::ae_preset_folders().into_iter();
+    let added = inside(added, "Presets")
+        .into_iter()
+        .filter_map(|(whose, path)| {
+            // (`…/After Effects/Support Files/Presets`: named after what was added.)
+            let named = path.ancestors().find(|p| added.iter().any(|a| a == p))?;
+            let app = named.file_name()?.to_string_lossy().into_owned();
+            Some((
+                whose,
+                PresetFolder {
+                    app,
+                    path,
+                    own: false,
+                },
+            ))
         });
-        presets.next()
-    })
+    ae.map(|f| (Whose::AfterEffects, f)).chain(added).collect()
 }
 
 /// How many plug-ins are in the folders of the After Effects on this computer.
