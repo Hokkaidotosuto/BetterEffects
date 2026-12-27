@@ -1,0 +1,26 @@
+name: tmp quick mac
+on: { push: { branches: ['tmp/quick-mac'] } }
+permissions: { contents: write }
+concurrency: { group: 'quick-mac', cancel-in-progress: true }
+env: { CARGO_TERM_COLOR: never, CARGO_INCREMENTAL: 0, CARGO_PROFILE_RELEASE_LTO: 'false', CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16', CARGO_PROFILE_DEV_DEBUG: '0', CARGO_PROFILE_TEST_DEBUG: '0' }
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: tmp/quick-src }
+      - run: rustup toolchain install || rustup show
+      - uses: Swatinem/rust-cache@v2.9.3
+        with: { shared-key: 'ffx-mac', save-if: false }
+      - run: set -o pipefail; cargo build --locked --release -p bae -p bae-aex-runner 2>&1 | tail -60
+      - run: mkdir -p out && cp target/release/bae target/release/bae-aex-runner out/ && tar czf quick-mac.tar.gz -C out .
+      - uses: actions/upload-artifact@v4
+        with: { name: programs, path: quick-mac.tar.gz, retention-days: 2 }
+      - run: set -o pipefail; cargo test --locked -p bae --bin bae -- a_key_equivalent acceptance::menus acceptance::shortcuts_dialog acceptance::shortcut_sweep acceptance::i18n_scan 2>&1 | tee ../out.txt | tail -80
+      - if: always()
+        run: |
+          git switch -q --orphan result && git clean -fdxq -e target 2>/dev/null; mv ../out.txt . 2>/dev/null || echo nothing > out.txt
+          git add out.txt; git -c user.name=ci -c user.email=ci@example.invalid commit -qm 'result ${{ job.status }}'
+          git push -qf origin HEAD:refs/heads/tmp/quick-mac-out
