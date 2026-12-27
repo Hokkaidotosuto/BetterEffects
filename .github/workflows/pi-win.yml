@@ -1,0 +1,45 @@
+name: tmp plugin interface windows
+on: { push: { branches: ['tmp/pi-win'] } }
+permissions: { contents: write }
+env: { CARGO_TERM_COLOR: never, CARGO_INCREMENTAL: 0, CARGO_PROFILE_RELEASE_DEBUG: line-tables-only, BAE_GPU_VALIDATION: '0', PYTHONUTF8: '1' }
+jobs:
+  quick:
+    runs-on: windows-latest
+    timeout-minutes: 200
+    defaults: { run: { shell: bash } }
+    env: { CARGO_PROFILE_RELEASE_LTO: 'false', CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16' }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: tmp/pi-win-src, fetch-depth: 1 }
+      - run: rustup toolchain install || rustup show
+      - uses: Swatinem/rust-cache@v2.9.3
+        with: { shared-key: tmp-win-build-bae, save-if: false }
+      - run: |
+          cat > "$RUNNER_TEMP/give.sh" <<'G'
+          # what there is so far, to tmp/pi-win-out
+          cd "$RUNNER_TEMP/out" && rm -rf .git && git init -q -b out && git config user.name 'github-actions[bot]' && git config user.email '41898282+github-actions[bot]@users.noreply.github.com' && git add -A . && git commit -q -m "of $(cat of)" && git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" push -q -f "https://github.com/$GITHUB_REPOSITORY" out:refs/heads/tmp/pi-win-out; rm -rf .git
+          G
+          mkdir -p "$RUNNER_TEMP/out/after" "$RUNNER_TEMP/out/before"; git rev-parse HEAD > "$RUNNER_TEMP/out/of"; cat .github/pi-base > "$RUNNER_TEMP/out/base"
+      - name: after
+        run: |
+          O="$RUNNER_TEMP/out"; cargo build --locked --release -p bae -p bae-aex-runner 2>&1 | tail -30 > "$O/build-after.txt" || { tail -30 "$O/build-after.txt"; exit 1; }
+          cp target/release/bae.exe target/release/bae-aex-runner.exe "$O/after/"; bash "$RUNNER_TEMP/give.sh"
+        env: { TOKEN: '${{ github.token }}' }
+      - name: the examiner
+        run: |
+          O="$RUNNER_TEMP/out"; export EXAMINER_WORK="$RUNNER_TEMP/ex"; cargo build --locked --release -p bae-aex-runner --example examiner 2>&1 | tail -5
+          (timeout 900 python tools/aex-examiner/run.py bae target/release/examples/examiner.dll "$O/after/bae.exe" "$O/after/bae-aex-runner.exe"; python tools/aex-examiner/run.py diff) > "$O/examined.txt" 2>&1 || true
+          tail -40 "$O/examined.txt"; cp "$EXAMINER_WORK/bae/answers.tsv" "$O/" || true; tail -c 100000 "$EXAMINER_WORK/bae.log" > "$O/bae.log" || true; bash "$RUNNER_TEMP/give.sh"
+        env: { TOKEN: '${{ github.token }}' }
+        continue-on-error: true
+      - name: tests
+        run: |
+          O="$RUNNER_TEMP/out"; cargo test --locked --release --no-fail-fast -p bae-aex-host -p bae-aex-runner -p bae-aex 2>&1 | grep -vE '\.\.\. ok$|^$|Compiling' | tail -400 > "$O/tests.txt" || true
+          grep -E '^test result|FAILED|panicked|^error' "$O/tests.txt" | head -60; bash "$RUNNER_TEMP/give.sh"
+        env: { TOKEN: '${{ github.token }}' }
+        continue-on-error: true
+      - name: before
+        run: |
+          O="$RUNNER_TEMP/out"; b=$(cat "$O/base"); git fetch -q --depth 1 origin "$b" && git checkout -q -f "$b" && cargo build --locked --release -p bae -p bae-aex-runner 2>&1 | tail -30 > "$O/build-before.txt" || { tail -30 "$O/build-before.txt"; exit 1; }
+          cp target/release/bae.exe target/release/bae-aex-runner.exe "$O/before/"; bash "$RUNNER_TEMP/give.sh"
+        env: { TOKEN: '${{ github.token }}' }
