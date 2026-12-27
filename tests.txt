@@ -1,0 +1,81 @@
+warning: struct `Moving` is never constructed
+   --> crates\bae-text\src\layout.rs:733:19
+    |
+733 | pub(crate) struct Moving {
+    |                   ^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+warning: function `moving` is never used
+   --> crates\bae-text\src\layout.rs:743:15
+    |
+743 | pub(crate) fn moving(layouts: &[&TextLayout]) -> Option<Vec<Moving>> {
+    |               ^^^^^^
+warning: function `run_of` is never used
+  --> crates\bae-text\src\outline.rs:60:15
+   |
+60 | pub(crate) fn run_of(run: &GlyphRun, glyph: crate::layout::PositionedGlyph) -> GlyphRun {
+   |               ^^^^^^
+warning: function `wider_than_a_contour` is never used
+  --> crates\bae-text\src\outline.rs:72:15
+   |
+72 | pub(crate) fn wider_than_a_contour(run: &GlyphRun, glyph: u32, width: f64) -> bool {
+   |               ^^^^^^^^^^^^^^^^^^^^
+warning: `bae-text` (lib) generated 4 warnings
+warning: constant `STRAIGHT` is never used
+  --> crates\bae-render\src\color_pass.rs:83:7
+   |
+83 | const STRAIGHT: u32 = 1 << 30;
+   |       ^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+warning: constant `INWARDS` is never used
+  --> crates\bae-render\src\color_pass.rs:84:7
+   |
+84 | const INWARDS: u32 = 1 << 31;
+   |       ^^^^^^^
+warning: method `for_one_frame` is never used
+   --> crates\bae-render\src\source.rs:213:19
+    |
+158 | impl GpuImage {
+    | ------------- method in this implementation
+...
+213 |     pub(crate) fn for_one_frame(mut self) -> Self {
+    |                   ^^^^^^^^^^^^^
+warning: field `revision` is never read
+  --> crates\bae-render\src\source_sound.rs:59:16
+   |
+57 | pub struct CompSound {
+   |            --------- field in this struct
+58 |     /// The state of the document it was read in, by whoever read it.
+59 |     pub(crate) revision: u64,
+   |                ^^^^^^^^
+warning: `bae-render` (lib) generated 4 warnings
+error[E0433]: cannot find `using` in the crate root
+   --> crates\bae-aex-runner\src\host\tree.rs:758:33
+    |
+758 |         let mut layers = crate::using::comp_layers("");
+    |                                 ^^^^^ could not find `using` in the crate root
+    |
+note: found an item that was configured out
+   --> crates\bae-aex-runner\src\lib.rs:78:9
+    |
+ 77 | #[cfg(debug_assertions)]
+    |       ---------------- the item is gated here
+ 78 | pub mod using;
+    |         ^^^^^
+error[E0433]: cannot find `using` in the crate root
+   --> crates\bae-aex-runner\src\host\tree.rs:899:33
+    |
+899 |         let mut layers = crate::using::comp_layers("");
+    |                                 ^^^^^ could not find `using` in the crate root
+    |
+note: found an item that was configured out
+   --> crates\bae-aex-runner\src\lib.rs:78:9
+    |
+ 77 | #[cfg(debug_assertions)]
+    |       ---------------- the item is gated here
+ 78 | pub mod using;
+    |         ^^^^^
+For more information about this error, try `rustc --explain E0433`.
+error: could not compile `bae-aex-runner` (lib test) due to 2 previous errors
+warning: build failed, waiting for other jobs to finish...
