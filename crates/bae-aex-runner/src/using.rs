@@ -289,6 +289,7 @@ fn comp_info(downsample: u32) -> CompInfo {
         preserve_frame_rate: false,
         label: 0,
         comment: String::new(),
+        default_camera: None,
         id: 50,
         name: "comp".into(),
         width: SIZE[0],

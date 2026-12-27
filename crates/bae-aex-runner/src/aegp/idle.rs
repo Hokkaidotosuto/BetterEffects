@@ -149,6 +149,8 @@ pub(super) fn comp(id: u32) -> Option<CompInfo> {
             .and_then(Json::as_str)
             .unwrap_or("")
             .to_owned(),
+        // (A script cannot tell.)
+        default_camera: None,
     };
     cache.push((stamp.now, info.clone()));
     Some(info)

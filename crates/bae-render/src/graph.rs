@@ -6477,6 +6477,7 @@ impl Builder<'_, '_> {
                 v.to_bits().hash(&mut h);
             }
             crate::input::hash_camera(&comp.camera, &mut h);
+            crate::input::hash_camera(&comp.default_camera, &mut h);
             if let Some(light) = &layer_light {
                 crate::input::hash_light(light, &mut h);
             }
@@ -6484,6 +6485,7 @@ impl Builder<'_, '_> {
                 projection,
                 light,
                 camera: comp.camera,
+                default_camera: comp.default_camera,
                 size: [comp.width, comp.height],
                 placement: layer.transform,
                 layer_light,

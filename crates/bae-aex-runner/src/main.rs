@@ -667,6 +667,7 @@ fn one_layer(
         downsample: 1,
         label: 15,
         comment: String::new(),
+        default_camera: None,
     };
     let context = FrameContext {
         comp: Some(comp),

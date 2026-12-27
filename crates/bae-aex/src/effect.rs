@@ -14,10 +14,10 @@ use std::time::{Duration, Instant};
 
 use bae_aex_host::caps::EffectCaps;
 use bae_aex_host::ipc::{
-    Animation, CompInfo, CompLayer, Depth, Frame, FrameContext, FrameLayout, FrameMemory,
-    FrameTime, IDENTITY, Kept, LayerDetail, LayerInfo, LayerKind, LayerRender, LayerTime, MaskPath,
-    NestedComp, OtherFrame, ParamCurve, ParamKey, ParamKeys, PreRendered, Rect, Runner,
-    RunnerError, Sound, SoundAsk,
+    Animation, CompInfo, CompLayer, DefaultCamera, Depth, Frame, FrameContext, FrameLayout,
+    FrameMemory, FrameTime, IDENTITY, Kept, LayerDetail, LayerInfo, LayerKind, LayerRender,
+    LayerTime, MaskPath, NestedComp, OtherFrame, ParamCurve, ParamKey, ParamKeys, PreRendered,
+    Rect, Runner, RunnerError, Sound, SoundAsk,
 };
 use bae_aex_host::layers::CompList;
 use bae_aex_host::params::{ParamDescriptor, ParamKind, ParamValue};
@@ -3819,6 +3819,16 @@ pub fn comp_info(c: &bae_render::effect::CompFacts, scale: f64) -> CompInfo {
         preserve_frame_rate: c.preserve_frame_rate,
         label: c.label as i32,
         comment: c.comment.clone(),
+        default_camera: c.default_camera.map(|c| DefaultCamera {
+            to_world: c.world_matrix.to_cols_array_2d(),
+            zoom: c.zoom,
+            point_of_interest: c.point_of_interest.to_array(),
+            two_node: c.two_node,
+            depth_of_field: c.depth_of_field,
+            focus_distance: c.focus_distance,
+            aperture: c.aperture,
+            blur_level: c.blur_level,
+        }),
         downsample: (1.0 / scale).round().max(1.0) as u32,
         project: c.project.as_ref().map(|p| p.to_string_lossy().into_owned()),
     }

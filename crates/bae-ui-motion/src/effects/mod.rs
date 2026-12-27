@@ -427,7 +427,7 @@ impl EffectDrag {
         match self {
             EffectDrag::Effect(m) => apply(cx, layers, m),
             EffectDrag::Preset(source, parts) => {
-                crate::presets::apply_to_layers(cx, layers, source, parts)
+                crate::presets::apply_to_selection(cx, layers, source, parts)
             }
             EffectDrag::Existing(effects) => {
                 let own: Vec<PrimPath> = effects
@@ -523,7 +523,11 @@ pub(crate) fn reorder_index(
 /// The layers of `layers` that can take an effect (AE: not lights or
 /// cameras; audio layers only audio effects), and whether a light or camera
 /// was left out.
-fn applicable(cx: &PanelContext<'_>, layers: &[PrimPath], audio: bool) -> (Vec<PrimPath>, bool) {
+pub(crate) fn applicable(
+    cx: &PanelContext<'_>,
+    layers: &[PrimPath],
+    audio: bool,
+) -> (Vec<PrimPath>, bool) {
     let mut refused = false;
     let layers = layers
         .iter()
@@ -543,7 +547,7 @@ fn applicable(cx: &PanelContext<'_>, layers: &[PrimPath], audio: bool) -> (Vec<P
 }
 
 /// Whether `match_name` is an audio effect (the only kind audio layers take).
-fn is_audio(cx: &PanelContext<'_>, match_name: &str) -> bool {
+pub(crate) fn is_audio(cx: &PanelContext<'_>, match_name: &str) -> bool {
     registries(cx.resources)
         .and_then(|r| r.def(match_name))
         .is_some_and(|d| d.category == "Audio")

@@ -1633,6 +1633,165 @@ fn aep_cameras_project_layers_where_ae_does() {
     assert!(errors.is_empty(), "{}", errors.join("\n"));
 }
 
+/// What AE 26.2.1 makes of `default_camera.aep` (`build_default_camera.jsx`) at seven times:
+/// where three corners of each layer are in the comp and what its position, rotations and
+/// orientation are. The comps have no camera layer, but default cameras of their own: of
+/// another size, of wider pixels, turned, without a point of interest, out of focus. Three
+/// layers are a rig, each the next one's parent, with a scale and keyframes for the orientation
+/// and every rotation at once; 136 loop, in every way there is, forwards, backwards and slower;
+/// eight run backwards, slower, late or on past the end of a comp that was made shorter.
+#[test]
+fn aep_default_cameras_rigs_loops_and_times_are_as_in_ae() {
+    use bae_anim::glam::{DVec2, DVec3};
+    let mut r = Run::new();
+    let report = import_aep(&mut r, "default_camera");
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/aep/default_camera.json.gz");
+    let file = flate2::read::GzDecoder::new(std::fs::File::open(file).unwrap());
+    let ae: serde_json::Value = serde_json::from_reader(file).unwrap();
+    let numbers = |v: &serde_json::Value| -> Vec<f64> {
+        let v = v.as_array().unwrap().iter();
+        v.map(|n| n.as_f64().unwrap()).collect()
+    };
+    let times = numbers(&ae["times"]);
+    let (mut errors, mut compared) = (Vec::new(), 0);
+    for of_comp in ae["comps"].as_array().unwrap() {
+        let name = of_comp["name"].as_str().unwrap();
+        let named = |c: &&PrimPath| r.value(c.as_str(), "name") == Some(Value::String(name.into()));
+        let comp = report.comps.iter().find(named).unwrap();
+        for (k, t) in times.iter().enumerate() {
+            let ec = bae_anim::evaluate_comp(&r.stage, comp, Time::from_seconds(*t)).unwrap();
+            assert!(ec.errors.is_empty(), "{name}: {:?}", ec.errors);
+            assert_eq!(ec.camera, None);
+            let (camera, zoom) = match &ec.default_camera {
+                Some(c) => (c.world_matrix, c.zoom),
+                None => bae_anim::default_camera(ec.width, ec.height, ec.pixel_aspect),
+            };
+            let centre = DVec2::new(f64::from(ec.width), f64::from(ec.height)) / 2.0;
+            for l in of_comp["layers"].as_array().unwrap() {
+                let who = l["name"].as_str().unwrap();
+                let is = ec.layers.iter().find(|l| &*l.name == who).unwrap();
+                let size = match &is.source {
+                    bae_anim::LayerSource::Asset { info, .. } => (info.width, info.height),
+                    _ => (200, 100),
+                };
+                let (w, h) = (f64::from(size.0), f64::from(size.1));
+                let mut got = Vec::new();
+                for p in [DVec3::ZERO, DVec3::new(w, 0.0, 0.0), DVec3::new(w, h, 0.0)] {
+                    let p = is.world_matrix.transform_point3(p);
+                    let p = match is.switches.three_d {
+                        true => {
+                            let p = camera.inverse().transform_point3(p);
+                            centre + zoom * p.truncate() / p.z
+                        }
+                        false => p.truncate(),
+                    };
+                    got.extend(p.to_array());
+                }
+                let tf = &is.transform;
+                match is.switches.three_d {
+                    true => {
+                        got.extend(tf.position.to_array());
+                        got.extend(tf.rotation.to_array());
+                        got.extend(tf.orientation.to_array());
+                    }
+                    false => got.extend([tf.position.x, tf.position.y, tf.rotation.z]),
+                }
+                let want = numbers(&l["at"][k]);
+                assert_eq!(got.len(), want.len(), "{name}, {who}");
+                compared += got.len();
+                for (i, (got, want)) in got.iter().zip(&want).enumerate() {
+                    // (AE's own spread: it works on its time grid, and takes the speed a path
+                    // goes on with from two places near its end.)
+                    let near = match who {
+                        _ if who.contains("continue") => 1.0,
+                        // (A layer turned around starts half a millisecond off, and what
+                        // is on it goes 800 pixels a second.)
+                        _ if name.contains("backwards") => 0.5,
+                        _ => 0.05_f64.max(want.abs() * 1e-4),
+                    };
+                    if (got - want).abs() > near {
+                        errors.push(format!(
+                            "{name}, {who} at {t} s, {i}: {got:.4}, AE {want:.4}"
+                        ));
+                    }
+                }
+                let span = numbers(&l["span"]);
+                let timing = is.timing;
+                for (got, want) in [timing.in_point, timing.out_point].iter().zip(&span) {
+                    if k == 0 && (got.as_seconds() - want).abs() > 1e-3 {
+                        let got = got.as_seconds();
+                        errors.push(format!("{name}, {who} is on to {got:.4}, AE {want:.4}"));
+                    }
+                }
+            }
+        }
+    }
+    assert!(errors.is_empty(), "{}", errors.join("\n"));
+    assert!(compared > 5000, "{compared}");
+}
+
+/// The default camera of a comp goes back into an `.aep` as it was read, with all a camera layer
+/// has; a comp that has AE's own has none. The eases of an Orientation go back, too.
+#[test]
+fn default_cameras_go_back_into_an_aep() {
+    let turn = |r: &Run, comps: &[PrimPath]| {
+        let rig = |c: &&PrimPath| r.value(c.as_str(), "name") == Some(Value::String("rig".into()));
+        let layer = format!("{}/layers/a", comps.iter().find(rig).unwrap());
+        let layer = r.stage.prim(&PrimPath::new(&layer).unwrap()).unwrap();
+        let keys = &layer.attr("transform:orientation").unwrap().keyframes;
+        let eases = keys.values().map(|k| (k.ease_in[0], k.ease_out[0]));
+        eases
+            .map(|(a, b)| [a.speed, a.influence, b.speed, b.influence].map(|v| v.round() as i64))
+            .collect::<Vec<_>>()
+    };
+    let cameras = |r: &Run, comps: &[PrimPath]| {
+        let of = |c: &PrimPath| {
+            let view = r.stage.prim(c).unwrap();
+            let name = view.value("name").cloned();
+            let mut kept: Vec<_> = (view.attr_names().into_iter())
+                .filter(|a| a.starts_with(bae_model::schema::DEFAULT_CAMERA))
+                .map(|a| (a.to_owned(), view.value(a).cloned()))
+                .collect();
+            kept.sort_by(|a, b| a.0.cmp(&b.0));
+            (format!("{name:?}"), kept)
+        };
+        let all = comps.iter().map(of);
+        all.collect::<std::collections::BTreeMap<_, _>>()
+    };
+    let mut r = Run::new();
+    let comps = import_aep(&mut r, "default_camera").comps;
+    let turned = turn(&r, &comps);
+    // (As build_default_camera.jsx sets them, 1.5 rounded.)
+    assert_eq!(turned, [[0, 20, 0, 60], [0, 54, 2, 40], [6, 50, 0, 20]]);
+    let read = cameras(&r, &comps);
+    let count = |name: &str| {
+        let of = read
+            .iter()
+            .find(|(n, _)| n.contains(&format!("\"{name}\"")));
+        of.unwrap().1.len()
+    };
+    assert_eq!(
+        [count("as made"), count("wide pixels"), count("larger")],
+        // (The zoom and the focus distance; the position and the point of interest, too.)
+        [0, 2, 4]
+    );
+    assert_eq!([count("set"), count("one node")], [11, 7], "{read:#?}");
+
+    let dir = tempdir();
+    let file = dir.join("back.aep");
+    let written = bae_interop_ae::export::export(&r.stage, &Default::default());
+    std::fs::write(
+        &file,
+        bae_interop_ae::aep::encode(&written, &effects).unwrap(),
+    )
+    .unwrap();
+    let mut back = Run::new();
+    let comps = back.import(&file).comps;
+    std::fs::remove_dir_all(&dir).ok();
+    assert_eq!(cameras(&back, &comps), read);
+    assert_eq!(turn(&back, &comps), turned);
+}
+
 /// AE's Constrain Proportions chain (`tdsb` bit 13 when off) becomes
 /// `<attr>_unlinked`; the chains left on (AE's default) stay unset.
 #[test]

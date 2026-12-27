@@ -1553,6 +1553,7 @@ mod tests {
             downsample: 1,
             label: 15,
             comment: String::new(),
+            default_camera: None,
         }
     }
 

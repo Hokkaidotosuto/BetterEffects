@@ -387,6 +387,8 @@ pub struct EffectScene {
     pub light: Option<([f64; 3], [f32; 3])>,
     /// Active composition camera for volumetric effects.
     pub camera: Option<crate::camera::Camera>,
+    /// The default camera the composition keeps ([`crate::RenderComp::default_camera`]).
+    pub default_camera: Option<crate::camera::Camera>,
     /// Composition size in pixels.
     pub size: [u32; 2],
     /// Layer placement used to map projected particles back to effect pixels.
@@ -620,6 +622,8 @@ pub struct CompFacts {
     /// Label colour, 0 none.
     pub label: i64,
     pub comment: String,
+    /// The default camera it keeps, when it is not AE's own for its size.
+    pub default_camera: Option<bae_anim::CameraState>,
     /// The file the project is in, once it was saved.
     pub project: Option<std::path::PathBuf>,
 }

@@ -512,6 +512,14 @@ fn turn_handle(
             true => change(d),
             false => dt,
         };
+        // It neither turns back nor past where it goes: AE 26.2.1 leaves the direction and
+        // makes the handle as long as it may be.
+        let whole = h.speed * dt;
+        if !per_angle && whole < 0.0 {
+            h.speed = 0.0;
+        } else if !per_angle && whole * h.influence > 1.0 {
+            h.influence = 1.0 / whole;
+        }
     }
     h
 }
@@ -912,6 +920,19 @@ mod tests {
             bezier(0.25, third),
             &[(1.0, [0.0, 16.1719, 0.0])],
         );
+        // A fast one gets there and no further.
+        for (speed, influence, at, want) in [
+            (3.0, 50.0, 0.25, 43.75),
+            (3.0, 50.0, 0.45, 49.95),
+            (1.3, 90.0, 0.4, 46.057),
+            (-1.0, 50.0, 0.5, 50.0),
+        ] {
+            check(
+                &[(0.0, zero), (1.0, [0.0, 100.0, 0.0])],
+                bezier(speed, influence),
+                &[(at, [0.0, want, 0.0])],
+            );
+        }
         // Projects from before: an ease per angle, in degrees per second.
         let old = (
             Interpolation::Bezier,

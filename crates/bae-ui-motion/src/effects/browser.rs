@@ -574,13 +574,15 @@ impl Panel for EffectsPanel {
                     ui.indent(PRESETS, |ui| {
                         // The presets that come with the After Effects
                         // installed here, in its folders.
-                        if let Some(ae) = &ae
-                            && ae.entries.iter().any(|e| preset_matches(e, &query))
-                            && self.preset_folder(ui, "presets/ae", &ae.app, searching)
-                        {
-                            ui.indent("presets/ae", |ui| {
-                                self.preset_files(ui, "presets/ae", &ae.entries, "", &query, &mut apply_preset, &mut list);
-                            });
+                        for ae in ae.iter() {
+                            let key = format!("presets/ae/{}", ae.app);
+                            if ae.entries.iter().any(|e| preset_matches(e, &query))
+                                && self.preset_folder(ui, &key, &ae.app, searching)
+                            {
+                                ui.indent(&key, |ui| {
+                                    self.preset_files(ui, &key, &ae.entries, "", &query, &mut apply_preset, &mut list);
+                                });
+                            }
                         }
                         self.builtin_folders(ui, crate::presets::builtins::LIBRARY, "", &query, &mut apply_preset, &mut list);
                         if self.preset_folder(ui, "presets/user", tr("User Presets"), searching) {
@@ -657,22 +659,8 @@ impl Panel for EffectsPanel {
             super::apply(cx, &layers, &m);
         }
         if let Some((source, parts)) = apply_preset {
-            let audio = !parts.effects.is_empty()
-                && parts
-                    .effects
-                    .iter()
-                    .all(|e| super::is_audio(cx, &e.match_name));
             let selected = super::selected_layers(cx);
-            let (layers, refused) = super::applicable(cx, &selected, audio);
-            if selected.is_empty() {
-                crate::presets::apply_to_new_layer(cx, &source, &parts);
-            } else if layers.is_empty() {
-                if refused {
-                    super::refuse_lights_and_cameras(cx);
-                }
-            } else {
-                crate::presets::apply_to_layers(cx, &layers, &source, &parts);
-            }
+            crate::presets::apply_to_selection(cx, &selected, &source, &parts);
         }
     }
 }

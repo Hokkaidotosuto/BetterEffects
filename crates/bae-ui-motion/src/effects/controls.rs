@@ -703,7 +703,7 @@ pub(crate) fn show(
                     if ui.button(&preset.name).clicked() {
                         let time = query::to_key_time(cx.stage, effect, now);
                         let parts = preset.parts();
-                        let values = parts.effects.iter().flat_map(|e| &e.values);
+                        let values = parts.content.effects.iter().flat_map(|e| &e.values);
                         let edits: Vec<_> = values.map(|(attr,value)| {
                             json!({"path":effect,"time":time,"attr":attr,"value":value})
                         }).collect();

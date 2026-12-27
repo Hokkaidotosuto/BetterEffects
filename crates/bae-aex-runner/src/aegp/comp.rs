@@ -69,6 +69,7 @@ pub(super) fn alone(when: &When) -> CompInfo {
         downsample: (1.0 / when.scale).round() as u32,
         label: 15,
         comment: String::new(),
+        default_camera: None,
     }
 }
 
@@ -1250,6 +1251,7 @@ mod tests {
             downsample: 2,
             label: 15,
             comment: String::new(),
+            default_camera: None,
         }
     }
 

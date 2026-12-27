@@ -540,6 +540,7 @@ impl AnimEvaluator {
             shutter: [ec.motion_blur.shutter_angle, ec.motion_blur.shutter_phase],
             layers: Vec::with_capacity(ec.layers.len()),
             camera: active_camera(ec, self.layer_switches()),
+            default_camera: ec.default_camera.map(|c| camera_of(ec, &c)),
             lights: comp_lights(ec, self.layer_switches()).to_vec(),
             motion_blur: None,
             working_space: crate::input::project_working_space(stage),
@@ -1698,6 +1699,7 @@ fn draw_as_draft(comp: &mut RenderComp) {
     };
     dark(&mut comp.lights);
     sharp(&mut comp.camera);
+    sharp(&mut comp.default_camera);
     if let Some(blur) = &mut comp.motion_blur {
         let blur = Arc::make_mut(blur);
         blur.cameras.iter_mut().for_each(sharp);
@@ -1748,8 +1750,12 @@ fn active_camera(ec: &EvaluatedComp, switches: LayerSwitchUse) -> Option<Camera>
             cameras.find(|l| switches.shows(l))?
         }
     };
-    let c: &CameraState = layer.camera.as_ref()?;
-    Some(Camera {
+    Some(camera_of(ec, layer.camera.as_ref()?))
+}
+
+/// The camera `c` of `ec`, as it is drawn through.
+fn camera_of(ec: &EvaluatedComp, c: &CameraState) -> Camera {
+    Camera {
         world: c.world_matrix,
         zoom: c.zoom,
         // Advanced 3D draws none (AE 26.2.1).
@@ -1759,7 +1765,7 @@ fn active_camera(ec: &EvaluatedComp, switches: LayerSwitchUse) -> Option<Camera>
         blur_level: c.blur_level,
         iris: c.iris,
         projection: crate::camera::Projection::Perspective,
-    })
+    }
 }
 
 /// Leaves of a layer at Wireframe quality what AE 26.2.1 draws of it: a white

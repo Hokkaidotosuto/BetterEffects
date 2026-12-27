@@ -428,6 +428,7 @@ impl<'a> MockPass<'a> {
             layers: Vec::new(),
             // The mock evaluator draws every layer flat and unblurred.
             camera: None,
+            default_camera: None,
             lights: Vec::new(),
             motion_blur: None,
             working_space: crate::input::project_working_space(stage),
@@ -1062,6 +1063,7 @@ pub fn comp_facts(stage: &Stage, path: &PrimPath) -> Option<crate::effect::CompF
         preserve_frame_rate: boolean(&view, "preserve_frame_rate", t).unwrap_or(false),
         label: int(&view, "label", t).unwrap_or(15),
         comment: string(&view, "comment", t).unwrap_or_default(),
+        default_camera: bae_anim::kept_camera(&view),
         project: None,
     })
 }

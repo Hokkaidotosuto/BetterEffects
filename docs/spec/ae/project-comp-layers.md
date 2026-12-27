@@ -1762,7 +1762,7 @@ Conventions used below: "AE" means the current After Effects release (26.x/27.0,
   - Lengthening: previously hidden parts reappear. Layers whose source is a still, solid, text, shape, null, camera, light or adjustment layer are NOT extended automatically; their outPoint stays where it was. UNVERIFIED: AE does not auto-extend layers that ended exactly at the old comp end.
   - Work area: clamped into `[0, duration]`; if it ended at the old end, it now ends at the new end UNVERIFIED.
   - CTI: clamped to `duration - frameDuration` if past the end.
-  - Precomp layers that use this comp keep their in/out points; if the nested comp became shorter than the precomp layer's span, frames beyond the nested comp's end render transparent (no hold) unless time remapping holds them.
+  - Precomp layers that use this comp keep their in/out points, but end with it: AE 26.2.1 shows, uses and reports (`outPoint`) the nested comp's end as theirs, at their stretch, and theirs again once it is longer. A layer trimmed to start past that end has both points there. With Time Remapping on nothing is cut.
 - **Priority:** P0
 - **Owner:** bae-model (+ bae-motion)
 - **Notes:** Lottie: layer `ip`/`op` may extend beyond root `op`; players clip. BAE decision: offer an optional "extend layers that ended at the comp end" checkbox (off by default for AE parity).

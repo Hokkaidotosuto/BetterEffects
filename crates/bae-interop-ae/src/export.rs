@@ -512,6 +512,8 @@ fn shared_setting(prim_type: &str, attr: &str) -> bool {
         _ => ITEM,
     };
     list.contains(&attr)
+        // (The `.aep` writer has a place for it, a script has not.)
+        || prim_type == "Comp" && attr.starts_with(bae_model::schema::DEFAULT_CAMERA)
 }
 
 /// The AE property of `attr` of a `prim_type` prim laid out as `layout`.

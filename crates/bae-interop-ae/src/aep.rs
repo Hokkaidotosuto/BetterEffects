@@ -46,6 +46,7 @@ pub use write::{
 };
 pub(crate) mod arbitrary_map;
 mod color;
+mod default_camera;
 mod ffx;
 mod font_records;
 mod footage_colors;
@@ -69,7 +70,8 @@ use crate::import::{sanitize, unique_name};
 use crate::mapping::mesh;
 use crate::names;
 pub use ffx::{
-    Ffx, FfxContent, FfxEffect, FfxProperty, FfxStyle, PER_CHAR_3D, PRESET_LAYER, is_ffx, read_ffx,
+    Ffx, FfxContent, FfxEffect, FfxProperty, FfxStyle, PER_CHAR_3D, PRESET_LAYER, ffx_effect,
+    is_ffx, read_ffx,
 };
 pub use font_records::{FontRecord, FontRecords, plainly_named_texts, with_font_records};
 pub use found::FoundFootage;
@@ -1402,6 +1404,8 @@ impl<'a> Reader<'a> {
             size: it.size.unwrap_or((0, 0)),
             pixel_aspect,
         };
+
+        self.default_camera(chunk, &path, clock, comp, s);
 
         // Layers, topmost first; ids to prim names for parents and mattes.
         let lists: Vec<&Chunk<'_>> = chunk
@@ -3062,11 +3066,7 @@ fn mask(
 ) -> (PrimTree, Option<u32>) {
     let mkif = Fields(info);
     let index = taken.len() + 1;
-    let display = c
-        .child(b"tdsn")
-        .and_then(|n| nested_utf8(n.data))
-        .filter(|n| !n.is_empty() && n != "-_0_/-")
-        .unwrap_or_else(|| format!("Mask {index}"));
+    let display = group_name(c).unwrap_or_else(|| format!("Mask {index}"));
     let name = unique_name(&sanitize(&display, "mask"), |n| {
         taken.iter().any(|t| t.name == n)
     });
@@ -3379,14 +3379,15 @@ fn gradient(xml: &str) -> Option<GradientColors> {
 }
 
 /// One path (`shap`): a header with the closed flag and the bounding box
-/// (a fraction of the layer's size, or pixels), and per vertex three points:
-/// the vertex, its out handle, the next vertex's in handle. A project keeps
-/// their places in the box (0 to 1), a preset (.ffx) the points themselves:
-/// their bounds are the box then (all 256 paths of the presets AE 26.2.1
-/// ships with).
+/// (a fraction of the layer's size `w` × `h`, or pixels), and per vertex three
+/// points: the vertex, its out handle, the next vertex's in handle. A project
+/// keeps their places in the box (0 to 1; bit 0 of the flags), a preset (.ffx)
+/// the points themselves, in pixels: their bounds are the box then (all 269
+/// paths of the presets AE 26.2.1 ships with).
 fn bezier(shap: &Chunk<'_>, (w, h): (f64, f64)) -> Option<BezierPath> {
     let head = Fields(shap.child(b"shph")?.data);
-    let closed = head.u8(3)? & 0x08 == 0;
+    let flags = head.u8(3)?;
+    let closed = flags & 0x08 == 0;
     let [left, top, right, bottom] = [4, 8, 12, 16].map(|o| head.f32(o).map_or(0.0, f64::from));
     let list = shap.list_child(b"list")?;
     let lhd3 = Fields(list.child(b"lhd3")?.data);
@@ -3409,11 +3410,11 @@ fn bezier(shap: &Chunk<'_>, (w, h): (f64, f64)) -> Option<BezierPath> {
         let near = |a: f64, b: f64| (a - b).abs() <= 1e-3;
         near(lo, from) && near(hi, to)
     };
-    let own = same(bounds(0), left, right) && same(bounds(1), top, bottom);
+    let own = flags & 1 == 0 && same(bounds(0), left, right) && same(bounds(1), top, bottom);
     let point = |i: usize| -> [f64; 2] {
         let [u, v] = stored(i);
         if own {
-            return [u * w, v * h];
+            return [u, v];
         }
         [
             (left + u * (right - left)) * w,
@@ -3568,14 +3569,11 @@ impl Effects<'_> {
     ) -> PrimTree {
         let default_name = sspc
             .child(b"fnam")
-            .and_then(|f| nested_utf8(f.data))
+            .map(|f| pard::text(f.data))
+            .filter(|name| !name.is_empty())
             .unwrap_or_else(|| match_name.to_owned());
         let group = sspc.list_child(b"tdgp");
-        let custom = group
-            .and_then(|g| g.child(b"tdsn"))
-            .and_then(|n| nested_utf8(n.data))
-            .filter(|n| !n.is_empty() && n != "-_0_/-");
-        let display = custom.unwrap_or(default_name);
+        let display = group.and_then(group_name).unwrap_or(default_name);
         let name = unique_name(&sanitize(&display, "effect"), |n| {
             taken.iter().any(|t| t == n)
         });
@@ -4685,8 +4683,10 @@ impl RawProp<'_> {
                 let e = |o: usize| item.f64(o).unwrap_or(0.0);
                 (
                     v,
-                    vec![ease(interp_in, e(16), e(24))],
-                    vec![ease(interp_out, e(32), e(40))],
+                    // (As in a point's key: at 16 is something else, here how many seconds
+                    // of the layer it is to the next one.)
+                    vec![ease(interp_in, e(24), e(32))],
+                    vec![ease(interp_out, e(40), e(48))],
                     None,
                     None,
                 )

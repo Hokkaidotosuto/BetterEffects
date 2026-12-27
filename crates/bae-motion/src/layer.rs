@@ -1494,7 +1494,7 @@ impl Command for ShiftLayers {
         // The out point moves too, past the comp's end if need be (AE); a
         // layer that ended with the comp gets an out point of its own.
         for l in &p.layers {
-            let t = query::layer_timing(tx.stage(), l);
+            let t = query::stored_timing(tx.stage(), l);
             set(tx, l, "start_time", Value::Time(t.start_time + p.delta))?;
             set(tx, l, "in_point", Value::Time(t.in_point + p.delta))?;
             set(tx, l, "out_point", Value::Time(t.out_point + p.delta))?;

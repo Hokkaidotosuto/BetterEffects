@@ -51,8 +51,11 @@ pub struct RenderComp {
     /// that are not drawn themselves but are referenced as track mattes.
     pub layers: Vec<RenderLayer>,
     /// The active camera (AE-CMP-423): 3D layers are seen through it. `None` =
-    /// AE's default comp camera ([`Camera::default_for`], AE-CMP-403).
+    /// the comp's default camera (AE-CMP-403).
     pub camera: Option<Camera>,
+    /// The default camera the comp keeps; `None` = AE's own for its size
+    /// ([`Camera::default_for`]).
+    pub default_camera: Option<Camera>,
     /// Enabled lights (data only for now: 3D layers render unlit, see
     /// [`crate::light`]).
     pub lights: Vec<Light>,
@@ -130,6 +133,7 @@ impl RenderComp {
             shutter: [180.0, -90.0],
             layers: Vec::new(),
             camera: None,
+            default_camera: None,
             lights: Vec::new(),
             motion_blur: None,
             working_space: bae_color::WorkingSpace::unmanaged(),
@@ -156,10 +160,16 @@ impl RenderComp {
         }
     }
 
-    /// The camera 3D layers are seen through: the active camera or AE's default
-    /// camera for this comp size.
+    /// The camera 3D layers are seen through: the active camera or the comp's
+    /// default camera.
     pub fn view_camera(&self) -> Camera {
-        self.camera
+        self.or_default(self.camera)
+    }
+
+    /// `camera`, or without one the comp's default camera.
+    fn or_default(&self, camera: Option<Camera>) -> Camera {
+        camera
+            .or(self.default_camera)
             .unwrap_or_else(|| Camera::default_for(self.width, self.height, self.pixel_aspect))
     }
 
@@ -167,11 +177,7 @@ impl RenderComp {
     /// has no samples).
     pub fn sample_camera(&self, k: usize) -> Camera {
         match &self.motion_blur {
-            Some(mb) => {
-                mb.cameras.get(k).copied().flatten().unwrap_or_else(|| {
-                    Camera::default_for(self.width, self.height, self.pixel_aspect)
-                })
-            }
+            Some(mb) => self.or_default(mb.cameras.get(k).copied().flatten()),
             None => self.view_camera(),
         }
     }
@@ -226,6 +232,7 @@ impl RenderComp {
             .any(|l| l.environment.is_some_and(|e| e.background.is_some()));
         if scene_used {
             hash_camera(&self.camera, h);
+            hash_camera(&self.default_camera, h);
             self.lights.len().hash(h);
             for l in &self.lights {
                 hash_light(l, h);
