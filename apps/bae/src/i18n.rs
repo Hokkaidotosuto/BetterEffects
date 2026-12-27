@@ -106,6 +106,10 @@ const ZH: &[(&str, &str)] = &[
         "显存不够，用了内存，会慢一些。",
     ),
     (
+        "BAE could not start with the graphics card “{card}” and has gone back to Automatic (Preferences > Memory & CPU).",
+        "用显卡“{card}”启动不了，BAE 已改回“自动”（首选项 > 内存和 CPU）。",
+    ),
+    (
         "Other programs have {others} of the graphics card's {total} of memory. BAE takes less for now and is slower.",
         "显卡的 {total} 显存，别的程序占了 {others}。BAE 先少用一些，会慢一点。",
     ),

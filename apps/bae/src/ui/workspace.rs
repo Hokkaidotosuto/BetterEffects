@@ -417,6 +417,8 @@ pub struct Workspace {
     /// Preferences (app resource `Arc<PrefsStore>`; in memory when absent).
     prefs: Arc<bae_prefs::PrefsStore>,
     settings: bae_ui::settings::SettingsDialog,
+    /// The names of the graphics cards, and that of the one in use.
+    graphics_cards: (Vec<String>, String),
     audio_page_visible: bool,
     /// AE's Crash Repair Options at the launch after a crash.
     crash_repair: Option<super::crash_repair::CrashRepair>,
@@ -495,6 +497,7 @@ impl Workspace {
             home: false,
             audio_page_visible: false,
             crash_repair: None,
+            graphics_cards: Default::default(),
             start_after_crash_repair: false,
             home_rows: None,
             project_requested: false,
@@ -555,6 +558,18 @@ impl Workspace {
         state.show(&mut self.settings);
     }
 
+    /// The graphics cards Preferences offer.
+    pub fn set_graphics_cards(&mut self, gpu: &bae_gpu::GpuContext) {
+        let mut names: Vec<String> = Vec::new();
+        for card in gpu.available_adapters() {
+            let software = card.device_type == bae_gpu::wgpu::DeviceType::Cpu;
+            if !software && !names.contains(&card.name) {
+                names.push(card.name.clone());
+            }
+        }
+        self.graphics_cards = (names, gpu.adapter_info().name.clone());
+    }
+
     /// Opens Preferences (macOS: Settings) on `page` (`general`, …).
     pub fn show_settings(&mut self, page: Option<&str>) {
         let current = self.prefs.current();
@@ -566,6 +581,8 @@ impl Workspace {
                     share: |percent| bae_media::gpu_memory().map_or(0, |m| m.share_now(percent)),
                 }),
             );
+        let (cards, used) = &self.graphics_cards;
+        self.settings.set_graphics_cards(cards.clone(), used);
         self.settings.open(page, &current);
         // The default app for .aep files may have changed meanwhile.
         self.aep_query = true;

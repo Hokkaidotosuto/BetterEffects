@@ -96,7 +96,7 @@ fn validate(p: &Pref, v: &Value) -> Option<Value> {
         }
         Kind::Color => Value::from(parse_color(v.as_str()?).map(format_color)?),
         Kind::Timecode => Value::from(parse_timecode(v.as_str()?).map(|_| v.as_str())??),
-        Kind::Text | Kind::Path => Value::from(v.as_str()?),
+        Kind::Text | Kind::Path | Kind::GraphicsCard => Value::from(v.as_str()?),
         Kind::AudioOutput => Value::from(v.as_str().filter(|id| !id.is_empty())?),
     })
 }
@@ -421,6 +421,8 @@ pub mod keys {
     pub const TRANSPARENCY_FIRST: &str = "grids_guides.transparency_grid_color_1";
     pub const TRANSPARENCY_SECOND: &str = "grids_guides.transparency_grid_color_2";
     pub const PREVIEW_CACHE_MIB: &str = "memory_cpu.preview_cache_mib";
+    /// BAE: the name of the graphics card it draws with; empty: it chooses.
+    pub const GRAPHICS_CARD: &str = "memory_cpu.graphics_card";
     /// BAE: the share of the system's GPU memory budget BAE may use (caches
     /// and decoders give memory back beyond it).
     pub const MAX_GPU_MEMORY_PERCENT: &str = "memory_cpu.max_gpu_memory_percent";

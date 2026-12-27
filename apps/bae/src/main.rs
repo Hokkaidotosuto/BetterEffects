@@ -25,6 +25,7 @@ mod expr_corpus;
 mod file_association;
 mod files;
 mod folders;
+mod graphics_card;
 mod headless;
 mod i18n;
 mod illustrator_link;

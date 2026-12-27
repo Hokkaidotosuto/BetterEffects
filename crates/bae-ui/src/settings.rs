@@ -367,6 +367,9 @@ pub struct SettingsDialog {
     audio_device: String,
     system_output: String,
     audio_outputs: std::sync::Arc<[(String, String)]>,
+    /// The graphics cards of this computer, and the one in use.
+    graphics_cards: Vec<String>,
+    graphics_card: String,
     audio_channels: u16,
     audio_rate: u32,
     audio_buffer_ms: Option<f64>,
@@ -433,6 +436,13 @@ impl SettingsDialog {
     pub fn with_about(mut self, page: HostPage) -> Self {
         self.about = Some(page);
         self
+    }
+
+    /// The names of this computer's graphics cards, and that of the one BAE draws with (set
+    /// before [`Self::open`]).
+    pub fn set_graphics_cards(&mut self, cards: Vec<String>, used: &str) {
+        self.graphics_cards = cards;
+        used.clone_into(&mut self.graphics_card);
     }
 
     /// Buttons the host handles from [`Self::take_requests`]; every other button
@@ -1202,6 +1212,32 @@ impl SettingsDialog {
                     self.set(p.key, choices[selected].0.to_owned());
                 }
             }
+            Kind::GraphicsCard => {
+                self.label(ui, shown);
+                let current = draft.str(p.key);
+                let automatic = match current.is_empty() {
+                    true => format!("{} - {}", tr("Automatic"), self.graphics_card),
+                    false => tr("Automatic").to_owned(),
+                };
+                let mut names = vec![""];
+                names.extend(self.graphics_cards.iter().map(String::as_str));
+                // (One that is not in the computer now.)
+                if !names.contains(&current) {
+                    names.push(current);
+                }
+                let mut selected = names.iter().position(|n| *n == current).unwrap_or(0);
+                let mut labels = names.clone();
+                labels[0] = &automatic;
+                if tall(ui, |ui| {
+                    widgets::dropdown_with_source(ui, p.key, &mut selected, &labels, 260.0, |_| {
+                        Some(crate::a11y::VERBATIM_VALUE)
+                    })
+                })
+                .changed()
+                {
+                    self.set(p.key, names[selected].to_owned());
+                }
+            }
             Kind::Choice { options, style } => {
                 let current = draft.str(p.key).to_owned();
                 match style {
@@ -1461,6 +1497,7 @@ fn second_label(item: &'static Item) -> Option<&'static str> {
 fn tall_kind(kind: &Kind) -> bool {
     match kind {
         Kind::AudioOutput
+        | Kind::GraphicsCard
         | Kind::Label
         | Kind::Color
         | Kind::Text

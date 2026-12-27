@@ -162,6 +162,10 @@ BAE_GROUPS = {
         },
     ),
     "memory_cpu": (
+        'Item::Group("Graphics Card", &['
+        'Item::P(graphics_card("memory_cpu.graphics_card", "Draw With:")), '
+        'Item::Info("Takes effect the next time BAE starts. If BAE cannot start with the card, '
+        'it goes back to Automatic.", "")]), '
         'Item::Group("GPU Memory", &['
         'Item::P(int("memory_cpu.max_gpu_memory_percent", "Maximum GPU Memory Usage:", 80, 20, 95)'
         '.unit("%")), '
@@ -171,6 +175,10 @@ BAE_GROUPS = {
         'Item::Info("When BAE nears this limit, cached frames are dropped and idle movie '
         'decoders are closed.", "")])',
         {
+            "Graphics Card": "显卡",
+            "Draw With:": "使用:",
+            "Takes effect the next time BAE starts. If BAE cannot start with the card, it goes back to Automatic.":
+                "下次启动 BAE 时生效。如果用这块显卡启动不了，会自动改回“自动”。",
             "GPU Memory": "显存",
             "Maximum GPU Memory Usage:": "最大显存占用:",
             "GPU Memory Available for BAE:": "BAE 可用的显存:",

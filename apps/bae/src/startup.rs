@@ -103,6 +103,9 @@ pub fn run(mut app: App, dirs: AppDirs) -> ExitCode {
         desktop.use_preferences(&prefs);
     }
     bae_host::prefs::apply(&prefs);
+    if global.smoke_test.is_none() {
+        crate::graphics_card::choose(&mut app, &dirs, &prefs, !is_subcommand);
+    }
 
     // Installed plugins (user, system, bundled, BAE_PLUGIN_PATH) and the AE
     // plug-ins installed for After Effects (in the background); problems are

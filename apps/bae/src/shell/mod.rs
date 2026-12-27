@@ -69,8 +69,8 @@ use anyhow::Context as _;
 use bae_app::{App, AppBuilder, AppModule};
 use bae_gpu::viewport::{ViewportTextureId, ViewportTextureRegistry};
 use bae_gpu::{
-    DeviceLostSubscription, GpuContext, GpuContextDescriptor, GpuError, PresentModePreference,
-    SurfaceColorPreference, SurfaceOptions, WindowSurface, wgpu,
+    AdapterSelection, DeviceLostSubscription, GpuContext, GpuContextDescriptor, GpuError,
+    PresentModePreference, SurfaceColorPreference, SurfaceOptions, WindowSurface, wgpu,
 };
 use bae_platform::single_instance::SingleInstanceError;
 use bae_platform::{AppDirs, GlobalOptions, SettingsFile, SingleInstance, clipboard, crash};
@@ -96,6 +96,8 @@ pub(crate) const GPU_LOST_NOTICE: &str = "The graphics card stopped responding. 
 pub(crate) const CROWDED_NOTICE: &str = "Other programs have {others} of the graphics card's {total} of memory. BAE takes less for now and is slower.";
 /// The same, where the program that has most is known.
 pub(crate) const CROWDED_BY_NOTICE: &str = "Other programs have {others} of the graphics card's {total} of memory, {program} the most ({most}). BAE takes less for now and is slower.";
+/// The card chosen in Preferences was given up (`graphics_card`).
+pub(crate) const CARD_NOTICE: &str = "BAE could not start with the graphics card “{card}” and has gone back to Automatic (Preferences > Memory & CPU).";
 pub(crate) const GPU_MEMORY_NOTICE: &str = "Not enough graphics memory: BAE draws with less at a time, which is slower, and leaves out what it cannot draw. Your project is safe and can be saved.";
 /// Part of what BAE draws with is in the computer's memory ([`bae_media::memory::take_borrowed`]).
 pub(crate) const BORROWED_NOTICE: &str = "The graphics card's memory is not enough: BAE uses the computer's memory as well, which is slower.";
@@ -1136,12 +1138,23 @@ impl Shell {
 
     /// Creates the GPU context, surface, egui state and renderer for `window`.
     fn create_view(&mut self, window: Arc<Window>) -> anyhow::Result<WindowView> {
-        let desc = self
+        let mut desc = self
             .app
             .resource::<GpuContextDescriptor>()
             .cloned()
             .unwrap_or_default();
-        let (gpu, surface) = GpuContext::new_with_surface(desc, window.clone())?;
+        let (gpu, surface) = match GpuContext::new_with_surface(desc.clone(), window.clone()) {
+            // The card the user chose does not work.
+            Err(_) if matches!(desc.adapter, AdapterSelection::Named(_)) => {
+                if let AdapterSelection::Named(card) = std::mem::take(&mut desc.adapter) {
+                    crate::graphics_card::gave_up(&self.prefs, card);
+                }
+                self.app.insert_resource(desc.clone());
+                GpuContext::new_with_surface(desc, window.clone())?
+            }
+            made => made?,
+        };
+        self.workspace.set_graphics_cards(&gpu);
         let size = window.inner_size();
         let options = SurfaceOptions {
             present_mode: if self.smoke.is_some() {
@@ -4335,6 +4348,12 @@ impl Shell {
         }
 
         if presented {
+            if self.last_present.is_none()
+                && let Some(card) = crate::graphics_card::started()
+            {
+                self.editing_notice_at = None;
+                (view.status).say(tr(CARD_NOTICE).replace("{card}", &card));
+            }
             self.last_present = Some(Instant::now());
             if let Some(updates) = &mut self.workspace.updates {
                 updates.window_shown(Instant::now());
