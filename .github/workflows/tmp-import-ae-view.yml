@@ -1,0 +1,35 @@
+name: tmp import ae view
+on: { push: { branches: ['tmp/import-ae-view'] } }
+permissions: { contents: write, actions: read }
+concurrency: { group: tmp-import-ae-view, cancel-in-progress: true }
+jobs:
+  view:
+    name: view ${{ matrix.n }} ${{ matrix.lang }}
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { n: 1, branch: shell/import-from-ae, lang: en }
+          - { n: 1, branch: shell/import-from-ae, lang: zh }
+
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ matrix.branch }}' }
+      - uses: actions/download-artifact@v4
+        with: { name: 'program-${{ matrix.n }}', path: program, run-id: 52161433232, github-token: '${{ github.token }}' }
+      - name: The real window
+        shell: pwsh
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          pip install pillow comtypes --quiet
+          if ('${{ matrix.lang }}' -eq 'zh') { $env:BAE_LANG = 'zh-CN' }
+          python tools/windows/run_all.py program/bae.exe ../seen import_from_ae
+          exit $LASTEXITCODE
+      - if: always()
+        shell: bash
+        run: |
+          mkdir ../r && cd ../r && git init -q . && mkdir out && cp ../seen/import_from_ae/*.png ../seen/import_from_ae/*.txt out/ || true
+          git add -f out; git -c user.name=ci -c user.email=ci@example.invalid commit -q --allow-empty -m 'result ${{ job.status }}'
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/tmp/import-ae-view${{ matrix.n }}${{ matrix.lang }}-out
