@@ -1384,23 +1384,58 @@ pub enum WorkspaceEvent {
     Edit,
 }
 
+/// Before the first workspace, between a name and its menu glyph, the glyph,
+/// between two workspaces, and the » button's room.
+const WORKSPACES_LEFT: f32 = 23.5;
+const WORKSPACE_GAP: f32 = 13.0;
+const WORKSPACE_MENU_W: f32 = 8.0;
+const WORKSPACE_SPACING: f32 = 24.0;
+const WORKSPACES_MORE_W: f32 = 30.0;
+/// The same with a gap before », for a bar that gave way: its last name may
+/// be the active one, with its menu glyph.
+const WORKSPACES_KEPT_MORE_W: f32 = 47.0;
+
+fn workspace_width(ui: &Ui, name: &str) -> f32 {
+    let text = crate::i18n::tr(name).to_owned();
+    let galley = ui
+        .painter()
+        .layout_no_wrap(text, theme::body(), color::TEXT);
+    galley.size().x + WORKSPACE_GAP + WORKSPACE_MENU_W
+}
+
+/// The least width of a [`workspace_bar`]: the workspace `active` with its
+/// menu, and ».
+pub fn least_workspace_bar(ui: &Ui, active: &str) -> f32 {
+    WORKSPACES_LEFT + workspace_width(ui, active) + WORKSPACES_KEPT_MORE_W
+}
+
 /// The workspace switcher at the right of the toolbar ("Default ☰  Review  …").
 /// Names are translated with [`crate::i18n::tr`]. Items that do not fit go
-/// into the » menu.
+/// into the » menu; with `keep_active` never the active one (a bar that gave
+/// way to the tool options, down to [`least_workspace_bar`]).
 pub fn workspace_bar(
     ui: &mut Ui,
     rect: Rect,
     names: &[&str],
     active: usize,
+    keep_active: bool,
 ) -> Option<WorkspaceEvent> {
-    const LEFT: f32 = 23.5;
-    const GAP: f32 = 13.0;
-    const MENU_W: f32 = 8.0;
-    const SPACING: f32 = 24.0;
+    const LEFT: f32 = WORKSPACES_LEFT;
+    const GAP: f32 = WORKSPACE_GAP;
+    const MENU_W: f32 = WORKSPACE_MENU_W;
+    const SPACING: f32 = WORKSPACE_SPACING;
     const BASELINE: f32 = 25.0;
     let mut event = None;
     let font = theme::body();
-    let overflow_w = 30.0;
+    let overflow_w = match keep_active {
+        true => WORKSPACES_KEPT_MORE_W,
+        false => WORKSPACES_MORE_W,
+    };
+    // What those before the active one leave free for it.
+    let kept = match names.get(active).filter(|_| keep_active) {
+        Some(name) => workspace_width(ui, name) + SPACING,
+        None => 0.0,
+    };
     let mut x = rect.left() + LEFT;
     let mut hidden = Vec::new();
     for (i, name) in names.iter().enumerate() {
@@ -1409,7 +1444,11 @@ pub fn workspace_bar(
             .painter()
             .layout_no_wrap(text.to_owned(), font.clone(), color::TEXT);
         let w = galley.size().x + GAP + MENU_W;
-        if x + w > rect.right() - overflow_w {
+        let kept = if i < active { kept } else { 0.0 };
+        let full = x + w + kept > rect.right() - overflow_w;
+        // A bar that gave way shows the first ones, without gaps.
+        let full = full || (keep_active && !hidden.is_empty());
+        if full && !(keep_active && i == active) {
             hidden.push(i);
             continue;
         }

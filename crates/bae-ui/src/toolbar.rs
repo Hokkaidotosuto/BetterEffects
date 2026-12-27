@@ -36,6 +36,26 @@ pub trait Toolbar: Send + Sync {
     fn load_state(&self, _state: &serde_json::Value) {}
 }
 
+/// Says how far right the toolbar being drawn reaches with all its tools and
+/// options in the row. The workspace bar gives way to them, as in AE; what
+/// still does not fit is the toolbar's to put elsewhere ([`crate::strip`]).
+pub fn reaches(ctx: &egui::Context, right: f32) {
+    ctx.data_mut(|d| d.insert_temp(reach_id(), right));
+}
+
+/// What was said with [`reaches`] since the last call.
+pub(crate) fn take_reach(ctx: &egui::Context) -> Option<f32> {
+    ctx.data_mut(|d| {
+        let right = d.get_temp(reach_id());
+        d.remove::<f32>(reach_id());
+        right
+    })
+}
+
+fn reach_id() -> egui::Id {
+    egui::Id::new("bae.toolbar.reach")
+}
+
 /// Key of a toolbar's state in [`crate::WorkbenchState::panels`].
 pub fn state_key(keymap: &str) -> String {
     format!("toolbar:{keymap}")

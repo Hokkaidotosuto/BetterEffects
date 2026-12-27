@@ -87,6 +87,7 @@ pub const LABELS: &[&str] = &[
     "Close Panel",
     "Panel Menu",
     "More Panels",
+    "More Controls",
     "Lock",
     "Workspace Menu",
     "Time-Vary Stopwatch",

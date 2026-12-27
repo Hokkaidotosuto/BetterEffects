@@ -40,6 +40,7 @@ pub mod presets;
 pub mod read_only;
 pub mod settings;
 pub mod skin;
+pub mod strip;
 pub mod testing;
 pub mod theme;
 pub mod titlebar;

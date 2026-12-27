@@ -19,6 +19,7 @@ use bae_motion::query;
 use bae_ui::Accessible as _;
 use bae_ui::color_picker::{self, ColorEdit};
 use bae_ui::icons::{self, Icon};
+use bae_ui::strip::{self, Strip};
 use bae_ui::theme::{self, color};
 use bae_ui::{Keymap, PanelContext, Toolbar, tr, widgets};
 use egui::{Align2, Color32, Id, Rect, Response, Sense, Stroke, Ui, pos2, vec2};
@@ -147,40 +148,22 @@ impl Toolbar for AeToolbar {
         // AE 26: 25 pt per tool, 7 more around each separator (after Home
         // and between the groups of tools).
         ui.spacing_mut().item_spacing.x = 1.0;
-        // Home (AE's Home screen): not available yet.
-        ui.add_enabled_ui(false, |ui| {
-            icons::button(ui, Icon::Home, BUTTON, false)
-                .labeled(egui::WidgetType::Button, tr("Home"))
-                .on_disabled_hover_text(tr("Home"));
+        let (left, right) = (ui.cursor().left(), ui.max_rect().right());
+        let whole = strip::show(ui, "tools", right, &mut |ui, strip| {
+            strip.row(ui, |ui, strip| self.tool_buttons(ui, cx, keymap, strip));
+            // The tool options after a wide gap, its line 24 pt after the last
+            // tool and 19 pt before the options (AE).
+            strip.between(ui, |ui| {
+                ui.add_space(22.0);
+                let x = ui.cursor().left().round() + 1.0;
+                let band = ui.max_rect().expand2(vec2(0.0, 4.0)).y_range();
+                ui.painter()
+                    .rect_filled(Rect::from_x_y_ranges(x..=x + 2.0, band), 0.0, TOOLS_END);
+                ui.add_space(22.0);
+            });
+            self.options(ui, cx, strip);
         });
-        let divider = |ui: &mut Ui, gap: f32| {
-            ui.add_space(gap);
-            separator(ui, ui.cursor().left() - gap / 2.0 - 1.5);
-        };
-        divider(ui, 7.0);
-        for group in Group::ALL {
-            if matches!(
-                group,
-                Group::Orbit
-                    | Group::Rotation
-                    | Group::Shape
-                    | Group::Brush
-                    | Group::Roto
-                    | Group::Puppet
-            ) {
-                divider(ui, 7.0);
-            }
-            self.group_button(ui, cx, keymap, group);
-        }
-        // The tool options after a wide gap, its line 24 pt after the last
-        // tool and 19 pt before the options (AE).
-        ui.add_space(22.0);
-        let x = ui.cursor().left().round() + 1.0;
-        let band = ui.max_rect().expand2(vec2(0.0, 4.0)).y_range();
-        ui.painter()
-            .rect_filled(Rect::from_x_y_ranges(x..=x + 2.0, band), 0.0, TOOLS_END);
-        ui.add_space(22.0);
-        self.options(ui, cx);
+        bae_ui::toolbar::reaches(ui.ctx(), left + whole);
     }
 
     fn save_state(&self) -> Option<serde_json::Value> {
@@ -193,6 +176,47 @@ impl Toolbar for AeToolbar {
 }
 
 impl AeToolbar {
+    /// Home and the tools.
+    fn tool_buttons(
+        &self,
+        ui: &mut Ui,
+        cx: &mut PanelContext<'_>,
+        keymap: &Keymap,
+        strip: &mut Strip,
+    ) {
+        ui.spacing_mut().item_spacing.x = 1.0;
+        // Home (AE's Home screen): not available yet.
+        strip.group(ui, "home", |ui| {
+            ui.add_enabled_ui(false, |ui| {
+                icons::button(ui, Icon::Home, BUTTON, false)
+                    .labeled(egui::WidgetType::Button, tr("Home"))
+                    .on_disabled_hover_text(tr("Home"));
+            });
+        });
+        let divider = |ui: &mut Ui| {
+            let gap = 7.0;
+            ui.add_space(gap);
+            separator(ui, ui.cursor().left() - gap / 2.0 - 1.5);
+        };
+        strip.between(ui, divider);
+        for group in Group::ALL {
+            if matches!(
+                group,
+                Group::Orbit
+                    | Group::Rotation
+                    | Group::Shape
+                    | Group::Brush
+                    | Group::Roto
+                    | Group::Puppet
+            ) {
+                strip.between(ui, divider);
+            }
+            strip.group(ui, ("tool", group as u8), |ui| {
+                self.group_button(ui, cx, keymap, group);
+            });
+        }
+    }
+
     fn group_button(&self, ui: &mut Ui, cx: &mut PanelContext<'_>, keymap: &Keymap, group: Group) {
         let (shown, selected) = {
             let t = self.tools.lock();
@@ -344,7 +368,7 @@ impl AeToolbar {
         }
     }
 
-    fn options(&self, ui: &mut Ui, cx: &mut PanelContext<'_>) {
+    fn options(&self, ui: &mut Ui, cx: &mut PanelContext<'_>, strip: &mut Strip) {
         let tool = self.tools.lock().current();
         let mut o = self.tools.lock().options.clone();
         let before = o.clone();
@@ -365,79 +389,67 @@ impl AeToolbar {
                 // AE 26 dims the axis modes and hides the 3D gizmo modes
                 // unless a 3D layer is selected.
                 let any_3d = facts.any_3d;
-                ui.add_enabled_ui(any_3d, |ui| axis_modes(ui, &mut o));
+                strip.group(ui, "axis modes", |ui| {
+                    ui.add_enabled_ui(any_3d, |ui| axis_modes(ui, &mut o));
+                });
                 if tool == Tool::Selection && any_3d {
-                    divider_line(ui);
-                    ui.spacing_mut().item_spacing.x = 2.0;
-                    for (mode, icon, name) in [
-                        (GizmoMode::Universal, Icon::Selection, "Universal"),
-                        (GizmoMode::Position, Icon::PanCamera, "Position"),
-                        (GizmoMode::Scale, Icon::Rectangle, "Scale"),
-                        (GizmoMode::Rotation, Icon::Rotate, "Rotation"),
-                    ] {
-                        let on = o.gizmo == mode;
-                        if icons::button(ui, icon, BUTTON, on)
-                            .labeled_toggle(egui::WidgetType::RadioButton, tr(name), on)
-                            .on_hover_text(tr("Toggle 3D Gizmo Mode"))
-                            .clicked()
-                        {
-                            o.gizmo = mode;
-                        }
+                    strip.between(ui, divider_line);
+                    if !strip.in_menu() {
+                        ui.spacing_mut().item_spacing.x = 2.0;
                     }
-                    ui.label(small(tr(match o.gizmo {
-                        GizmoMode::Universal => "Universal",
-                        GizmoMode::Position => "Position",
-                        GizmoMode::Scale => "Scale",
-                        GizmoMode::Rotation => "Rotation",
-                    })));
+                    strip.group(ui, "gizmo", |ui| gizmo_modes(ui, &mut o));
                 }
-                divider_line(ui);
+                strip.between(ui, divider_line);
                 if tool == Tool::Rotation {
-                    let items = [tr("Orientation"), tr("Rotation")];
-                    let mut i = usize::from(!o.rotation_sets_orientation);
-                    ui.label(small(tr("Set:")));
-                    if widgets::dropdown(ui, "rotation_sets", &mut i, &items, 90.0).changed() {
-                        o.rotation_sets_orientation = i == 0;
-                    }
+                    strip.group(ui, "rotation sets", |ui| {
+                        let items = [tr("Orientation"), tr("Rotation")];
+                        let mut i = usize::from(!o.rotation_sets_orientation);
+                        ui.label(small(tr("Set:")));
+                        if widgets::dropdown(ui, "rotation_sets", &mut i, &items, 90.0).changed() {
+                            o.rotation_sets_orientation = i == 0;
+                        }
+                    });
                 }
                 if !tool.is_camera() {
-                    snapping(ui, &mut o);
+                    strip.group(ui, "snapping", |ui| snapping(ui, &mut o));
                 }
                 // AE 26: with a shape layer in the selection, the Selection
                 // tool shows its fill, stroke and Add menu too.
                 if tool == Tool::Selection && !paint.is_empty() {
-                    divider_line(ui);
-                    selection_paint_controls(ui, cx, &o, &paint);
-                    add_menu(ui, cx, &o, !paint.is_empty());
-                    auto_open(ui, cx, &mut o);
+                    strip.between(ui, divider_line);
+                    selection_paint_controls(ui, cx, &o, &paint, true, strip);
+                    strip.group(ui, "add", |ui| add_menu(ui, cx, &o, !paint.is_empty()));
+                    auto_open(ui, cx, &mut o, strip);
                 }
             }
             Group::Shape | Group::Pen => {
                 // AE shows the toggle always, usable with one shape layer.
-                ui.add_enabled_ui(one_shape_layer, |ui| creates_toggle(ui, &mut o));
+                strip.group(ui, "creates", |ui| {
+                    ui.add_enabled_ui(one_shape_layer, |ui| creates_toggle(ui, &mut o));
+                });
                 // Fill and stroke apply to shapes, not masks.
                 let shape_target = selected.is_empty() || (one_shape_layer && !o.creates_mask);
-                ui.add_enabled_ui(shape_target, |ui| {
-                    if paint.is_empty() {
-                        paint_controls(ui, &mut o, Mixed::default());
+                if paint.is_empty() {
+                    paint_controls(ui, &mut o, Mixed::default(), shape_target, strip);
+                } else {
+                    selection_paint_controls(ui, cx, &o, &paint, shape_target, strip);
+                }
+                strip.group(ui, "add", |ui| add_menu(ui, cx, &o, !paint.is_empty()));
+                strip.group(ui, ("path option", tool.is_pen()), |ui| {
+                    if tool.is_pen() {
+                        widgets::checkbox(ui, &mut o.roto_bezier, tr("RotoBezier"));
                     } else {
-                        selection_paint_controls(ui, cx, &o, &paint);
+                        widgets::checkbox(ui, &mut o.bezier_path, tr("Bezier Path"))
+                            .on_hover_text(tr("Create new shape as a Bezier path"));
                     }
                 });
-                add_menu(ui, cx, &o, !paint.is_empty());
-                if tool.is_pen() {
-                    widgets::checkbox(ui, &mut o.roto_bezier, tr("RotoBezier"));
-                } else {
-                    widgets::checkbox(ui, &mut o.bezier_path, tr("Bezier Path"))
-                        .on_hover_text(tr("Create new shape as a Bezier path"));
-                }
-                snapping(ui, &mut o);
-                auto_open(ui, cx, &mut o);
+                strip.group(ui, "snapping", |ui| snapping(ui, &mut o));
+                auto_open(ui, cx, &mut o, strip);
             }
             Group::Type | Group::Brush | Group::CloneStamp | Group::Eraser => {
-                auto_open(ui, cx, &mut o);
+                auto_open(ui, cx, &mut o, strip);
             }
-            Group::Puppet => puppet_options(ui, cx, &session, tool, &selected, &mut o),
+            Group::Puppet => puppet_options(ui, cx, &session, tool, &selected, &mut o, strip),
             Group::Hand | Group::Zoom | Group::Mesh | Group::Roto => {}
         }
         if o != before {
@@ -456,6 +468,7 @@ fn puppet_options(
     tool: Tool,
     layers: &[PrimPath],
     o: &mut ToolOptions,
+    strip: &mut Strip,
 ) {
     use bae_effects::effects::puppet::{DENSITY, EXPANSION};
     let param = bae_model::effect::param_attr;
@@ -485,9 +498,11 @@ fn puppet_options(
             .and_then(|v| query::static_value(&v, "pin_type"));
         v.as_ref().and_then(Value::as_str) == Some(kind)
     });
-    ui.label(small(tr("Mesh:")));
-    widgets::checkbox(ui, &mut o.puppet_show_mesh, tr("Show"))
-        .on_hover_text(tr("Show the underlying structure used by the Puppet tool"));
+    strip.group(ui, "mesh", |ui| {
+        ui.label(small(tr("Mesh:")));
+        widgets::checkbox(ui, &mut o.puppet_show_mesh, tr("Show"))
+            .on_hover_text(tr("Show the underlying structure used by the Puppet tool"));
+    });
     let expansion = param(EXPANSION);
     let density = param(DENSITY);
     type Number<'a> = (
@@ -552,54 +567,58 @@ fn puppet_options(
         ],
     };
     for (new, of, (attr, unset), [label, tip], range) in numbers {
-        ui.label(small(tr(label))).on_hover_text(tr(tip));
-        let id = ui.id().with(("puppet option", label));
-        let held = ui.data(|d| d.get_temp::<f64>(id));
-        let mut v = match (held, of.first()) {
-            (Some(v), _) => v,
-            (None, Some(p)) => number(p, attr).unwrap_or(unset),
-            (None, None) => *new,
-        };
-        let whole = attr != "amount";
-        let resp = ui
-            .add(
-                egui::DragValue::new(&mut v)
-                    .range(range)
-                    .speed(if whole { 0.25 } else { 0.01 })
-                    .max_decimals(if whole { 0 } else { 2 })
-                    .suffix(if attr == "in_front" { "%" } else { "" }),
-            )
-            .labeled(egui::WidgetType::DragValue, tr(label.trim_end_matches(':')))
-            .on_hover_text(tr(tip));
-        // Live while it is dragged, one undo step at the end.
-        let busy = resp.dragged() || resp.has_focus();
-        if resp.changed() || held.is_some() {
-            *new = v;
-            let values: Vec<_> = of.iter().map(|p| (p.clone(), Value::Float(v))).collect();
-            crate::viewer::puppet_tool::edit_pins(cx, session, attr, &values, now, !busy);
-            ui.data_mut(|d| {
-                d.remove_temp::<f64>(id);
-                if busy {
-                    d.insert_temp(id, v);
-                }
-            });
-        }
+        strip.group(ui, ("puppet option", label), |ui| {
+            ui.label(small(tr(label))).on_hover_text(tr(tip));
+            let id = ui.id().with(("puppet option", label));
+            let held = ui.data(|d| d.get_temp::<f64>(id));
+            let mut v = match (held, of.first()) {
+                (Some(v), _) => v,
+                (None, Some(p)) => number(p, attr).unwrap_or(unset),
+                (None, None) => *new,
+            };
+            let whole = attr != "amount";
+            let resp = ui
+                .add(
+                    egui::DragValue::new(&mut v)
+                        .range(range)
+                        .speed(if whole { 0.25 } else { 0.01 })
+                        .max_decimals(if whole { 0 } else { 2 })
+                        .suffix(if attr == "in_front" { "%" } else { "" }),
+                )
+                .labeled(egui::WidgetType::DragValue, tr(label.trim_end_matches(':')))
+                .on_hover_text(tr(tip));
+            // Live while it is dragged, one undo step at the end.
+            let busy = resp.dragged() || resp.has_focus();
+            if resp.changed() || held.is_some() {
+                *new = v;
+                let values: Vec<_> = of.iter().map(|p| (p.clone(), Value::Float(v))).collect();
+                crate::viewer::puppet_tool::edit_pins(cx, session, attr, &values, now, !busy);
+                ui.data_mut(|d| {
+                    d.remove_temp::<f64>(id);
+                    if busy {
+                        d.insert_temp(id, v);
+                    }
+                });
+            }
+        });
     }
     if kind.is_empty() {
-        let tip = if cfg!(target_os = "macos") {
-            "To record pin motion, Command-click and drag pins"
-        } else {
-            "To record pin motion, Ctrl-click and drag pins"
-        };
-        if widgets::link(ui, tr("Record Options"))
-            .on_hover_text(tr(tip))
-            .clicked()
-        {
-            crate::dialogs::open(
-                cx.resources,
-                crate::dialogs::Dialog::PuppetRecordOptions(o.puppet_record),
-            );
-        }
+        strip.group(ui, "record", |ui| {
+            let tip = if cfg!(target_os = "macos") {
+                "To record pin motion, Command-click and drag pins"
+            } else {
+                "To record pin motion, Ctrl-click and drag pins"
+            };
+            if widgets::link(ui, tr("Record Options"))
+                .on_hover_text(tr(tip))
+                .clicked()
+            {
+                crate::dialogs::open(
+                    cx.resources,
+                    crate::dialogs::Dialog::PuppetRecordOptions(o.puppet_record),
+                );
+            }
+        });
     }
 }
 
@@ -794,6 +813,31 @@ fn axis_modes(ui: &mut Ui, o: &mut ToolOptions) {
     }
 }
 
+/// AE 26's 3D gizmo modes and the name of the one that is on.
+fn gizmo_modes(ui: &mut Ui, o: &mut ToolOptions) {
+    for (mode, icon, name) in [
+        (GizmoMode::Universal, Icon::Selection, "Universal"),
+        (GizmoMode::Position, Icon::PanCamera, "Position"),
+        (GizmoMode::Scale, Icon::Rectangle, "Scale"),
+        (GizmoMode::Rotation, Icon::Rotate, "Rotation"),
+    ] {
+        let on = o.gizmo == mode;
+        if icons::button(ui, icon, BUTTON, on)
+            .labeled_toggle(egui::WidgetType::RadioButton, tr(name), on)
+            .on_hover_text(tr("Toggle 3D Gizmo Mode"))
+            .clicked()
+        {
+            o.gizmo = mode;
+        }
+    }
+    ui.label(small(tr(match o.gizmo {
+        GizmoMode::Universal => "Universal",
+        GizmoMode::Position => "Position",
+        GizmoMode::Scale => "Scale",
+        GizmoMode::Rotation => "Rotation",
+    })));
+}
+
 /// Snapping (AE-UI-357): layers snap while dragged in the viewer (Cmd/Ctrl
 /// inverts it while held). The two options next to it (extend layer edges,
 /// snap to features of collapsed and text layers) are not available yet.
@@ -858,9 +902,26 @@ struct Mixed {
     width: bool,
 }
 
-/// Fill: [swatch] Stroke: [swatch] [width] px.
-fn paint_controls(ui: &mut Ui, o: &mut ToolOptions, mixed: Mixed) {
-    paint_control(ui, &mut o.fill, false, mixed.fill);
+/// Fill: [swatch] Stroke: [swatch] [width] px, greyed unless `enabled`.
+fn paint_controls(
+    ui: &mut Ui,
+    o: &mut ToolOptions,
+    mixed: Mixed,
+    enabled: bool,
+    strip: &mut Strip,
+) {
+    strip.group(ui, "fill", |ui| {
+        ui.add_enabled_ui(enabled, |ui| {
+            paint_control(ui, &mut o.fill, false, mixed.fill);
+        });
+    });
+    strip.group(ui, "stroke", |ui| {
+        ui.add_enabled_ui(enabled, |ui| stroke_controls(ui, o, mixed));
+    });
+}
+
+/// Stroke: [swatch] [width] px.
+fn stroke_controls(ui: &mut Ui, o: &mut ToolOptions, mixed: Mixed) {
     paint_control(ui, &mut o.stroke, true, mixed.stroke);
     let mut w = egui::DragValue::new(&mut o.stroke_width)
         .range(0.0..=1000.0)
@@ -958,6 +1019,8 @@ fn selection_paint_controls(
     cx: &mut PanelContext<'_>,
     o: &ToolOptions,
     paint: &SelectedPaint,
+    enabled: bool,
+    strip: &mut Strip,
 ) {
     let (fill, stroke, width) = (paint.fill_color, paint.stroke_color, paint.stroke_width);
     let mut shown = o.clone();
@@ -978,6 +1041,8 @@ fn selection_paint_controls(
             stroke: stroke.is_none(),
             width: width.is_none(),
         },
+        enabled,
+        strip,
     );
     let mut edits = Vec::new();
     let time = common::session(cx.resources).lock().active_time();
@@ -1006,21 +1071,23 @@ fn selection_paint_controls(
 }
 
 /// AE 26's last tool options: Toggle the Properties panel and Auto-Open Panel.
-fn auto_open(ui: &mut Ui, cx: &mut PanelContext<'_>, o: &mut ToolOptions) {
-    divider_line(ui);
-    let name = tr("Toggle the Properties panel");
-    if icons::button(ui, Icon::AutoOpen, BUTTON, false)
-        .labeled(egui::WidgetType::Button, name)
-        .on_hover_text(name)
-        .clicked()
-    {
-        cx.invoke_with(
-            bae_ui::action::ids::OPEN_PANEL,
-            json!({"id": "properties", "toggle": true}),
-        );
-    }
-    widgets::checkbox(ui, &mut o.auto_open_panels, tr("Auto-Open Panel"))
-        .on_hover_text(tr("Automatically open the utility panel for this tool."));
+fn auto_open(ui: &mut Ui, cx: &mut PanelContext<'_>, o: &mut ToolOptions, strip: &mut Strip) {
+    strip.between(ui, divider_line);
+    strip.group(ui, "auto-open", |ui| {
+        let name = tr("Toggle the Properties panel");
+        if icons::button(ui, Icon::AutoOpen, BUTTON, false)
+            .labeled(egui::WidgetType::Button, name)
+            .on_hover_text(name)
+            .clicked()
+        {
+            cx.invoke_with(
+                bae_ui::action::ids::OPEN_PANEL,
+                json!({"id": "properties", "toggle": true}),
+            );
+        }
+        widgets::checkbox(ui, &mut o.auto_open_panels, tr("Auto-Open Panel"))
+            .on_hover_text(tr("Automatically open the utility panel for this tool."));
+    });
 }
 
 fn paint_control(ui: &mut Ui, paint: &mut Paint, stroke: bool, mixed: bool) {

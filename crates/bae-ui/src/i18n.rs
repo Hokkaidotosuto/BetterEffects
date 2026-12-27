@@ -303,6 +303,7 @@ const ZH: &[(&str, &str)] = &[
     ("Resize Panels", "调整面板大小"),
     ("Panel Menu", "面板菜单"),
     ("More Panels", "更多面板"),
+    ("More Controls", "更多控件"),
     ("Lock", "锁定"),
     ("Workspace Menu", "工作区菜单"),
     ("Time-Vary Stopwatch", "时间变化秒表"),

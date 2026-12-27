@@ -306,7 +306,7 @@ impl eframe::App for App {
             icons::button(&mut tools, icon, 24.0, i == 1);
         }
         let names = ["Default", "Review", "Learn", "Small Screen", "Standard"];
-        if let Some(ev) = widgets::workspace_bar(ui, ws_rect, &names, self.workspace) {
+        if let Some(ev) = widgets::workspace_bar(ui, ws_rect, &names, self.workspace, false) {
             match ev {
                 widgets::WorkspaceEvent::Switch(i) => self.workspace = i,
                 widgets::WorkspaceEvent::Reset => self.dock.set_layout(Layout {
