@@ -110,6 +110,7 @@ impl ApplyEffect {
 #[derive(Deserialize, JsonSchema)]
 pub struct ApplyEffectParams {
     /// Layers to add the effect to (AE applies it to every selected layer).
+    #[serde(default)]
     pub layers: Vec<PrimPath>,
     /// Effect matchName, e.g. `ADBE Gaussian Blur 2` (built-in effects use AE's
     /// matchNames; plugin effects `<plugin-id>/<effect>`).
@@ -118,6 +119,10 @@ pub struct ApplyEffectParams {
     /// at the bottom (AE: Effect menu and double-click in Effects & Presets).
     #[serde(default)]
     pub index: Option<usize>,
+    /// With no `layers`: a new comp-size solid or adjustment layer that takes
+    /// it (AE: Edit > Quick Apply).
+    #[serde(default)]
+    pub new_layer: Option<NewPresetLayer>,
 }
 
 impl bae_model::Command for ApplyEffect {
@@ -130,13 +135,16 @@ impl bae_model::Command for ApplyEffect {
     fn run(
         &self,
         tx: &mut Transaction<'_>,
-        p: Self::Params,
+        mut p: Self::Params,
     ) -> Result<EffectsOutput, CommandError> {
-        if p.layers.is_empty() {
-            return Err(fail("no layers given"));
-        }
         let def = find_def(&self.defs, &p.match_name)
             .ok_or_else(|| fail(format!("unknown effect `{}`", p.match_name)))?;
+        if p.layers.is_empty() {
+            let Some(new) = &p.new_layer else {
+                return Err(fail("no layers given"));
+            };
+            p.layers = vec![new.create(tx, "solid")?];
+        }
         ensure_unlocked(tx.stage(), &p.layers)?;
         let mut out = Vec::new();
         for layer in &p.layers {
@@ -282,9 +290,9 @@ impl ApplyPresetParams {
     }
 }
 
-/// The layer [`ApplyPreset`] makes for a preset applied with no layer: a
-/// text layer for a preset with text properties, a shape layer for one with
-/// shapes (AE), else a comp-size solid.
+/// The layer [`ApplyPreset`] and [`ApplyEffect`] make for what is applied with
+/// no layer: a text layer for a preset with text properties, a shape layer for
+/// one with shapes (AE), else a comp-size solid.
 #[derive(Deserialize, JsonSchema)]
 pub struct NewPresetLayer {
     pub comp: PrimPath,
@@ -292,6 +300,25 @@ pub struct NewPresetLayer {
     /// A text layer even for a preset without text properties.
     #[serde(default)]
     pub text: bool,
+    /// An adjustment layer whatever it is for.
+    #[serde(default)]
+    pub adjustment: bool,
+    /// Its place in the layer stack, 0 = top (default 0).
+    #[serde(default)]
+    pub index: Option<usize>,
+}
+
+impl NewPresetLayer {
+    /// Makes it, a layer of `kind` unless it is asked to be an adjustment layer.
+    fn create(&self, tx: &mut Transaction<'_>, kind: &str) -> Result<PrimPath, CommandError> {
+        use bae_model::Command as _;
+        let kind = if self.adjustment { "adjustment" } else { kind };
+        let params = serde_json::json!({
+            "comp": self.comp, "kind": kind, "name": self.name, "index": self.index,
+        });
+        let params = serde_json::from_value(params).map_err(|e| fail(e.to_string()))?;
+        Ok(crate::layer::CreateLayer.run(tx, params)?.path)
+    }
 }
 
 impl bae_model::Command for ApplyPreset {
@@ -324,11 +351,7 @@ impl bae_model::Command for ApplyPreset {
             } else {
                 "solid"
             };
-            let params = serde_json::from_value(serde_json::json!({
-                "comp": new.comp, "kind": kind, "name": new.name,
-            }))
-            .map_err(|e| fail(e.to_string()))?;
-            p.layers = vec![crate::layer::CreateLayer.run(tx, params)?.path];
+            p.layers = vec![new.create(tx, kind)?];
         }
         // A pseudo effect is defined by the preset when the app does not
         // know it (AE's own effects never are).

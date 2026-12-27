@@ -263,6 +263,7 @@ impl Command for ApplyTrack {
                         layers: vec![target],
                         match_name: "ADBE Corner Pin".into(),
                         index: None,
+                        new_layer: None,
                     },
                 )?
                 .effects

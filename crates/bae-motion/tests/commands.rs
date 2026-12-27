@@ -3876,6 +3876,48 @@ fn a_path_parameter_starts_on_the_layers_mask() {
     assert_eq!((value(2), value(3), value(4)), (None, None, None));
 }
 
+/// AE 26.2's Quick Apply with no layer to go on: the effect is on a new comp-size solid, or on an
+/// adjustment layer at the given place, in one step.
+#[test]
+fn an_effect_with_no_layer_goes_on_a_new_one() {
+    let mut fx = Fx::new();
+    let defs = std::sync::Arc::new(bae_app::Registry::<bae_model::EffectDef>::new());
+    let def = bae_model::EffectDef {
+        match_name: "Glow".into(),
+        name: "Glow".into(),
+        category: String::new(),
+        plugin: None,
+        params: Vec::new(),
+        thread_safe: true,
+        gpu: false,
+    };
+    let owner = bae_app::Owner::plugin("test");
+    defs.register(owner, "glow".to_owned(), def).unwrap();
+    bae_motion::effect::register_effect_commands(&mut fx.reg, defs);
+    let comp = fx.comp();
+    let old = fx.layer(&comp, "solid", json!({}));
+    let layers = |fx: &Fx| bae_motion::query::comp_layers(&fx.stage, &comp);
+    let kind = |fx: &Fx, l: &PrimPath| bae_motion::query::layer_kind(&fx.stage, l).unwrap();
+    let new = json!({"comp": comp, "name": "Glow"});
+    fx.run(
+        "effect.apply",
+        json!({"match_name": "Glow", "new_layer": new}),
+    );
+    let now = layers(&fx);
+    assert_eq!((now.len(), &now[1]), (2, &old));
+    assert_eq!(kind(&fx, &now[0]), "solid");
+    assert_eq!(bae_motion::effect::effects_of(&fx.stage, &now[0]).len(), 1);
+    let new = json!({"comp": comp, "name": "Glow", "adjustment": true, "index": 1});
+    fx.run(
+        "effect.apply",
+        json!({"match_name": "Glow", "new_layer": new}),
+    );
+    let now = layers(&fx);
+    assert_eq!((now.len(), &now[2]), (3, &old));
+    assert_eq!(kind(&fx, &now[1]), "adjustment");
+    assert_eq!(bae_motion::effect::effects_of(&fx.stage, &now[1]).len(), 1);
+}
+
 /// An AE preset's effect the app does not define (a pseudo effect carrying
 /// its definition), renamed, with points as fractions of the layer and an
 /// expression, plus layer properties: one step, keys from the playhead.
