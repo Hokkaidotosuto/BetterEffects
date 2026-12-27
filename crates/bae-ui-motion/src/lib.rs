@@ -74,8 +74,10 @@ mod path_nulls;
 mod playback;
 mod prefs;
 mod presets;
+mod quick_apply;
 mod vision_bake;
 pub use presets::{RecentPresets, register_preset_index, register_recent_presets};
+pub use quick_apply::register_quick_apply;
 pub use vision_bake::last_failure as generation_failure;
 pub mod presence;
 mod preview_snapshot;
@@ -162,6 +164,7 @@ const MODULES: &[fn(&mut AppBuilder)] = &[
     tracker::register,
     ae_panels::register,
     presets::register,
+    quick_apply::register,
     scopes::register,
     media_browser::register,
     flowchart::register,

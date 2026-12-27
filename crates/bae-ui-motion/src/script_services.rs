@@ -5,6 +5,7 @@ mod footage_tests;
 mod sockets;
 #[cfg(test)]
 pub(crate) mod test_app;
+pub(crate) use actions::Menus;
 pub use actions::{Requests, keep_project};
 use bae_model::ColdSort as _;
 use std::collections::BTreeMap;

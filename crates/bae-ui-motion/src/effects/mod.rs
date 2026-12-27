@@ -19,7 +19,6 @@ mod lumetri_curve;
 mod lumetri_ui;
 pub(crate) mod lut;
 pub mod manager;
-mod pinyin;
 pub(crate) mod plugin_ui;
 pub(crate) mod pseudo;
 pub(crate) mod renumber;
@@ -523,7 +522,11 @@ pub(crate) fn reorder_index(
 /// The layers of `layers` that can take an effect (AE: not lights or
 /// cameras; audio layers only audio effects), and whether a light or camera
 /// was left out.
-fn applicable(cx: &PanelContext<'_>, layers: &[PrimPath], audio: bool) -> (Vec<PrimPath>, bool) {
+pub(crate) fn applicable(
+    cx: &PanelContext<'_>,
+    layers: &[PrimPath],
+    audio: bool,
+) -> (Vec<PrimPath>, bool) {
     let mut refused = false;
     let layers = layers
         .iter()
@@ -543,7 +546,7 @@ fn applicable(cx: &PanelContext<'_>, layers: &[PrimPath], audio: bool) -> (Vec<P
 }
 
 /// Whether `match_name` is an audio effect (the only kind audio layers take).
-fn is_audio(cx: &PanelContext<'_>, match_name: &str) -> bool {
+pub(crate) fn is_audio(cx: &PanelContext<'_>, match_name: &str) -> bool {
     registries(cx.resources)
         .and_then(|r| r.def(match_name))
         .is_some_and(|d| d.category == "Audio")
@@ -596,6 +599,25 @@ pub(crate) fn apply(cx: &mut PanelContext<'_>, layers: &[PrimPath], match_name: 
     if let Some(layer) = layers.first() {
         open_controls(cx, layer);
     }
+    common::session(cx.resources).lock().last_effect = Some(match_name.to_owned());
+}
+
+/// Puts `match_name` on a new comp-size solid at the top of the active composition, or on a new
+/// adjustment layer right above the selected layers (AE: Edit ▸ Quick Apply), as one undo step.
+pub(crate) fn apply_to_new_layer(cx: &mut PanelContext<'_>, match_name: &str, adjustment: bool) {
+    let def = registries(cx.resources).and_then(|r| r.def(match_name));
+    let name = effect_name(match_name, def.as_deref());
+    let Some(new_layer) = crate::presets::new_layer(cx, &name, adjustment) else {
+        return why::say(cx, APPLY, why::NO_COMP);
+    };
+    cx.invoke_with(
+        "effect.apply",
+        json!({"match_name": match_name, "new_layer": new_layer}),
+    );
+    cx.invoke_with(
+        bae_ui::action::ids::OPEN_PANEL,
+        json!({"id": "effect_controls"}),
+    );
     common::session(cx.resources).lock().last_effect = Some(match_name.to_owned());
 }
 
@@ -711,7 +733,7 @@ pub(crate) fn remove_all_enabled(cx: &bae_ui::menu::MenuContext<'_>) -> bool {
 /// How an effect's menu title sorts: as itself in English; in Chinese
 /// lowercased with each character as its pinyin, so Chinese names fall among
 /// the Latin ones as in AE 26 (场深度 before Cryptomatte, #730).
-fn menu_sort_key(title: &str) -> String {
+pub(crate) fn menu_sort_key(title: &str) -> String {
     if bae_ui::i18n::lang() != bae_ui::i18n::Lang::Zh {
         return title.to_owned();
     }
@@ -743,9 +765,10 @@ fn zh_sort_key(title: &str) -> String {
     }
     let mut out = String::with_capacity(title.len() * 2);
     for c in title.chars() {
-        match pinyin::PINYIN.binary_search_by_key(&c, |(k, _)| *k) {
-            Ok(i) => out.push_str(pinyin::PINYIN[i].1),
-            Err(_) => out.extend(c.to_lowercase()),
+        match bae_ui::find::syllable(c) {
+            // (AE sorts ü as u.)
+            Some(syllable) => out.push_str(&syllable.replace('v', "u")),
+            None => out.extend(c.to_lowercase()),
         }
     }
     out

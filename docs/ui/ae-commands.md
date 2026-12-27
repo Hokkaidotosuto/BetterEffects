@@ -131,6 +131,7 @@
 |---|---|---|---|---|---|---|---|
 | Undo | 196609 | `edit.undo` |  | Ctrl+Z | Cmd+Z | B | ✅ |
 | Redo | 196610 | `edit.redo` |  | Ctrl+Shift+Z | Cmd+Shift+Z | B | ✅ |
+| Quick Apply... | 4294967295 | `motion.edit.quick_apply` |  | Ctrl+Enter | Cmd+Enter | B | ✅ |
 | Cut | 196613 | `edit.cut` |  | Ctrl+X | Cmd+X | B | ✅ |
 | Copy | 196614 | `edit.copy` |  | Ctrl+C | Cmd+C | B | ✅ |
 | Copy with Property Links | 196615 | `motion.edit.copy_with_property_links` |  | Ctrl+Alt+C | Cmd+Opt+C | B | ✅ |

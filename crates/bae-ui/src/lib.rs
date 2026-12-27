@@ -52,6 +52,7 @@ use bae_app::{AppBuilder, AppModule};
 
 pub use a11y::Accessible;
 pub use action::{ActionHandler, ActionInfo, Actions, CommandVariant, Invocation};
+pub use bae_i18n::find;
 pub use dialog::DialogHost;
 pub use dock::{Dock, DropZone, Frame, FrameId, Layout, Node, PanelHost, PanelId, TabInfo};
 pub use i18n::{Lang, tr};

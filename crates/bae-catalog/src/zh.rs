@@ -142,6 +142,7 @@ pub(crate) const MENU_ZH: &[(&str, &str)] = &[
     ("Image Cache Memory", "图像缓存内存"),
     ("Snapshot", "快照"),
     ("Edit Original...", "编辑原稿..."),
+    ("Quick Apply...", "快速应用..."),
     ("Edit in Adobe Audition", "在 Adobe Audition 中编辑"),
     ("Templates", "模板"),
     ("Render Settings...", "渲染设置..."),
