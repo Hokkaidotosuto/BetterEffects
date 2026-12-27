@@ -1,0 +1,24 @@
+name: tmp import ae
+on: { push: { branches: ['tmp/import-ae-small'] } }
+permissions: { contents: write }
+env: { CARGO_TERM_COLOR: never, CARGO_INCREMENTAL: 0, CARGO_PROFILE_DEV_DEBUG: '0', CARGO_PROFILE_TEST_DEBUG: line-tables-only, BAE_GPU_VALIDATION: '0' }
+concurrency: { group: tmp/import-ae-small, cancel-in-progress: true }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install || rustup show
+      - uses: Swatinem/rust-cache@v2.9.3
+        with: { shared-key: tmp-import-ubuntu-latest, cache-all-crates: true, save-if: true }
+      - run: sudo apt-get update -q >/dev/null && sudo apt-get install -yq libasound2-dev libudev-dev pkg-config libwayland-dev libxkbcommon-dev libfontconfig1-dev libfreetype-dev libgtk-3-dev libwebkit2gtk-4.1-dev libxdo-dev mesa-vulkan-drivers libvulkan1 >/dev/null
+      - run: rustup target add x86_64-pc-windows-msvc
+      - if: '!cancelled()'
+        run: "set -o pipefail; echo \"### cargo test --locked -p bae-host --lib ae_prefs\" >> ../out.txt; { cargo test --locked -p bae-host --lib ae_prefs; } 2>&1 | tee -a ../out.txt"
+      - if: always()
+        run: |
+          git switch -q --orphan result && git clean -fdxq -e target 2>/dev/null; mv ../out.txt . || echo nothing > out.txt; [ -d ../pics ] && cp -r ../pics .
+          git add out.txt pics 2>/dev/null || git add out.txt; git -c user.name=ci -c user.email=ci@example.invalid commit -qm 'result ${{ job.status }}'
+          git push -qf origin HEAD:refs/heads/tmp/import-ae-small-out
