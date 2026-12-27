@@ -71,13 +71,12 @@
     this.enabled = true;
     this.visible = true;
     this.orientation = this.type === "group" ? "row" : "column";
-    this.alignChildren = this.type === "group" ? ["left", "center"] : ["left", "top"];
+    this.alignChildren = "center";
     // AE's spacing and margins; a panel without a parent is the docked root.
     var win = /^(dialog|palette|window)$/.test(this.type);
     this.spacing = win ? 15 : 10;
     this.margins = this.type === "group" ? 0 : win ? 15 : this.type !== "panel" ? 0 : parent ? [15, 10, 15, 10] : 5;
     this.layout = new LayoutManager(this);
-    this.preferredSize = {width: -1, height: -1};
     this.minimumSize = {width: 0, height: 0};
     this.value = this.type === "checkbox" || this.type === "radiobutton" ? false : 0;
     this.items = [];
@@ -336,7 +335,6 @@
   // container whose bounds the script set; 2 recalculates every container.
   function LayoutManager(container) { this._container = container; }
   LayoutManager.prototype.layout = function (recalculate) {
-    this._container._layout = Math.max(this._container._layout || 0, recalculate ? 2 : 1);
     arrange(this._container, recalculate ? 2 : 1);
   };
   LayoutManager.prototype.resize = function () { this.layout(false); };
@@ -398,6 +396,10 @@
       return Math.min(Math.max(size[i], of(node.minimumSize, 0)), of(node.maximumSize, Infinity));
     });
   }
+  // What the frame of a panel takes: [on both sides, above and below].
+  function frame(node) {
+    return node.type === "panel" && node.parent ? [4, String(node.text) ? 12 : 4] : [0, 0];
+  }
   function given(node) {
     var b = rect(node._bounds);
     return node._size || (b ? [b[2], b[3]] : null);
@@ -412,24 +414,30 @@
         size[1 - main] = Math.max(size[1 - main], s[1 - main]);
         size[main] = stacked(node) ? Math.max(size[main], s[main]) : size[main] + s[main] + (i ? node.spacing : 0);
       });
-      size = [size[0] + m[0] + m[2], size[1] + m[1] + m[3] + (node.type === "tabbedpanel" ? 34 : 0)];
+      var line = frame(node);
+      size = [size[0] + m[0] + m[2] + line[0], size[1] + m[1] + m[3] + line[1] + (node.type === "tabbedpanel" ? 34 : 0)];
     } else size = natural(node);
-    if (container && mode === 2) node._size = null;
+    if (container && mode === 2) node._size = node._bounds = null;
     var asked = preferred(node), fixed = given(node);
-    if (asked) size = [asked[0] || size[0], asked[1] || size[1]];
+    // Of a container it is the least, and nothing when all are recalculated.
+    if (asked && !(container && mode === 2)) size = size.map(function (n, i) { return container ? Math.max(n, asked[i]) : asked[i] || n; });
     return node._wanted = fixed && !(container && mode === 2) ? fixed.slice() : limited(node, size);
   }
   function stacked(node) { return node.orientation === "stack" || node.type === "tabbedpanel"; }
-  // Where a child goes on an axis (0: across, 1: down): "left", "center", "right", "fill" …
+  // Where a child goes on an axis (0: across, 1: down): "left", "center", "right", "fill" … One word
+  // is for the axis the children do not follow each other on; the middle, where there is none.
   function side(node, child, axis) {
-    var a = child.alignment || node.alignChildren, word = Array.isArray(a) ? a[axis] : a;
-    return (axis ? /^(top|center|bottom|fill)$/ : /^(left|center|right|fill)$/).test(word) ? word : "";
+    var known = axis ? /^(top|center|bottom|fill)$/ : /^(left|center|right|fill)$/;
+    var words = [child.alignment, node.alignChildren].map(function (a) {
+      return Array.isArray(a) ? a[axis] : (node.orientation === "row" ? 0 : 1) === axis ? "" : a;
+    });
+    return known.test(words[0]) ? words[0] : known.test(words[1]) ? words[1] : "center";
   }
   function place(node, x, y, width, height, mode) {
     node._box = [x, y, width, height];
-    if (!CONTAINERS.test(node.type) || mode === 1 && node.parent && node._bounds) return;
+    if (!CONTAINERS.test(node.type) || mode === 1 && node._bounds) return;
     var m = edges(node), main = node.orientation === "row" ? 0 : 1, stack = stacked(node), at = m[main];
-    var inside = [width - m[0] - m[2], height - m[1] - m[3]], left = inside[main], filling = 0;
+    var line = frame(node), inside = [width - m[0] - m[2] - line[0], height - m[1] - m[3] - line[1]], left = inside[main], filling = 0;
     node.children.forEach(function (c, i) {
       left -= c._wanted[main] + (i ? node.spacing : 0);
       if (side(node, c, main) === "fill") filling++;
@@ -447,7 +455,7 @@
     });
   }
   function arrange(node, mode) {
-    var size = wanted(node, mode), b = rect(node._bounds) || node._box || [0, 0];
+    var b = rect(node._bounds) || node._box || [0, 0], size = wanted(node, mode);
     if (mode === 1 && b.length === 4) size = [b[2], b[3]];
     place(node, b[0], b[1], size[0], size[1], mode);
   }
@@ -492,15 +500,40 @@
         return o;
       },
       set: function (v) {
+        var was = String(this.size);
         if (what === "bounds") {
           this._bounds = v;
           var b = rect(v);
           if (this._box && b) this._box = b;
-          return;
-        }
-        for (var i = 0; v && i < 2; i++) move(this, names[i], v[i] !== undefined ? v[i] : v[names[i]]);
+        } else for (var i = 0; v && i < 2; i++) move(this, names[i], v[i] !== undefined ? v[i] : v[names[i]]);
+        // An open window tells its script, whoever made it larger or smaller.
+        if (palettes.indexOf(this) < 0 || this._told || String(this.size) === was || typeof this.onResize !== "function") return;
+        this._told = true;
+        try { this.onResize(); } finally { this._told = false; }
       }
     });
+  });
+  // What the script asked for; where it has not, what the control needs.
+  Object.defineProperty(Control.prototype, "preferredSize", {
+    configurable: true,
+    get: function () {
+      var c = this, p = c._preferred = c._preferred || [-1, -1], o = {};
+      function read(i) { return p[i] >= 0 ? p[i] : (CONTAINERS.test(c.type) ? wanted(c, 1) : natural(c))[i]; }
+      NAMES.size.forEach(function (name, i) {
+        var d = { get: function () { return read(i); }, set: function (v) { p[i] = Number(v); } };
+        Object.defineProperty(o, name, d);
+        Object.defineProperty(o, i, d);
+      });
+      Object.defineProperty(o, "length", { value: 2 });
+      Object.defineProperty(o, "toString", { value: function () { return read(0) + "," + read(1); } });
+      return o;
+    },
+    set: function (v) {
+      this._preferred = v ? [0, 1].map(function (i) {
+        var n = Number(v[i] !== undefined ? v[i] : v[NAMES.size[i]]);
+        return isNaN(n) ? -1 : n;
+      }) : null;
+    }
   });
   // In the window's own coordinates.
   Object.defineProperty(Control.prototype, "windowBounds", {
@@ -542,28 +575,22 @@
     return [Number(l.left), Number(l.top), l.right - l.left, l.bottom - l.top];
   }
   function preferred(node) {
-    var p = node.preferredSize;
-    if (!p) return null;
-    var w = Number(p[0] !== undefined ? p[0] : p.width), h = Number(p[1] !== undefined ? p[1] : p.height);
     // A negative dimension asks for the control's natural size.
-    return w > 0 || h > 0 ? [w > 0 ? w : 0, h > 0 ? h : 0] : null;
+    var p = node._preferred;
+    return p && (p[0] > 0 || p[1] > 0) ? [Math.max(0, p[0]), Math.max(0, p[1])] : null;
   }
   var CONTAINERS = /^(dialog|palette|window|panel|tabbedpanel|tab|group)$/;
-  // `mode` is the layout that reached this node (see LayoutManager). Without
-  // one, children sit at their bounds and those without bounds are not shown.
-  function snapshot(node, nodes, mode) {
+  // The controls where the last layout or the script put them. What neither has reached has no
+  // place, and is not shown.
+  function snapshot(node, nodes) {
     nodes[node.id] = node;
-    mode = Math.max(mode, node._layout || 0);
-    var box = rect(node._bounds), container = CONTAINERS.test(node.type);
-    var flow = container && (mode === 2 || mode === 1 && (!box || !node.parent));
-    var margins = Array.isArray(node.margins) ? node.margins : Array(4).fill(node.margins);
+    var box = boxOf(node);
     var listeners = node._listeners || {}, gr = node._graphics;
     var props = node.properties || {};
     var tabs = node.type === "tabbedpanel", tree = node.type === "treeview";
     var items = tabs ? node.children : tree ? rows(node, true) : node.items;
     var selection = node.selection;
     return {id: node.id, type: node.type, text: String(node.text), enabled: !!node.enabled,
-      orientation: node.orientation, alignChildren: node.alignChildren, margins: margins, spacing: node.spacing,
       value: node.value, min: node.minvalue, max: node.maxvalue,
       items: items.map(function (i) {
         if (i.type === "separator") return null;
@@ -579,15 +606,15 @@
       multiline: !!props.multiline, readonly: !!props.readonly, password: !!props.noecho,
       translate: !!node._translate,
       icon: imageStates(node.image), tip: String(node.helpTip || ""),
-      size: node._size || preferred(node) || (box && !(flow && mode === 2) ? [box[2], box[3]] : null),
-      at: box && [box[0], box[1]], flow: flow,
+      size: box && [box[2], box[3]], at: box && [box[0] || 0, box[1] || 0],
+      resizes: node.type === "panel" ? !node.parent : !!(props.resizeable || props.resizable),
       border: node.type === "panel" && !!node.parent && props.borderStyle !== "none",
       justify: node.justify || props.justify || null, characters: node.characters || props.characters || null,
       flat: props.style === "toolbutton", toggle: !!props.toggle,
       background: gr ? solid(gr.backgroundColor) : null, foreground: gr ? solid(gr.foregroundColor) : null,
       hover: !!((listeners.mouseover && listeners.mouseover.length) || (listeners.mouseout && listeners.mouseout.length)),
-      children: node.children.filter(function (c) { return c.visible && (tabs ? c === node.selection : flow || rect(c._bounds)); })
-        .map(function (c) { return snapshot(c, nodes, flow ? mode : 0); })
+      children: node.children.filter(function (c) { return c.visible && (tabs ? c === node.selection : c._box || c._bounds); })
+        .map(function (c) { return snapshot(c, nodes); })
     };
   }
   // The image sources the host has not had yet ({number: source}).
@@ -622,9 +649,9 @@
     root.visible = true;
     if (error === undefined) error = null;
     while (open()) {
-      var nodes = {}, tree = snapshot(root, nodes, 0);
+      var nodes = {}, tree = snapshot(root, nodes);
       var others = palettes.concat(docked && docked.visible ? [docked] : []).filter(function (w) { return w !== root; });
-      if (others.length) tree.others = others.map(function (w) { return snapshot(w, nodes, 0); });
+      if (others.length) tree.others = others.map(function (w) { return snapshot(w, nodes); });
       tree.images = newImages();
       // A callback error is reported for that event; the window stays usable, as in AE.
       if (error !== null) { tree.error = error; error = null; }
@@ -660,7 +687,13 @@
       else if (c.type === "tabbedpanel") c.selection = event.value;
       else if (c.type === "checkbox" || c.type === "radiobutton" || c.type === "slider" || c.type === "scrollbar") c.value = event.value;
       if (c.type === "radiobutton" && c.value) pick(c);
-      var fn = c[event.kind];
+      // The user made the window, or the panel it is docked in, larger or smaller. Its controls
+      // stay where they are unless the script moves them.
+      if (event.kind === "onResize" && event.value) {
+        move(c, "width", event.value[0]);
+        move(c, "height", event.value[1]);
+      }
+      var fn = event.kind === "onResize" ? c.onResize || c.onResizing : c[event.kind];
       // (The choice, or the branch, itself tells the script.)
       if (event.kind === "onExpand" || event.kind === "onCollapse") {
         fn = function () { rows(c, true)[event.value].expanded = event.kind === "onExpand"; };
