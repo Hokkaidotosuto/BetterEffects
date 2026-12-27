@@ -1,0 +1,19 @@
+window -8 -8 1928 1040 in front: True
+RESULT ok  the welcome page offers the import: ['Import from After Effects...']
+RESULT ok  its link opens the window
+prepared after 23 s
+before: {'Project ·': (64.0, 97.0), 'Composition (none) ·': (484.0, 97.0), 'Timeline (none) ·': (74.0, 746.0), 'Preview ·': (1670.0, 97.0), 'Properties: No Selection ·': (1892.0, 153.0)}
+RESULT ok  File > Import from After Effects opens the window
+RESULT ok  it lists the panel of the script that was open in After Effects
+RESULT ok  it lists the workspaces: ['Grading']
+RESULT ok  the import is done
+RESULT ok  it says what was left out: ['Workspaces: the panel “com.example.library”']
+imported: {'Project ·': (64.0, 97.0), 'My Panel ·': (75.0, 410.0), 'Composition (none) ·': (624.0, 97.0), 'Timeline (none) ·': (74.0, 666.0), 'Character ·': (1892.0, 123.0), 'Align ·': (1892.0, 582.0)}
+RESULT ok  the timeline begins at 0.61 of the height, in After Effects at 0.60
+RESULT ok  the stack begins at 0.80 of the width, in After Effects at 0.80
+RESULT ok  the panel of the script is open
+RESULT ok  BAE has written what it took over: ['config\\preferences.json', 'state\\ae-import.json', 'state\\window.json', 'state\\workspaces.json']
+put back: {'Project ·': (64.0, 97.0), 'Composition (none) ·': (484.0, 97.0), 'Timeline (none) ·': (74.0, 746.0), 'Preview ·': (1670.0, 97.0), 'Properties: No Selection ·': (1892.0, 153.0)}
+RESULT ok  the panels are where they were before the import
+RESULT ok  BAE's settings are what they were before the import: []
+RESULT ok  After Effects' files are untouched

@@ -1,0 +1,13 @@
+2026-12-27T23:04:19.021894Z  INFO bae_shell::startup: BAE 0.2.5 (x86_64-windows, release)
+2026-12-27T23:04:19.177039Z  WARN bae_ui_motion::session: Audio output unavailable error=Audio output device unavailable
+2026-12-27T23:04:19.180065Z  INFO bae_aex: AE plug-ins: 0 effects
+2026-12-27T23:04:19.184909Z  INFO bae_shell::cep: CEP extension folders ["D:\\a\\betterAfterEffects\\en\\import_from_ae\\home\\data\\CEP/extensions"], PlayerDebugMode off
+2026-12-27T23:04:19.186423Z  INFO bae_agent::http: MCP endpoint on http://127.0.0.1:63645/mcp
+2026-12-27T23:04:19.186507Z  INFO bae_shell::agent_host: MCP endpoint on http://127.0.0.1:63645/mcp
+2026-12-27T23:04:19.893444Z  INFO bae_gpu::context: GPU device created adapter=Microsoft Basic Render Driver backend=Dx12 device_type=Cpu driver=10.0.26100.33648
+2026-12-27T23:04:19.907590Z  INFO bae_shell::shell: window surface: Bgra8Unorm, Mailbox
+2026-12-27T23:04:19.985903Z  INFO bae_ui::theme: UI fonts: Segoe UI, Microsoft YaHei UI, Yu Gothic UI, Malgun Gothic, Segoe UI Symbol, Segoe UI, Microsoft YaHei UI (806.3 ms)
+2026-12-27T23:04:23.204729Z  WARN bae_vector::render: vector shapes and text are rasterized on the CPU (adapter "Microsoft Basic Render Driver" is Cpu)
+2026-12-27T23:04:24.037334Z  INFO bae_shell: the names of 262 fonts read in 3µs
+2026-12-27T23:04:35.647591Z  INFO bae_agent::server: agent paste-keys connected (any-layer permission)
+2026-12-27T23:05:10.189828Z  INFO bae_gpu::warm_up: warm-up done in 50s (audio output 71µs, fonts 4s, font names 179µs, vector renderer 900ns, built-in script panels 75ms, compositor (text and shapes) 3s, vertical text 5ms, compositor 28s, expressions 7ms, Photoshop decoder 134µs, Windows movie decoders 285ms, render queue templates 84µs, Lumetri Scopes 2s, media browser thumbnails 270µs, footage focus watcher 140µs, import format registry 300ns, script prelude 103µs, animation preset directory 754µs, AE plug-in frames 1s, conformed audio and media index 90µs, disk preview cache 275µs, compositor (blend modes) 2µs, motion tracker 10s, vision sequence renderer 5µs, content-aware fill target 104µs, agent frames 1s)
