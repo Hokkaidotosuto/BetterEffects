@@ -3059,10 +3059,8 @@ impl Panel for CompositionViewer {
                     paint_anchor_point(&painter, ap, c);
                 }
             }
-            if resp
-                .dnd_release_payload::<crate::effects::EffectDrag>()
-                .is_some()
-            {
+            if crate::drag_feedback::released(ui.ctx()) {
+                egui::DragAndDrop::clear_payload(ui.ctx());
                 fx.apply(cx, &[layer]);
             }
         }

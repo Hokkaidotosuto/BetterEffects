@@ -603,6 +603,7 @@ impl EffectControlsPanel {
         // pointer (AE 26 marks nothing else); a drop applies it to the layer
         // shown.
         let area = ui.max_rect();
+        crate::import::drop_presets(ui);
         // Effects of this layer dragged here reorder (their headers and the
         // space below take them); others are applied or copied to it.
         if let Some(fx) = egui::DragAndDrop::payload::<crate::effects::EffectDrag>(ui.ctx())
@@ -610,7 +611,7 @@ impl EffectControlsPanel {
             && ui.rect_contains_pointer(area)
         {
             crate::drag_feedback::accept(ui.ctx());
-            if ui.input(|i| i.pointer.primary_released()) {
+            if crate::drag_feedback::released(ui.ctx()) {
                 fx.apply(cx, std::slice::from_ref(&layer));
             }
         }

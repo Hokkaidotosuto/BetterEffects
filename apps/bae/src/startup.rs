@@ -81,7 +81,10 @@ pub fn run(mut app: App, dirs: AppDirs) -> ExitCode {
         bae_ui_motion::register_preset_index(
             &mut app,
             dirs.data.join("Presets"),
-            Box::new(bae_aex::ae_presets),
+            Box::new(|| {
+                let folders = bae_aex::preset_folders(&bae_aex::added_folders());
+                folders.into_iter().map(|(_, folder)| folder).collect()
+            }),
         );
         bae_ui_motion::register_recent_presets(&mut app, dirs.state_file("recent-presets.json"));
     }
