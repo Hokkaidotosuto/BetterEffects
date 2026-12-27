@@ -365,6 +365,17 @@ impl Preferences {
 
     // ---- typed accessors for the settings features use ------------------------------
 
+    /// Appearance ▸ UI Text Size as a factor of the standard size: the whole
+    /// UI is drawn this much bigger (text, rows, buttons, icons alike).
+    pub fn ui_scale(&self) -> f32 {
+        match self.str(keys::UI_TEXT_SIZE) {
+            "small" => 0.9,
+            "large" => 1.25,
+            "extra_large" => 1.5,
+            _ => 1.0,
+        }
+    }
+
     /// Levels of Undo (not in AE 26's dialog; stored only).
     pub fn levels_of_undo(&self) -> usize {
         self.int(keys::LEVELS_OF_UNDO) as usize
@@ -438,6 +449,9 @@ pub mod keys {
     // Appearance
     /// BAE: the UI language (`system`, `zh-CN`, `en`).
     pub const LANGUAGE: &str = "appearance.language";
+    /// BAE: how big the whole UI is drawn (`small`, `standard`, `large`,
+    /// `extra_large`; [`crate::Preferences::ui_scale`]).
+    pub const UI_TEXT_SIZE: &str = "appearance.ui_text_size";
     pub const PATH_POINT_SIZE: &str = "appearance.path_point_and_handle_size";
     pub const COLOR_THEME: &str = "appearance.color_theme";
     /// BAE: the UI skin, a preset's id (`adobe`, `bae`, `nord`, …) or a custom

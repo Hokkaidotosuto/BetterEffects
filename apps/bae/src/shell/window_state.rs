@@ -108,6 +108,14 @@ impl WindowState {
     }
 }
 
+/// Preferences ▸ Appearance ▸ UI Text Size, `ui_scale`: the smallest window
+/// holds as much as at the standard size (the panels' least sizes are in
+/// points).
+pub fn limit(window: &Window, ui_scale: f32) {
+    let [w, h] = WindowState::MIN_SIZE.map(|v| v * f64::from(ui_scale.max(1.0)));
+    window.set_min_inner_size(Some(LogicalSize::new(w, h)));
+}
+
 fn on_some_monitor(event_loop: &ActiveEventLoop, x: i32, y: i32) -> bool {
     event_loop.available_monitors().any(|monitor| {
         let pos = monitor.position();

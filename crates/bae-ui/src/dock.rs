@@ -880,6 +880,8 @@ pub struct Dock {
     /// Native floating windows placed already (a saved place off every
     /// screen is moved once, when the window opens).
     placed: std::collections::HashSet<u32>,
+    /// egui's zoom in the last pass (Preferences ▸ Appearance ▸ UI Text Size).
+    scale: Option<f32>,
     /// The panel groups drawn this frame (drop targets).
     targets: Vec<Target>,
     /// The floating windows drawn this frame.
@@ -930,6 +932,7 @@ impl Dock {
             pointer: None,
             grow: Vec::new(),
             placed: std::collections::HashSet::new(),
+            scale: None,
             targets: Vec::new(),
             windows: Vec::new(),
             area: Rect::NOTHING,
@@ -2705,6 +2708,18 @@ impl Dock {
 
     fn floating_windows(&mut self, ui: &Ui, host: &mut impl PanelHost) {
         let ctx = ui.ctx().clone();
+        // Another UI Text Size: those drawn in the app window stay where they
+        // are in it (the system says where the others are).
+        let scale = ctx.zoom_factor();
+        let before = self.scale.replace(scale).unwrap_or(scale);
+        if before != scale && ctx.embed_viewports() {
+            for fl in &mut self.layout.floating {
+                fl.pos = fl.pos.map(|pos| {
+                    let at = crate::theme::place_at_scale(&ctx, Pos2::from(pos), before);
+                    [at.x, at.y]
+                });
+            }
+        }
         let windows: Vec<u32> = self.layout.floating.iter().map(|f| f.window).collect();
         for (n, window) in windows.into_iter().enumerate() {
             if ctx.embed_viewports() {

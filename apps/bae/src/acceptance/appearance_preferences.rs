@@ -85,3 +85,29 @@ fn viewer_tab_swatches_and_hover_tips_follow_appearance() {
         assert_eq!(shown, on, "hover tip");
     }
 }
+
+/// The text size chosen in Preferences is the window's at once, before OK;
+/// and it is found by AE's name for it, UI Scale.
+#[test]
+fn the_ui_text_size_is_the_preference_at_once_and_found_as_ui_scale() {
+    let mut h = gui();
+    h.state_mut().workspace.show_settings(Some("appearance"));
+    settle(&mut h);
+    h.get_by_label("Standard (100%)").click();
+    settle(&mut h);
+    h.get_by_label("Large (125%)").click();
+    settle(&mut h);
+    let shown = |h: &Ui| h.state().prefs.display().ui_scale();
+    assert_eq!(shown(&h), 1.25);
+    assert_eq!(h.state().prefs.current().ui_scale(), 1.0, "not kept yet");
+    h.get_by_label("Cancel").click();
+    settle(&mut h);
+    assert_eq!(shown(&h), 1.0);
+
+    let variants = h.state().app.get_registry::<bae_ui::CommandVariant>();
+    let variants = variants.expect("command variants").snapshot();
+    let mut named = variants.iter().map(|v| v.item());
+    let found = named.find(|v| bae_ui::tr(&v.title).contains("UI Scale"));
+    let params = &found.expect("in the Keyboard Shortcuts window").params;
+    assert_eq!(params["page"], "appearance");
+}

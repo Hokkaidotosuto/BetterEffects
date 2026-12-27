@@ -350,10 +350,21 @@ fn palette(ctx: &egui::Context, cx: &mut PanelContext<'_>, window: &ScriptWindow
     let mut frame = egui::Window::new(label(root)).id(id).open(&mut open);
     // As large as the script made it, as in AE.
     let size = pair(&root["size"]).filter(|s| s.x > 0. && s.y > 0.);
+    // One larger than the app's window (a large UI Text Size) scrolls in it.
+    let room = bae_ui::dialog::screen_room(ctx) - egui::vec2(16.0, 40.0);
     if let Some(size) = size {
-        frame = frame.default_size(size);
+        frame = frame.default_size(size.min(room));
     }
-    frame.show(ctx, |ui| draw_window(ui, cx, window, root));
+    let large = size.is_some_and(|s| s.x > room.x || s.y > room.y);
+    frame.show(ctx, |ui| {
+        if large {
+            bae_ui::dialog::fit_in(ui, id.with("contents"), room, &mut |ui| {
+                draw_window(ui, cx, window, root);
+            });
+        } else {
+            draw_window(ui, cx, window, root);
+        }
+    });
     if !open && !is_away(window) {
         send(cx, window, json!({"close": true, "id": root["id"]}));
     }

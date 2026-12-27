@@ -33,11 +33,13 @@ pub const ACTION: &str = "app.settings";
 /// The window's content in points, inside its title bar and margins (AE 26.2.1
 /// on macOS: a 932 × 829 window).
 pub const SIZE: egui::Vec2 = vec2(892.0, 757.0);
-/// Page list width and row height (R1: 210 px, 24 px rows).
+/// Page list width and row height (R1: 210 px, 24 px rows), and how narrow
+/// the list gets in an app window narrower than the dialog.
 const LIST_W: f32 = 210.0;
+const LIST_MIN_W: f32 = 150.0;
 const LIST_ROW: f32 = 24.0;
-/// The groups' column, with the page list before and the buttons after it.
-const CONTENT_X: f32 = LIST_W + 20.0;
+/// Around the groups' column: after the page list, before the buttons.
+const LIST_GAP: f32 = 20.0;
 const CONTENT_GAP: f32 = 8.0;
 /// Width of OK, Cancel, Previous and Next (wider for longer texts).
 const BUTTON_W: f32 = 62.0;
@@ -109,6 +111,19 @@ pub fn register(app: &mut bae_app::AppBuilder) {
             }
         }
     });
+    // Found by the name AE has for it, too.
+    let (en, zh_name) = ("UI Text Size (UI Scale)", "界面字号（UI 比例）");
+    names.push((en, zh_name));
+    let item = bae_prefs::keys::UI_TEXT_SIZE;
+    let id = format!("{ACTION}.{item}");
+    if !variants.snapshot().contains(id.as_str()) {
+        let params = serde_json::json!({ "page": "appearance", "item": item });
+        let _ = variants.register(
+            owner,
+            id.as_str(),
+            crate::CommandVariant::new(ACTION, params, en),
+        );
+    }
     crate::i18n::register(&names);
     let bindings = crate::KeymapBindings::new(
         crate::presets::AE_KEYMAP,
@@ -652,22 +667,27 @@ impl SettingsDialog {
     /// Page list | current page | OK, Cancel, Previous, Next at the top right.
     fn contents(&mut self, ui: &mut Ui) -> Outcome {
         let mut outcome = Outcome::None;
-        // Lower where the app's window is.
+        // Lower and narrower where the app's window is (a small one, or a
+        // large UI Text Size): the page scrolls, the buttons stay in sight.
         let room = ui.ctx().content_rect().height() - dialog::TITLE_BAR_H - 2.0 * dialog::MARGIN;
         let height = SIZE.y.min(room - 24.0).max(200.0);
+        let room = dialog::screen_room(ui.ctx()).x - 2.0 * dialog::MARGIN;
+        let width = SIZE.x.min(room).max(400.0);
+        let list_w = (LIST_W - (SIZE.x - width)).max(LIST_MIN_W);
+        let content_x = list_w + LIST_GAP;
         let texts = [tr("OK"), tr("Cancel"), tr("Previous"), tr("Next")];
         let button_w = texts
             .iter()
             .map(|t| crate::form::button_width(ui, t) + 4.0)
             .fold(BUTTON_W, f32::max);
-        let (all, _) = ui.allocate_exact_size(vec2(SIZE.x, height), egui::Sense::hover());
+        let (all, _) = ui.allocate_exact_size(vec2(width, height), egui::Sense::hover());
         let part = |ui: &mut Ui, x: f32, width: f32| {
             let rect = egui::Rect::from_min_size(all.min + vec2(x, 0.0), vec2(width, height));
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect));
             child.set_clip_rect(rect.expand(1.0).intersect(ui.clip_rect()));
             child
         };
-        let list = egui::Rect::from_min_size(all.min, vec2(LIST_W, height));
+        let list = egui::Rect::from_min_size(all.min, vec2(list_w, height));
         ui.painter().rect(
             list,
             4.0,
@@ -675,23 +695,23 @@ impl SettingsDialog {
             egui::Stroke::new(1.0, color::FIELD_BORDER),
             egui::StrokeKind::Inside,
         );
-        let mut pages = part(ui, 1.0, LIST_W - 2.0);
+        let mut pages = part(ui, 1.0, list_w - 2.0);
         pages.spacing_mut().item_spacing.y = 0.0;
         pages.add_space(2.0);
         egui::ScrollArea::vertical()
             .id_salt("pages")
             .auto_shrink([false, false])
             .show(&mut pages, |ui| self.page_list(ui));
-        let content_w = SIZE.x - CONTENT_X - CONTENT_GAP - button_w;
-        let mut page = part(ui, CONTENT_X, content_w);
-        egui::ScrollArea::vertical()
+        let content_w = width - content_x - CONTENT_GAP - button_w;
+        let mut page = part(ui, content_x, content_w);
+        egui::ScrollArea::new([width < SIZE.x, true])
             .id_salt(PAGES[self.page].id)
             .auto_shrink([false, false])
             .show(&mut page, |ui| {
                 ui.spacing_mut().item_spacing = vec2(8.0, 6.0);
                 self.items(ui, PAGES[self.page].items);
             });
-        let mut buttons = part(ui, SIZE.x - button_w, button_w);
+        let mut buttons = part(ui, width - button_w, button_w);
         buttons.spacing_mut().item_spacing.y = BUTTON_GAP;
         let clicked = texts.map(|text| {
             dialog::pill_width(&mut buttons, text, text == texts[0], true, button_w).clicked()

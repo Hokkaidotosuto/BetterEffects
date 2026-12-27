@@ -42,8 +42,9 @@ fn keys_unique_and_defaults_valid() {
     // the cleanup of a shared folder's logs of collaborators who left (on, days),
     // the UI skin, whether BAE draws Deep Glow and LaForge's slow effects, and the
     // folders added for plug-ins and scripts, and the three of new versions of BAE (looked
-    // for by itself, downloaded in the background, installed without asking).
-    assert_eq!(schema::all().len(), 230);
+    // for by itself, downloaded in the background, installed without asking), and the
+    // size of the UI's text.
+    assert_eq!(schema::all().len(), 231);
     for p in schema::all() {
         assert!(seen.insert(p.key), "duplicate key {}", p.key);
         let v = defaults.get(p.key).unwrap();
@@ -369,4 +370,19 @@ fn custom_skins_are_kept_with_the_file_and_a_reset() {
     assert!(p.remove_custom_skin("custom-1"));
     assert!(!p.remove_custom_skin("custom-1"));
     assert_eq!(p.custom_skins().count(), 0);
+}
+
+#[test]
+fn the_ui_text_size_is_a_percentage_of_the_standard_size() {
+    let mut p = Preferences::default();
+    assert_eq!(p.ui_scale(), 1.0);
+    let schema::Kind::Choice { options, .. } = schema::find(keys::UI_TEXT_SIZE).unwrap().kind
+    else {
+        panic!("not a choice");
+    };
+    for o in options {
+        p.set(keys::UI_TEXT_SIZE, o.value);
+        let percent = format!("({:.0}%)", p.ui_scale() * 100.0);
+        assert!(o.label.ends_with(&percent), "{} is {percent}", o.label);
+    }
 }

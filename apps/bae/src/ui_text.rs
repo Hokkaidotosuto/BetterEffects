@@ -118,6 +118,8 @@ pub(crate) const SAME_IN_CHINESE: &[&str] = &[
     // AE's Chinese UI keeps these: RotoBezier.
     "RotoBezier",
     "Roto",
+    // AE's Chinese for UI Scale, the name one looks for UI Text Size by.
+    "UI 比例",
     // AE's 3D view shortcuts: 切换到三维视图 A / B / C.
     "视图 A",
     "视图 B",

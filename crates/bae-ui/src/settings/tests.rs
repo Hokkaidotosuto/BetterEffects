@@ -10,10 +10,14 @@ struct State {
 }
 
 fn harness(page: &str, prefs: &Preferences) -> Harness<'static, State> {
+    harness_sized(page, prefs, vec2(1000.0, 700.0))
+}
+
+fn harness_sized(page: &str, prefs: &Preferences, size: egui::Vec2) -> Harness<'static, State> {
     let mut dialog = SettingsDialog::default();
     dialog.open(Some(page), prefs);
     let mut h = Harness::builder()
-        .with_size(vec2(1000.0, 700.0))
+        .with_size(size)
         .with_step_dt(1.0 / 60.0)
         .build_ui_state(
             |ui, s: &mut State| {
@@ -312,4 +316,34 @@ fn skins_duplicate_export_import_and_delete() {
     );
     assert!(draft.custom_skin(&second).is_none());
     assert!(draft.custom_skin(&id).is_some());
+}
+
+/// UI Text Size ▸ Extra Large in a window of 1280 × 720: every page is inside
+/// it, and OK and Cancel are in sight, so the size can be set back.
+#[test]
+fn every_page_fits_a_small_window_with_the_largest_text() {
+    let mut prefs = Preferences::default();
+    prefs.set(keys::UI_TEXT_SIZE, "extra_large");
+    let size = vec2(1280.0, 720.0) / prefs.ui_scale();
+    let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, size);
+    for page in PAGES {
+        let h = harness_sized(page.id, &prefs, size);
+        for label in ["OK", "Cancel", "Previous", "Next"] {
+            let r = h.get_by_label(label).rect();
+            assert!(screen.contains_rect(r), "{}: {label} at {r:?}", page.id);
+        }
+    }
+    // The size is on the page that opens with it, without scrolling.
+    let mut h = harness_sized("appearance", &prefs, size);
+    let chosen = "Extra Large (150%)";
+    for label in ["UI Text Size", chosen] {
+        let r = h.get_by_label(label).rect();
+        assert!(screen.contains_rect(r), "{label} at {r:?}");
+    }
+    h.get_by_label(chosen).click();
+    h.run();
+    h.get_by_label("Standard (100%)").click();
+    h.run();
+    let shown = h.state_mut().dialog.take_display_preview();
+    assert_eq!(shown.map(Preferences::ui_scale), Some(1.0), "at once");
 }

@@ -230,9 +230,12 @@ fn show_window_dyn(
     // Where the window's center is: dragging the title bar moves it.
     let center_id = id.with("center");
     let mut center = ctx
-        .data(|d| d.get_temp::<Pos2>(center_id))
+        .data(|d| d.get_temp::<(Pos2, f32)>(center_id))
         .filter(|_| !opened)
+        .map(|(at, scale)| theme::place_at_scale(ctx, at, scale))
         .unwrap_or_else(|| ctx.content_rect().center());
+    // Larger than the app's window: the controls scroll below the title.
+    let room = screen_room(ctx) - inset.sum() - vec2(0.0, TITLE_BAR_H);
     let frame = egui::Frame::window(&ctx.global_style())
         .fill(DIALOG_BG)
         .stroke(Stroke::new(1.0, color::DIVIDER))
@@ -261,14 +264,15 @@ fn show_window_dyn(
         ui.add_space(TITLE_BAR_H);
         egui::Frame::new().inner_margin(inset).show(ui, |ui| {
             ui.spacing_mut().item_spacing = vec2(8.0, 6.0);
-            add_contents(ui);
+            fit_in(ui, id.with("contents"), room, add_contents);
         });
         let bar = Rect::from_min_size(top, vec2(ui.min_rect().width(), TITLE_BAR_H));
         let (moved, close) = title_bar(ui, id, bar, title, close_button);
         center += moved;
         closed = close;
     });
-    ctx.data_mut(|d| d.insert_temp(center_id, center));
+    let place = (center, ctx.zoom_factor());
+    ctx.data_mut(|d| d.insert_temp(center_id, place));
     let layer = egui::LayerId::new(Order::Foreground, id);
     if opened {
         ctx.move_to_top(layer);
@@ -279,6 +283,86 @@ fn show_window_dyn(
     ctx.set_sublayer(blocker_layer(id), layer);
     ctx.data_mut(|d| d.insert_temp(id.with("closed"), closed));
     !closed && shown.is_some()
+}
+
+/// What a window drawn in the app's window keeps free at that one's edges.
+const SCREEN_EDGE: f32 = 8.0;
+
+/// The room the app's window has for one drawn in it.
+pub fn screen_room(ctx: &egui::Context) -> Vec2 {
+    (ctx.content_rect().size() - Vec2::splat(2.0 * SCREEN_EDGE)).max(Vec2::splat(80.0))
+}
+
+/// Where the OK and Cancel of contents that scroll stay in sight
+/// ([`fit_in`], [`button_row`]).
+fn pinned_id() -> Id {
+    Id::new("bae.dialog.pinned")
+}
+
+/// Draws `add` as large as it is where that fits in `room`. Larger contents
+/// (a small window, or a large UI Text Size) scroll in `room`; their
+/// [`button_row`] stays at the bottom of it. `id` is the contents' own: they
+/// are the same widgets whether they scroll or not. How large they are is
+/// known from the pass before; the first one is done again when they turn
+/// out too large.
+pub fn fit_in(ui: &mut Ui, id: Id, room: Vec2, add: &mut dyn FnMut(&mut Ui)) {
+    let ctx = ui.ctx().clone();
+    let known: Option<Vec2> = ctx.data(|d| d.get_temp(id));
+    let over = |size: Vec2| [size.x > room.x + 0.5, size.y > room.y + 0.5];
+    let scrolls = known.map_or([false; 2], over);
+    let size = match known.filter(|_| scrolls != [false; 2]) {
+        None => {
+            let inner = ui.scope_builder(UiBuilder::new().id(id), |ui| add(ui));
+            inner.response.rect.size()
+        }
+        Some(size) => {
+            // All the room there is, not only what the window took before.
+            let axis = |scrolls: bool, room: f32, own: f32| if scrolls { room } else { own };
+            let outer = vec2(
+                axis(scrolls[0], room.x, size.x),
+                axis(scrolls[1], room.y, size.y),
+            );
+            let outer = Rect::from_min_size(ui.cursor().min, outer);
+            let outer = ui.scope_builder(UiBuilder::new().max_rect(outer), |ui| {
+                let area = egui::ScrollArea::new(scrolls).id_salt(id.with("scroll"));
+                let shown = area.show(ui, |ui| {
+                    // The room they had when they did not scroll.
+                    let rect = Rect::from_min_size(ui.max_rect().min, size);
+                    let view = scrolls[1].then(|| ui.clip_rect());
+                    let before = pin(&ctx, view);
+                    let own = UiBuilder::new().id(id).max_rect(rect);
+                    let inner = ui.scope_builder(own, |ui| add(ui));
+                    pin(&ctx, before);
+                    inner.response.rect.size()
+                });
+                shown.inner
+            });
+            outer.inner
+        }
+    };
+    if known != Some(size) {
+        ctx.data_mut(|d| d.insert_temp(id, size));
+        if over(size) != scrolls {
+            if known.is_none() {
+                ctx.request_discard("larger than the window: scrolls");
+            }
+            ctx.request_repaint();
+        }
+    }
+}
+
+/// Buttons laid out from now on stay in sight at the bottom of `view`
+/// (`None`: they are where they are). Returns what was so before.
+fn pin(ctx: &egui::Context, view: Option<Rect>) -> Option<Rect> {
+    ctx.data_mut(|d| {
+        let before = d.get_temp(pinned_id());
+        if let Some(view) = view {
+            d.insert_temp(pinned_id(), view);
+        } else {
+            d.remove::<Rect>(pinned_id());
+        }
+        before
+    })
 }
 
 /// Paints the title bar in `bar` (the window's top) and lets it drag the
@@ -383,7 +467,7 @@ pub fn button_row(ui: &mut Ui, ok_enabled: bool, ok: &str, cancel: &str) -> Outc
     // One row high: a right-to-left layout straight in a vertical one would
     // take all the height the window offers and leave a gap above the row.
     let row = vec2(ui.available_width(), CONTROL_H);
-    ui.allocate_ui_with_layout(row, Layout::right_to_left(Align::Center), |ui| {
+    in_sight(ui, row, |ui| {
         ui.spacing_mut().item_spacing.x = 8.0;
         // Right to left: the first button drawn is the rightmost.
         let mac = cfg!(target_os = "macos");
@@ -402,6 +486,32 @@ pub fn button_row(ui: &mut Ui, ok_enabled: bool, ok: &str, cancel: &str) -> Outc
         out = keys(ui.ctx(), ok_enabled);
     }
     out
+}
+
+/// Lays out a dialog's last `row`, right to left; in contents that scroll and
+/// are not at their end ([`fit_in`]) at the bottom of what is shown of them.
+fn in_sight(ui: &mut Ui, row: Vec2, add: impl FnOnce(&mut Ui)) {
+    let layout = Layout::right_to_left(Align::Center);
+    // (The cursor of a row laid out from the right has no left edge.)
+    let own = Rect::from_min_size(ui.available_rect_before_wrap().min, row);
+    let view: Option<Rect> = ui.data(|d| d.get_temp(pinned_id()));
+    let Some(view) = view.filter(|v| own.bottom() > v.bottom() + 0.5) else {
+        ui.allocate_ui_with_layout(row, layout, add);
+        return;
+    };
+    ui.allocate_exact_size(row, Sense::hover());
+    let strip = Rect::from_min_max(pos2(view.left(), view.bottom() - row.y - 8.0), view.max);
+    let at = Rect::from_min_max(
+        pos2(own.left().max(view.left()), view.bottom() - row.y),
+        pos2(own.right().min(view.right()), view.bottom()),
+    );
+    // Over the controls it covers, and in their stead.
+    ui.interact(strip, ui.id().with("pinned"), Sense::click_and_drag());
+    ui.painter().rect_filled(strip, 0.0, DIALOG_BG);
+    ui.painter()
+        .hline(strip.x_range(), strip.top(), Stroke::new(1.0, WELL_BORDER));
+    let mut child = ui.new_child(UiBuilder::new().max_rect(at).layout(layout));
+    add(&mut child);
 }
 
 /// AE 26's round dialog button: the default one (OK) solid blue with white
@@ -1159,79 +1269,81 @@ pub fn dropdown_sized(
         .width(width - 2.0)
         .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
         .show(|ui| {
-            ui.spacing_mut().item_spacing = Vec2::ZERO;
-            let mut index = 0;
-            for choice in choices {
-                let Some(label) = choice.label() else {
-                    let (r, _) = ui.allocate_exact_size(
-                        vec2(ui.available_width(), MENU_SEPARATOR_H),
-                        Sense::hover(),
-                    );
-                    let y = r.center().y.round();
-                    ui.painter().rect_filled(
-                        Rect::from_min_max(
-                            pos2(r.left() + 8.0, y - 1.0),
-                            pos2(r.right() - 8.0, y + 1.0),
-                        ),
-                        0.0,
-                        MENU_BORDER,
-                    );
-                    continue;
-                };
-                let enabled = matches!(choice, Choice::Item(_));
-                let i = index;
-                index += 1;
-                let sense = if enabled {
-                    Sense::click()
-                } else {
-                    Sense::hover()
-                };
-                let (r, row) =
-                    ui.allocate_exact_size(vec2(ui.available_width(), MENU_ROW_H), sense);
-                let on = i == *selected;
-                let row = if enabled {
-                    row.labeled_toggle(egui::WidgetType::SelectableLabel, label, on)
-                } else {
-                    // A disabled node for accessibility (and the tests).
-                    let mut info = egui::WidgetInfo::selected(
-                        egui::WidgetType::SelectableLabel,
-                        false,
-                        on,
-                        label,
-                    );
-                    info.enabled = false;
-                    row.widget_info(|| info.clone());
-                    row
-                };
-                let p = ui.painter();
-                let hovered = enabled && row.hovered();
-                if hovered {
-                    p.rect_filled(r, 0.0, MENU_HOVER);
-                }
-                if on {
-                    let b = Rect::from_min_size(
-                        pos2(r.left() + 8.0, r.center().y - 4.5),
-                        vec2(11.0, 9.0),
-                    );
-                    menu_check(p, b);
-                }
-                p.text(
-                    pos2(r.left() + 25.0, r.center().y),
-                    Align2::LEFT_CENTER,
-                    label,
-                    theme::body(),
-                    if hovered {
-                        MENU_HOVER_TEXT
-                    } else if enabled {
-                        MENU_TEXT
+            crate::native_menu::scroll_within_window(ui, |ui| {
+                ui.spacing_mut().item_spacing = Vec2::ZERO;
+                let mut index = 0;
+                for choice in choices {
+                    let Some(label) = choice.label() else {
+                        let (r, _) = ui.allocate_exact_size(
+                            vec2(ui.available_width(), MENU_SEPARATOR_H),
+                            Sense::hover(),
+                        );
+                        let y = r.center().y.round();
+                        ui.painter().rect_filled(
+                            Rect::from_min_max(
+                                pos2(r.left() + 8.0, y - 1.0),
+                                pos2(r.right() - 8.0, y + 1.0),
+                            ),
+                            0.0,
+                            MENU_BORDER,
+                        );
+                        continue;
+                    };
+                    let enabled = matches!(choice, Choice::Item(_));
+                    let i = index;
+                    index += 1;
+                    let sense = if enabled {
+                        Sense::click()
                     } else {
-                        MENU_DISABLED
-                    },
-                );
-                if enabled && row.clicked() {
-                    picked = Some(i);
+                        Sense::hover()
+                    };
+                    let (r, row) =
+                        ui.allocate_exact_size(vec2(ui.available_width(), MENU_ROW_H), sense);
+                    let on = i == *selected;
+                    let row = if enabled {
+                        row.labeled_toggle(egui::WidgetType::SelectableLabel, label, on)
+                    } else {
+                        // A disabled node for accessibility (and the tests).
+                        let mut info = egui::WidgetInfo::selected(
+                            egui::WidgetType::SelectableLabel,
+                            false,
+                            on,
+                            label,
+                        );
+                        info.enabled = false;
+                        row.widget_info(|| info.clone());
+                        row
+                    };
+                    let p = ui.painter();
+                    let hovered = enabled && row.hovered();
+                    if hovered {
+                        p.rect_filled(r, 0.0, MENU_HOVER);
+                    }
+                    if on {
+                        let b = Rect::from_min_size(
+                            pos2(r.left() + 8.0, r.center().y - 4.5),
+                            vec2(11.0, 9.0),
+                        );
+                        menu_check(p, b);
+                    }
+                    p.text(
+                        pos2(r.left() + 25.0, r.center().y),
+                        Align2::LEFT_CENTER,
+                        label,
+                        theme::body(),
+                        if hovered {
+                            MENU_HOVER_TEXT
+                        } else if enabled {
+                            MENU_TEXT
+                        } else {
+                            MENU_DISABLED
+                        },
+                    );
+                    if enabled && row.clicked() {
+                        picked = Some(i);
+                    }
                 }
-            }
+            });
         });
     if let Some(i) = picked {
         egui::Popup::close_id(ui.ctx(), id);
@@ -1274,6 +1386,112 @@ fn menu_check(p: &egui::Painter, b: Rect) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A dialog of `rows` lines, the first one a text field with the
+    /// keyboard, in a window of `size`; `beside`: with a checkbox left of
+    /// its buttons.
+    fn tall(
+        rows: usize,
+        size: Vec2,
+        beside: bool,
+    ) -> egui_kittest::Harness<'static, (String, Outcome)> {
+        let mut h = egui_kittest::Harness::builder()
+            .with_size(size)
+            .build_ui_state(
+                move |ui, (name, outcome): &mut (String, Outcome)| {
+                    if crate::testing::first_pass_installs_fonts(ui.ctx()) {
+                        return;
+                    }
+                    let shown = window(ui.ctx(), Id::new("tall"), "Tall", |ui| {
+                        ui.set_width(300.0);
+                        let first = ui.text_edit_singleline(name);
+                        if name.is_empty() {
+                            first.request_focus();
+                        }
+                        for i in 1..rows {
+                            let mut on = false;
+                            ui.checkbox(&mut on, format!("Row {i}"));
+                        }
+                        if !beside {
+                            return buttons(ui, true);
+                        }
+                        ui.horizontal(|ui| {
+                            ui.checkbox(&mut false, "Preview");
+                            let from_right = Layout::right_to_left(Align::Center);
+                            ui.with_layout(from_right, |ui| button_row(ui, true, "OK", "Cancel"))
+                                .inner
+                        })
+                        .inner
+                    });
+                    if let Some(o) = shown.filter(|o| *o != Outcome::None) {
+                        *outcome = o;
+                    }
+                },
+                (String::new(), Outcome::None),
+            );
+        h.run();
+        h
+    }
+
+    /// The title bar of [`tall`] (the window has its name too).
+    fn title_bar_of(h: &egui_kittest::Harness<'_, (String, Outcome)>) -> Rect {
+        use egui_kittest::kittest::Queryable as _;
+        let named = h.query_all_by_label("Tall").map(|n| n.rect());
+        named
+            .min_by(|a, b| a.height().total_cmp(&b.height()))
+            .expect("a title bar")
+    }
+
+    /// Larger than the window (a small one, or a large UI Text Size): the
+    /// title and the buttons are in sight, the controls scroll between them
+    /// and keep the keyboard.
+    #[test]
+    fn a_dialog_larger_than_the_window_scrolls_between_title_and_buttons() {
+        use egui_kittest::kittest::Queryable as _;
+        let screen = Rect::from_min_size(Pos2::ZERO, vec2(420.0, 300.0));
+        for beside in [true, false] {
+            let h = tall(30, screen.size(), beside);
+            assert!(screen.contains_rect(title_bar_of(&h)));
+            for label in ["OK", "Cancel"] {
+                let r = h.get_by_label(label).rect();
+                assert!(screen.contains_rect(r), "{label} at {r:?}, {beside}");
+            }
+        }
+        let mut h = tall(30, screen.size(), false);
+        h.event(egui::Event::Text("name".into()));
+        h.run();
+        assert_eq!(h.state().0, "name", "the field kept the keyboard");
+        let last = |h: &egui_kittest::Harness<'_, _>| h.get_by_label("Row 29").rect();
+        assert!(last(&h).top() > screen.bottom());
+        h.event(egui::Event::PointerMoved(screen.center()));
+        h.event(egui::Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta: vec2(0.0, -2000.0),
+            phase: egui::TouchPhase::Move,
+            modifiers: egui::Modifiers::NONE,
+        });
+        // (The wheel glides.)
+        h.run_steps(60);
+        let ok = h.get_by_label("OK").rect();
+        assert!(last(&h).bottom() <= ok.top(), "{:?}, {ok:?}", last(&h));
+        assert!(screen.contains_rect(ok));
+        h.get_by_label("OK").click();
+        h.run();
+        assert_eq!(h.state().1, Outcome::Ok);
+    }
+
+    /// One that fits is as it was before there was scrolling.
+    #[test]
+    fn a_dialog_that_fits_does_not_scroll() {
+        use egui_kittest::kittest::Queryable as _;
+        let h = tall(5, vec2(800.0, 600.0), false);
+        let [first, ok] = ["Row 1", "OK"].map(|l| h.get_by_label(l).rect());
+        let title = title_bar_of(&h);
+        assert!((title.center().x - 400.0).abs() < 1.0);
+        assert_eq!(first.left(), title.left() + MARGIN);
+        let bottom = title.top() + (600.0 - 2.0 * title.top());
+        assert!((bottom - ok.bottom() - MARGIN).abs() < 2.0, "{ok:?}");
+    }
 
     /// One dialog with a swatch-like button, a dropdown, a number, a
     /// single-line and a multi-line text field.
@@ -1715,11 +1933,13 @@ fn alert_label(b: &AlertButton) -> String {
 pub fn alert(ctx: &egui::Context, id: Id, alert: &Alert) -> Option<usize> {
     block_background(ctx, id);
     let mut chosen = alert.pressed(ctx);
+    let margin = egui::Margin::symmetric(ALERT_PAD as i8, 28);
+    let room = screen_room(ctx) - margin.sum();
     let frame = egui::Frame::window(&ctx.global_style())
         .fill(DIALOG_BG)
         .stroke(Stroke::new(1.0, color::DIVIDER))
         .corner_radius(CORNER)
-        .inner_margin(egui::Margin::symmetric(ALERT_PAD as i8, 28));
+        .inner_margin(margin);
     let shown = egui::Window::new(&alert.title)
         .id(id)
         .order(Order::Foreground)
@@ -1731,79 +1951,9 @@ pub fn alert(ctx: &egui::Context, id: Id, alert: &Alert) -> Option<usize> {
         .pivot(Align2::CENTER_CENTER)
         .fixed_pos(ctx.content_rect().center())
         .show(ctx, |ui| {
-            let body = egui::TextStyle::Body.resolve(ui.style());
-            let longest = alert
-                .message
-                .lines()
-                .map(|line| {
-                    ui.painter()
-                        .layout_no_wrap(line.to_owned(), body.clone(), Color32::WHITE)
-                        .size()
-                        .x
-                })
-                .fold(0.0, f32::max);
-            let buttons = alert
-                .buttons
-                .iter()
-                .map(|b| alert_button_galley(ui, &alert_label(b)).1)
-                .sum::<f32>()
-                + ALERT_BUTTON_GAP * alert.buttons.len().saturating_sub(1) as f32;
-            ui.set_width(longest.clamp(ALERT_MIN, ALERT_MAX).max(buttons).ceil());
-            ui.spacing_mut().item_spacing = vec2(8.0, 0.0);
-            // The title and the icon on one line, the rule under them.
-            let title_font = theme::bold(ui.ctx(), 17.0).unwrap_or(FontId::proportional(17.0));
-            let (row, _) = ui.allocate_exact_size(vec2(ui.available_width(), 26.0), Sense::hover());
-            let p = ui.painter();
-            p.text(
-                row.left_center(),
-                Align2::LEFT_CENTER,
-                &alert.title,
-                title_font,
-                color::TEXT_STRONG,
-            );
-            let icon =
-                Rect::from_center_size(pos2(row.right() - 10.0, row.center().y), Vec2::splat(20.0));
-            match alert.kind {
-                AlertKind::Warning => {
-                    crate::icons::paint(p, icon, crate::icons::Icon::Alert, ALERT_WARNING)
-                }
-                AlertKind::Error => {
-                    crate::icons::paint(p, icon, crate::icons::Icon::Alert, ALERT_ERROR)
-                }
-                AlertKind::Info => {
-                    p.circle_filled(icon.center(), 9.0, ALERT_RING);
-                    p.text(
-                        icon.center(),
-                        Align2::CENTER_CENTER,
-                        "i",
-                        FontId::proportional(13.0),
-                        crate::theme::color::ON_ACCENT,
-                    );
-                }
-            }
-            ui.add_space(10.0);
-            let (rule, _) = ui.allocate_exact_size(vec2(ui.available_width(), 1.0), Sense::hover());
-            ui.painter().rect_filled(rule, 0.0, ALERT_RULE);
-            ui.add_space(14.0);
-            ui.add(
-                egui::Label::new(egui::RichText::new(&alert.message).color(color::TEXT_STRONG))
-                    .wrap(),
-            );
-            ui.add_space(34.0);
-            ui.allocate_ui_with_layout(
-                vec2(ui.available_width(), CONTROL_H),
-                Layout::right_to_left(Align::Center),
-                |ui| {
-                    ui.spacing_mut().item_spacing = vec2(ALERT_BUTTON_GAP, 0.0);
-                    // Right to left: the last button of the platform order first.
-                    for n in alert.order().into_iter().rev() {
-                        let b = &alert.buttons[n];
-                        if alert_button(ui, &alert_label(b), b.default).clicked() {
-                            chosen = Some(n);
-                        }
-                    }
-                },
-            );
+            fit_in(ui, id.with("contents"), room, &mut |ui| {
+                alert_contents(ui, alert, &mut chosen);
+            });
         });
     if let Some(shown) = shown {
         // The alert is right above its blocker wherever that is, so that goes to the
@@ -1814,6 +1964,74 @@ pub fn alert(ctx: &egui::Context, id: Id, alert: &Alert) -> Option<usize> {
         ctx.set_sublayer(blocker_layer(id), layer);
     }
     chosen
+}
+
+/// What [`alert`] shows in its window; the button clicked goes into `chosen`.
+fn alert_contents(ui: &mut Ui, alert: &Alert, chosen: &mut Option<usize>) {
+    let body = egui::TextStyle::Body.resolve(ui.style());
+    let longest = alert
+        .message
+        .lines()
+        .map(|line| {
+            ui.painter()
+                .layout_no_wrap(line.to_owned(), body.clone(), Color32::WHITE)
+                .size()
+                .x
+        })
+        .fold(0.0, f32::max);
+    let buttons = alert
+        .buttons
+        .iter()
+        .map(|b| alert_button_galley(ui, &alert_label(b)).1)
+        .sum::<f32>()
+        + ALERT_BUTTON_GAP * alert.buttons.len().saturating_sub(1) as f32;
+    ui.set_width(longest.clamp(ALERT_MIN, ALERT_MAX).max(buttons).ceil());
+    ui.spacing_mut().item_spacing = vec2(8.0, 0.0);
+    // The title and the icon on one line, the rule under them.
+    let title_font = theme::bold(ui.ctx(), 17.0).unwrap_or(FontId::proportional(17.0));
+    let (row, _) = ui.allocate_exact_size(vec2(ui.available_width(), 26.0), Sense::hover());
+    let p = ui.painter();
+    p.text(
+        row.left_center(),
+        Align2::LEFT_CENTER,
+        &alert.title,
+        title_font,
+        color::TEXT_STRONG,
+    );
+    let icon = Rect::from_center_size(pos2(row.right() - 10.0, row.center().y), Vec2::splat(20.0));
+    match alert.kind {
+        AlertKind::Warning => {
+            crate::icons::paint(p, icon, crate::icons::Icon::Alert, ALERT_WARNING)
+        }
+        AlertKind::Error => crate::icons::paint(p, icon, crate::icons::Icon::Alert, ALERT_ERROR),
+        AlertKind::Info => {
+            p.circle_filled(icon.center(), 9.0, ALERT_RING);
+            p.text(
+                icon.center(),
+                Align2::CENTER_CENTER,
+                "i",
+                FontId::proportional(13.0),
+                crate::theme::color::ON_ACCENT,
+            );
+        }
+    }
+    ui.add_space(10.0);
+    let (rule, _) = ui.allocate_exact_size(vec2(ui.available_width(), 1.0), Sense::hover());
+    ui.painter().rect_filled(rule, 0.0, ALERT_RULE);
+    ui.add_space(14.0);
+    ui.add(egui::Label::new(egui::RichText::new(&alert.message).color(color::TEXT_STRONG)).wrap());
+    ui.add_space(34.0);
+    let row = vec2(ui.available_width(), CONTROL_H);
+    in_sight(ui, row, |ui| {
+        ui.spacing_mut().item_spacing = vec2(ALERT_BUTTON_GAP, 0.0);
+        // Right to left: the last button of the platform order first.
+        for n in alert.order().into_iter().rev() {
+            let b = &alert.buttons[n];
+            if alert_button(ui, &alert_label(b), b.default).clicked() {
+                *chosen = Some(n);
+            }
+        }
+    });
 }
 
 /// An alert's round button: outlined, the default one with AE's blue focus

@@ -593,6 +593,37 @@ pub fn font(size: f32) -> FontId {
     FontId::new(size, FontFamily::Proportional)
 }
 
+/// Preferences ▸ Appearance ▸ UI Text Size: draws the whole UI `scale` times
+/// as big as at the standard size, from the next pass on. Every length in the
+/// UI (text, rows, columns, buttons, icons) is in points, and a point is this
+/// much bigger, so nothing multiplies by it: a length written for the
+/// standard size is right at every size. What is measured in the window's
+/// pixels goes through `pixels_per_point`, as it does for the display's own
+/// scale. Call it before the pass's input is made (that is in points too).
+/// Returns whether the scale changed.
+pub fn set_ui_scale(ctx: &Context, scale: f32) -> bool {
+    if !scale.is_finite() || scale <= 0.0 || ctx.zoom_factor() == scale {
+        return false;
+    }
+    // Not `Context::set_zoom_factor`: that waits for the main window's next
+    // pass, and the floating windows' inputs would still be the old size's.
+    ctx.options_mut(|o| o.zoom_factor = scale);
+    ctx.request_repaint();
+    true
+}
+
+/// `at`, a place kept from an earlier pass that was drawn at `scale`, in
+/// today's points: the same place in the window. For what is kept in points
+/// over frames, such as where a dialog stands.
+pub fn place_at_scale(ctx: &Context, at: egui::Pos2, scale: f32) -> egui::Pos2 {
+    let now = ctx.zoom_factor();
+    if now == scale {
+        at
+    } else {
+        (at.to_vec2() * (scale / now)).to_pos2()
+    }
+}
+
 /// Distance from the top of a single-line galley to its text baseline,
 /// so text can be placed on baselines measured from AE.
 pub fn baseline_offset(galley: &Galley) -> f32 {
@@ -865,6 +896,9 @@ pub fn apply(ctx: &Context) {
         // appearance; egui would hand it back to the system's on the first
         // pass (a dark title bar over Light on a dark-mode Mac).
         o.sync_window_theme = false;
+        // The UI's size is a preference ([`set_ui_scale`]), not egui's own
+        // Cmd+Plus and Cmd+Minus.
+        o.zoom_with_keyboard = false;
     });
     ctx.all_styles_mut(|style| {
         style.text_styles = [
@@ -981,4 +1015,40 @@ fn the_title_bar_turns_light_with_the_light_appearance() {
         light.r() == light.g() && light.g() == light.b(),
         "{light:?}"
     );
+}
+
+/// UI Text Size: a point is bigger, so the same lengths take more pixels;
+/// what is kept in points stays where it is in the window.
+#[cfg(test)]
+#[test]
+fn the_ui_text_size_scales_points() {
+    let ctx = crate::testing::ctx_with_fonts();
+    let pass = |scale: f32| {
+        set_ui_scale(&ctx, scale);
+        let size = egui::vec2(1280.0, 720.0) / ctx.zoom_factor();
+        let mut input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)),
+            ..Default::default()
+        };
+        let root = input.viewports.entry(egui::ViewportId::ROOT);
+        root.or_default().native_pixels_per_point = Some(1.25);
+        let mut text = 0.0;
+        let mut out = ctx.run_ui(input, |ui| {
+            text = ui.label("Text").rect.height() * ui.ctx().pixels_per_point();
+        });
+        out.textures_delta.clear();
+        (out.pixels_per_point, text)
+    };
+    let (standard, text) = pass(1.0);
+    assert_eq!(standard, 1.25);
+    assert!(!set_ui_scale(&ctx, 1.0), "nothing changed");
+    // A display at 125 % and the text at 125 %.
+    let (large, larger_text) = pass(1.25);
+    assert_eq!(large, 1.5625);
+    assert!(
+        (larger_text / text - 1.25).abs() < 0.05,
+        "{larger_text} {text}"
+    );
+    let at = place_at_scale(&ctx, egui::pos2(500.0, 250.0), 1.0);
+    assert_eq!(at, egui::pos2(400.0, 200.0));
 }

@@ -237,12 +237,19 @@ pub fn room(ctx: &Context) -> Vec2 {
     }
 }
 
-/// A menu egui draws itself (not described as [`Item`]s) in a floating
-/// panel's OS window too small for it: it scrolls inside the window instead
-/// of running past its edge. Elsewhere drawn as is.
+/// A menu egui draws itself (not described as [`Item`]s) in a window too
+/// small for it (a floating panel's OS window, the app's with a large UI
+/// Text Size): it scrolls inside the window instead of running past its
+/// edge.
 pub fn scroll_within_window<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
     if !in_os_window(ui.ctx()) {
-        return add(ui);
+        let room = crate::dialog::screen_room(ui.ctx()) - ui.spacing().menu_margin.sum();
+        let id = ui.id().with("menu");
+        let (mut add, mut out) = (Some(add), None);
+        crate::dialog::fit_in(ui, id, vec2(f32::INFINITY, room.y), &mut |ui| {
+            out = add.take().map(|add| add(ui));
+        });
+        return out.expect("the menu was drawn");
     }
     let max = (room(ui.ctx()).y - ui.spacing().menu_margin.sum().y).max(40.0);
     egui::ScrollArea::vertical()

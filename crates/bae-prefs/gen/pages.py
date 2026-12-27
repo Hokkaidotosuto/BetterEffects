@@ -30,13 +30,24 @@ DYNAMIC_MAX = 1024
 EXTRA_ZH = {"Setup...": "设置..."}
 # BAE's own items (not in AE), first on their page: the UI language, switched
 # without a restart. The label names the setting in both languages so it can be
-# found whatever the current one is; languages are named in themselves.
+# found whatever the current one is; languages are named in themselves. Then the
+# size of the whole UI (AE 26.2 has it on this page as UI Scale, hidden and only
+# after a restart).
 BAE_ITEMS = {
     "appearance": (
         'Item::P(choice("appearance.language", "Language / 语言", '
         '&[Opt::new("system", "Follow System"), Opt::new("zh-CN", "简体中文"), Opt::new("en", "English")], '
-        '"system", Style::Dropdown))',
-        {"Language / 语言": "语言 / Language", "Follow System": "跟随系统", "简体中文": "简体中文", "English": "English"},
+        '"system", Style::Dropdown)), '
+        'Item::Row(&[Item::P(choice("appearance.ui_text_size", "UI Text Size", '
+        '&[Opt::new("small", "Small (90%)"), Opt::new("standard", "Standard (100%)"), '
+        'Opt::new("large", "Large (125%)"), Opt::new("extra_large", "Extra Large (150%)")], '
+        '"standard", Style::Dropdown)), Item::Info("Text, buttons and rows change together", "")])',
+        {
+            "Language / 语言": "语言 / Language", "Follow System": "跟随系统", "简体中文": "简体中文", "English": "English",
+            "UI Text Size": "界面字号", "Small (90%)": "小（90%）", "Standard (100%)": "标准（100%）",
+            "Large (125%)": "大（125%）", "Extra Large (150%)": "特大（150%）",
+            "Text, buttons and rows change together": "字、按钮和行高一起变",
+        },
     ),
 }
 

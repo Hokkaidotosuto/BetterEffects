@@ -68,6 +68,8 @@ struct View {
     loaded: Arc<Loaded>,
     /// What was last given to the WebView.
     shown: Option<Shown>,
+    /// How much the page is enlarged: with BAE's own UI (UI Text Size).
+    zoom: f32,
     /// Whether the panel is drawn (its tab shown, also while something BAE
     /// draws covers it); the page hears `WindowVisibilityChanged` when this
     /// changes.
@@ -114,7 +116,7 @@ impl CepViews {
     /// the first time, told `pages`, moved into another window with its
     /// panel), the pages of panels not drawn hidden, those of closed panels
     /// (not in `open`) dropped. `zoom` turns egui points into the window's
-    /// logical pixels; `wake` wakes the event loop when a page posts. Returns
+    /// logical pixels, and enlarges the pages; `wake` wakes the event loop when a page posts. Returns
     /// the panels whose pages were dropped.
     #[expect(clippy::too_many_arguments)]
     pub fn sync(
@@ -157,6 +159,7 @@ impl CepViews {
                             webview,
                             loaded,
                             shown: None,
+                            zoom: 1.0,
                             drawn: false,
                             background: true,
                             parent: egui::ViewportId::ROOT,
@@ -243,6 +246,7 @@ impl CepViews {
                                     inert: false,
                                     ..shown.clone()
                                 }),
+                                zoom: 1.0,
                                 drawn: true,
                                 background: false,
                                 parent: placement.viewport,
@@ -268,6 +272,7 @@ impl CepViews {
                     view.drawn = true;
                     evaluate(view, &bridge::visibility_changed(true));
                 }
+                enlarge(view, zoom);
                 show(view, Some(shown));
             }
         }
@@ -639,8 +644,6 @@ fn evaluate(view: &View, script: &str) {
     }
 }
 
-/// Moves and shows (`Some((bounds, true))`) or hides the WebView, when that
-/// changed.
 /// Moves a page's WebView into `window`.
 fn reparent(view: &View, window: &winit::window::Window) -> bool {
     #[cfg(target_os = "macos")]
@@ -677,6 +680,21 @@ fn reparent(view: &View, window: &winit::window::Window) -> bool {
             );
             false
         }
+    }
+}
+
+/// Draws the page as much bigger as BAE's own UI is: it has as many CSS
+/// pixels as the panel has points.
+fn enlarge(view: &mut View, zoom: f32) {
+    if view.zoom == zoom {
+        return;
+    }
+    view.zoom = zoom;
+    if let Err(error) = view.webview.zoom(f64::from(zoom)) {
+        tracing::warn!(
+            "CEP panel {}: enlarging the page failed: {error}",
+            view.loaded.extension.id
+        );
     }
 }
 

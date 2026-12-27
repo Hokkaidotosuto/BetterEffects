@@ -158,14 +158,25 @@ fn render_offscreen(
     }
     let egui_ctx = egui::Context::default();
     bae_ui::theme::apply(&egui_ctx);
-    // `BAE_SMOKE_SKIN=<id>`: Preferences ▸ Appearance ▸ Skin (screenshots),
-    // in default preferences that are not saved.
-    if let Ok(skin) = std::env::var("BAE_SMOKE_SKIN") {
+    // `BAE_SMOKE_SKIN=<id>` and `BAE_SMOKE_TEXT_SIZE=<small|standard|large|
+    // extra_large>`: Preferences ▸ Appearance ▸ Skin and UI Text Size
+    // (screenshots), in default preferences that are not saved.
+    let chosen = [
+        (bae_prefs::keys::SKIN, "BAE_SMOKE_SKIN"),
+        (bae_prefs::keys::UI_TEXT_SIZE, "BAE_SMOKE_TEXT_SIZE"),
+    ];
+    let chosen = chosen.map(|(key, var)| std::env::var(var).ok().map(|value| (key, value)));
+    if chosen.iter().any(Option::is_some) {
         let mut prefs = bae_prefs::Preferences::default();
-        prefs.set(bae_prefs::keys::SKIN, skin);
+        for (key, value) in chosen.into_iter().flatten() {
+            prefs.set(key, value);
+        }
         bae_ui::settings::apply(&prefs);
+        bae_ui::theme::set_ui_scale(&egui_ctx, prefs.ui_scale());
         app.insert_resource(Arc::new(bae_prefs::PrefsStore::new(prefs)));
     }
+    // The window's size in the UI's points (bigger ones with a bigger text).
+    let points = points.map(|v| v / egui_ctx.zoom_factor());
     let mut renderer = UiRenderer::new(gpu, format);
     // Always the default layout: smoke tests never read or write user state.
     let mut workspace = Workspace::new(app, bae_ui::WorkbenchState::default());
@@ -190,7 +201,7 @@ fn render_offscreen(
     }
     let mut status = StatusInfo {
         size_px: size,
-        pixels_per_point: scale,
+        pixels_per_point: scale * egui_ctx.zoom_factor(),
         ..StatusInfo::default()
     };
 
