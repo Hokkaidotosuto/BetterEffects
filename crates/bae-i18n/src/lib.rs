@@ -8,6 +8,8 @@
 //! Apart from the interface (`bae-ui` has its strings in the same table), so that
 //! programs and crates without a window word their messages with it too.
 
+pub mod find;
+
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::{OnceLock, RwLock};
