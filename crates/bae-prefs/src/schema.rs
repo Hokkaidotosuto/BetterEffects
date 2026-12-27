@@ -120,8 +120,8 @@ pub struct Pref {
     pub default: DefaultValue,
     /// Unit after the field, English, translated.
     pub unit: &'static str,
-    /// `Section/Key` in AE's preferences file. Debug builds only (empty in
-    /// release builds, to keep the strings out of the executable).
+    /// `Section/Key` in After Effects' preferences files (empty: AE has none);
+    /// "Import from After Effects" reads it there (`bae_host::ae_settings`).
     pub ae: &'static str,
     pub enabled: Option<When>,
     /// Drawn indented under the control it depends on.
@@ -134,6 +134,16 @@ pub struct Pref {
 }
 
 impl Pref {
+    /// Its value until the user changes it.
+    pub fn default_value(&self) -> serde_json::Value {
+        match self.default {
+            DefaultValue::Bool(v) => v.into(),
+            DefaultValue::Int(v) => v.into(),
+            DefaultValue::Float(v) => v.into(),
+            DefaultValue::Str(v) => v.into(),
+        }
+    }
+
     const fn new(
         key: &'static str,
         label: &'static str,
@@ -158,9 +168,7 @@ impl Pref {
         self
     }
     pub(crate) const fn ae(mut self, ae: &'static str) -> Self {
-        if cfg!(debug_assertions) {
-            self.ae = ae;
-        }
+        self.ae = ae;
         self
     }
     pub(crate) const fn when(mut self, w: When) -> Self {
@@ -329,7 +337,8 @@ pub static HIDDEN: &[Pref] = &[
         crate::keys::CACHE_FRAMES_WHEN_IDLE,
         "Cache Frames When Idle",
         true,
-    ),
+    )
+    .ae("Speculative Preview Preference Section/Cache Frames When Idle"),
     // AE 26 removed Levels of Undo from the dialog; AE's own default is 99. BAE
     // keeps its deep undo stack by default (bae_model::DEFAULT_UNDO_LIMIT).
     int("general.levels_of_undo", "Levels of Undo", 1000, 1, 100_000)
