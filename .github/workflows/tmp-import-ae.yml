@@ -1,0 +1,26 @@
+name: tmp import ae
+on: { push: { branches: ['tmp/import-ae-lin5'] } }
+permissions: { contents: write }
+env: { CARGO_TERM_COLOR: never, CARGO_INCREMENTAL: 0, CARGO_PROFILE_DEV_DEBUG: '0', CARGO_PROFILE_TEST_DEBUG: line-tables-only, BAE_GPU_VALIDATION: '0' }
+concurrency: { group: tmp/import-ae-lin5, cancel-in-progress: true }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install || rustup show
+      - uses: Swatinem/rust-cache@v2.9.3
+        with: { shared-key: tmp-import-ubuntu-latest, cache-all-crates: true, save-if: true }
+      - run: sudo apt-get update -q >/dev/null && sudo apt-get install -yq libasound2-dev libudev-dev pkg-config libwayland-dev libxkbcommon-dev libfontconfig1-dev libfreetype-dev libgtk-3-dev libwebkit2gtk-4.1-dev libxdo-dev mesa-vulkan-drivers libvulkan1 >/dev/null
+      - run: rustup target add x86_64-pc-windows-msvc
+      - if: '!cancelled()'
+        run: "set -o pipefail; echo \"### printf %s 'IyEvYmluL2Jhc2gKIyBzdHViY2M6IHN0YW5kcyBpbiBmb3IgYSBDIGNvbXBpbGVyIGFuZCBsaWJyYXJpYW4gd2hpbGUgV2luZG93cyBjb2RlIGlzIG9ubHkgY2hlY2tlZCBvbiB0aGlzIE1hYzogZXZlcnkgb3V0cHV0IGl0IGlzCiMgYXNrZWQgZm9yIGlzIG1hZGUsIGVtcHR5IChhbiBhcmNoaXZlIHdpdGhvdXQgbWVtYmVycyBmb3IgLmxpYiBhbmQgLmEpLgptYWtlKCkgeyBbIC1uICIkMSIgXSB8fCByZXR1cm4gMDsgbWtkaXIgLXAgIiQoZGlybmFtZSAiJDEiKSIgMj4vZGV2L251bGw7IGNhc2UgJDEgaW4gKi5saWJ8Ki5hKSBwcmludGYgJyE8YXJjaD5cbicgPiAiJDEiOzsgKikgOiA+ICIkMSI7OyBlc2FjOyB9CnByZXY9CmZvciBhIGluICIkQCI7IGRvCiAgY2FzZSAkcHJldiBpbiAtb3wvRm98LUZvKSBtYWtlICIkYSI7IHByZXY9OyBjb250aW51ZTs7IGVzYWMKICBjYXNlICRhIGluCiAgICAtb3wvRm98LUZvKSBwcmV2PSRhOyBjb250aW51ZTs7CiAgICAvRm8qfC1GbyopIG1ha2UgIiR7YTozfSI7OwogICAgL291dDoqfC1vdXQ6KnwvT1VUOip8LU9VVDoqKSBtYWtlICIke2E6NX0iOzsKICAgICoubGlifCouYSkgWyAtZSAiJGEiIF0gfHwgbWFrZSAiJGEiOzsKICBlc2FjCiAgcHJldj0KZG9uZQpleGl0IDAK' | base64 -d > /tmp/stubcc && chmod +x /tmp/stubcc\" >> ../out.txt; { printf %s 'IyEvYmluL2Jhc2gKIyBzdHViY2M6IHN0YW5kcyBpbiBmb3IgYSBDIGNvbXBpbGVyIGFuZCBsaWJyYXJpYW4gd2hpbGUgV2luZG93cyBjb2RlIGlzIG9ubHkgY2hlY2tlZCBvbiB0aGlzIE1hYzogZXZlcnkgb3V0cHV0IGl0IGlzCiMgYXNrZWQgZm9yIGlzIG1hZGUsIGVtcHR5IChhbiBhcmNoaXZlIHdpdGhvdXQgbWVtYmVycyBmb3IgLmxpYiBhbmQgLmEpLgptYWtlKCkgeyBbIC1uICIkMSIgXSB8fCByZXR1cm4gMDsgbWtkaXIgLXAgIiQoZGlybmFtZSAiJDEiKSIgMj4vZGV2L251bGw7IGNhc2UgJDEgaW4gKi5saWJ8Ki5hKSBwcmludGYgJyE8YXJjaD5cbicgPiAiJDEiOzsgKikgOiA+ICIkMSI7OyBlc2FjOyB9CnByZXY9CmZvciBhIGluICIkQCI7IGRvCiAgY2FzZSAkcHJldiBpbiAtb3wvRm98LUZvKSBtYWtlICIkYSI7IHByZXY9OyBjb250aW51ZTs7IGVzYWMKICBjYXNlICRhIGluCiAgICAtb3wvRm98LUZvKSBwcmV2PSRhOyBjb250aW51ZTs7CiAgICAvRm8qfC1GbyopIG1ha2UgIiR7YTozfSI7OwogICAgL291dDoqfC1vdXQ6KnwvT1VUOip8LU9VVDoqKSBtYWtlICIke2E6NX0iOzsKICAgICoubGlifCouYSkgWyAtZSAiJGEiIF0gfHwgbWFrZSAiJGEiOzsKICBlc2FjCiAgcHJldj0KZG9uZQpleGl0IDAK' | base64 -d > /tmp/stubcc && chmod +x /tmp/stubcc; } 2>&1 | tee -a ../out.txt"
+      - if: '!cancelled()'
+        run: "set -o pipefail; echo \"### git fetch -q --depth=1 origin shell/import-ae-presets && git checkout -qf FETCH_HEAD && echo at shell/import-ae-presets && CC_x86_64_pc_windows_msvc=/tmp/stubcc CXX_x86_64_pc_windows_msvc=/tmp/stubcc AR_x86_64_pc_windows_msvc=/tmp/stubcc cargo clippy --locked --no-deps --keep-going -p bae -p bae-shell -p bae-ui-motion -p bae-ui -p bae-prefs -p bae-platform -p bae-host -p bae-aex -p bae-aex-host --all-targets --target x86_64-pc-windows-msvc -- -D warnings\" >> ../out.txt; { git fetch -q --depth=1 origin shell/import-ae-presets && git checkout -qf FETCH_HEAD && echo at shell/import-ae-presets && CC_x86_64_pc_windows_msvc=/tmp/stubcc CXX_x86_64_pc_windows_msvc=/tmp/stubcc AR_x86_64_pc_windows_msvc=/tmp/stubcc cargo clippy --locked --no-deps --keep-going -p bae -p bae-shell -p bae-ui-motion -p bae-ui -p bae-prefs -p bae-platform -p bae-host -p bae-aex -p bae-aex-host --all-targets --target x86_64-pc-windows-msvc -- -D warnings; } 2>&1 | tee -a ../out.txt"
+      - if: always()
+        run: |
+          git switch -q --orphan result && git clean -fdxq -e target 2>/dev/null; mv ../out.txt . || echo nothing > out.txt; [ -d ../pics ] && cp -r ../pics .
+          git add out.txt pics 2>/dev/null || git add out.txt; git -c user.name=ci -c user.email=ci@example.invalid commit -qm 'result ${{ job.status }}'
+          git push -qf origin HEAD:refs/heads/tmp/import-ae-lin5-out
