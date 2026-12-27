@@ -217,6 +217,60 @@ fn preferences_of_ae_are_taken_and_put_back() {
     );
 }
 
+/// A template the user made in AE, and the projects opened there last.
+#[test]
+fn templates_and_recent_projects_are_added_and_taken_away() {
+    let root = tempfile::tempdir().unwrap();
+    let mut gui = Gui::new();
+    let dirs = bae_platform::AppDirs::under_root(root.path().join("bae"));
+    gui.app.insert_resource(dirs.clone());
+    let mut h = gui_with(gui);
+    let folder = settings(root.path(), "One", &[]);
+    let project = root.path().join("shot.aep");
+    std::fs::write(&project, "").unwrap();
+    let path: String = (project.to_str().unwrap().bytes())
+        .map(|b| format!("{b:02X}"))
+        .collect();
+    let recent = format!(
+        "[\"Most Recently Used (MRU) Search v2\"]\r\t\"MRU Project Path ID # 0, File Path\" = {path}\r"
+    );
+    let main = "Adobe After Effects 26.2 设置.txt";
+    std::fs::write(folder.join(main), recent).unwrap();
+    // One record: "Review", half resolution.
+    let mut list = vec![0_u8; 52 + 2182];
+    (list[11], list[18], list[19]) = (1, 0x08, 0x86);
+    let record = &mut list[52..];
+    record[70..76].copy_from_slice(b"Review");
+    (record[39], record[41], record[2129]) = (2, 2, 1);
+    let list: String = list.iter().map(|b| format!("{b:02X}")).collect();
+    let render = format!(
+        "[\"Render Settings Preference Section v70 \"]\r\t\"Render Settings List\" = {list}\r"
+    );
+    let file = "Adobe After Effects 26.2 设置-indep-render.txt";
+    std::fs::write(folder.join(file), render).unwrap();
+
+    open(&mut h);
+    h.state_mut().workspace.add_ae_folder(&folder);
+    h.state_mut().workspace.ae_import().unwrap().wait();
+    settle(&mut h);
+    button(&mut h, "Render Templates");
+    assert!(shows(&h, "Review"));
+    // The projects are not chosen from the start.
+    let name = bae_ui::tr("Import: {name}");
+    let name = name.replace("{name}", bae_ui::tr("Recent Projects"));
+    let at = h.get_by_label(&name).rect().center();
+    click_at(&mut h, at);
+    settle(&mut h);
+    assert!(shows(&h, "shot.aep"));
+    button(&mut h, "Import");
+    let paths = || crate::recent::paths(&dirs);
+    assert_eq!(paths(), [project]);
+    // The list says what was added.
+    assert!(shows(&h, "Review"));
+    button(&mut h, "Put Back");
+    assert!(paths().is_empty());
+}
+
 /// Two imports are put back one after the other, the last first.
 #[test]
 fn imports_are_put_back_one_by_one() {

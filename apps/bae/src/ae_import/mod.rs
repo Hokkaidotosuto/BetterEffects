@@ -61,16 +61,25 @@ pub fn contents(ae: &AfterEffects) -> Contents {
     let used = workspaces.iter().find(|(_, whose)| *whose == Whose::InUse);
     let panels = used.map(|(w, _)| w.script_panels()).unwrap_or_default();
     let place = ae.place(&values);
+    let unread = unread.into_iter().map(|(f, e)| (f, e.to_string()));
+    let mut unread: Vec<_> = unread.collect();
+    let shortcuts = ae.shortcuts(&values).unwrap_or_else(|error| {
+        unread.push((ae.folder.join("aeks"), error.to_string()));
+        None
+    });
     let mut contents = Contents {
         place,
         panels,
         workspaces,
-        unread: unread
-            .into_iter()
-            .map(|(f, e)| (f, e.to_string()))
-            .collect(),
+        shortcuts: shortcuts.filter(|(_, changed)| !changed.is_empty()),
+        unread,
         ..Contents::default()
     };
+    contents.templates = AeTemplates::read(&values);
+    let recent = values.recent_projects().into_iter();
+    let recent = recent.map(|(path, at)| (PathBuf::from(path), at));
+    contents.recent = recent.filter(|(path, _)| path.is_file()).collect();
+    contents.values = values;
     if ae.here {
         contents.open = bae_aex::ae_is_open();
         contents.plug_ins = bae_aex::ae_plugin_count();
@@ -170,6 +179,24 @@ pub fn run(
         && window.is_chosen(Kind::Shortcuts)
     {
         take_shortcuts(name, changed, workbench, &mut import, &mut done);
+    }
+    if window.is_chosen(Kind::Templates) {
+        take_templates(&contents.templates, resources, &mut import, &mut done);
+    }
+    if window.is_chosen(Kind::Recent)
+        && let Some(dirs) = resources.get::<AppDirs>()
+    {
+        match crate::recent::add(dirs, &contents.recent) {
+            Ok(added) => {
+                let said = tr("{n} added").replace("{n}", &added.len().to_string());
+                done.moved.push((Kind::Recent, said));
+                import.recent = added;
+            }
+            Err(error) => {
+                let what = tr("Recent Projects").to_owned();
+                done.left.push((what, error.to_string()));
+            }
+        }
     }
     let something = import
         != Import {
@@ -553,9 +580,11 @@ pub fn put_back_workspaces(workbench: &mut Workbench, import: &Import) {
     };
     let made = |id: &str| workspaces.made.iter().any(|m| m == id);
     if made(workbench.active_workspace()) && !workbench.switch_workspace(&workspaces.before) {
-        let mut all = workbench.workspaces().map(|(id, _)| id.to_owned());
-        let other = all.find(|id| !made(id));
-        if let Some(other) = other {
+        let all: Vec<_> = workbench
+            .workspaces()
+            .map(|(id, _)| id.to_owned())
+            .collect();
+        if let Some(other) = all.into_iter().find(|id| !made(id)) {
             workbench.switch_workspace(&other);
         }
     }

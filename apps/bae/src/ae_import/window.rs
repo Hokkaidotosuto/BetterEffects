@@ -304,9 +304,12 @@ impl Window {
         let inside = egui::StrokeKind::Inside;
         ui.painter().rect(list, 4.0, color::FIELD, border, inside);
         let mut rows = part(ui, list.min + Vec2::splat(1.0), list.max - Vec2::splat(1.0));
-        rows.spacing_mut().item_spacing.y = 0.0;
-        rows.add_space(2.0);
-        self.list(&mut rows);
+        let scroll = egui::ScrollArea::vertical().id_salt("ae import list");
+        scroll.auto_shrink([false, false]).show(&mut rows, |ui| {
+            ui.spacing_mut().item_spacing.y = 0.0;
+            ui.add_space(2.0);
+            self.list(ui);
+        });
         let mut page = part(
             ui,
             pos2(list.right() + 14.0, list.top()),
