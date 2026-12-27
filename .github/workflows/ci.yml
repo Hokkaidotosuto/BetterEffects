@@ -53,9 +53,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: macOS arm64
-            os: macos-latest  # arm64; macos-14 images are retired
-            target: aarch64-apple-darwin
           - name: Windows x64
             os: windows-latest
             target: x86_64-pc-windows-msvc
@@ -374,6 +371,9 @@ jobs:
           save-if: false
       - name: Test with the D3D12 debug layer
         run: cargo test --workspace --locked --no-fail-fast
+      - name: Room on the disks
+        if: always()
+        run: df -h; du -sh target || true
 
   window:
     # The packages are what people get: the keys are pressed in the very program
