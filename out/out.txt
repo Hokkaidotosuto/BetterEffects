@@ -1,0 +1,27 @@
+window -8 -8 1928 1040 in front: True
+RESULT ok  the welcome page offers the import: ['从 After Effects 导入...']
+RESULT ok  its link opens the window
+prepared after 23 s
+before: {'项目 ·': (52.0, 97.0), '合成 （无） ·': (444.0, 97.0), '时间轴 （无） ·': (76.0, 746.0), '预览 ·': (1654.0, 97.0), '属性: 无选择项 ·': (1892.0, 153.0)}
+Traceback (most recent call last):
+  File "D:\a\betterAfterEffects\betterAfterEffects\tools\windows\import_from_ae.py", line 270, in <module>
+    main()
+  File "D:\a\betterAfterEffects\betterAfterEffects\tools\windows\import_from_ae.py", line 170, in main
+    run(exe, out, results)
+  File "D:\a\betterAfterEffects\betterAfterEffects\tools\windows\import_from_ae.py", line 180, in run
+    imports(Person(bae), results)
+  File "D:\a\betterAfterEffects\betterAfterEffects\tools\windows\import_from_ae.py", line 208, in imports
+    results.add(bool(me.open()), "File > Import from After Effects opens the window")
+                     ^^^^^^^^^
+  File "D:\a\betterAfterEffects\betterAfterEffects\tools\windows\import_from_ae.py", line 131, in open
+    self.mouse.menu(said("File"), said("Import from After Effects"))
+  File "D:\a\betterAfterEffects\betterAfterEffects\tools\windows\use_mouse.py", line 336, in menu
+    x, y = self.middle(f"^{path[0]}$", (0, 20, 700, 50))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\a\betterAfterEffects\betterAfterEffects\tools\windows\use_mouse.py", line 236, in middle
+    left, top, right, bottom = self.rect(pattern, inside, which)
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\a\betterAfterEffects\betterAfterEffects\tools\windows\use_mouse.py", line 232, in rect
+    assert found, f"nothing is named “{pattern}”" + (f" in {inside}" if inside else "")
+           ^^^^^
+AssertionError: nothing is named “^文件$” in (0, 20, 700, 50)
