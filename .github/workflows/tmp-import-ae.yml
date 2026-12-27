@@ -1,0 +1,26 @@
+name: tmp import ae
+on: { push: { branches: ['tmp/import-ae-win'] } }
+permissions: { contents: write }
+env: { CARGO_TERM_COLOR: never, CARGO_INCREMENTAL: 0, CARGO_PROFILE_DEV_DEBUG: '0', CARGO_PROFILE_TEST_DEBUG: line-tables-only, BAE_GPU_VALIDATION: '0' }
+concurrency: { group: tmp/import-ae-win, cancel-in-progress: true }
+jobs:
+  run:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install || rustup show
+      - uses: Swatinem/rust-cache@v2.9.3
+        with: { shared-key: x86_64-pc-windows-msvc-build, cache-all-crates: true, save-if: false }
+      - if: '!cancelled()'
+        run: "set -o pipefail; echo \"### cargo clippy --locked -p bae -p bae-ui-motion -p bae-ui -p bae-prefs -p bae-platform -p bae-host -p bae-aex -p bae-aex-host --all-targets -- -D warnings\" >> ../out.txt; { cargo clippy --locked -p bae -p bae-ui-motion -p bae-ui -p bae-prefs -p bae-platform -p bae-host -p bae-aex -p bae-aex-host --all-targets -- -D warnings; } 2>&1 | tee -a ../out.txt"
+      - if: '!cancelled()'
+        run: "set -o pipefail; echo \"### cargo test --locked -p bae --bin bae -- ae_import import_from_ae recent startup\" >> ../out.txt; { cargo test --locked -p bae --bin bae -- ae_import import_from_ae recent startup; } 2>&1 | tee -a ../out.txt"
+      - if: '!cancelled()'
+        run: "set -o pipefail; echo \"### cargo test --locked -p bae-prefs -p bae-ui-motion --lib -- ae:: tests::keys_unique ae_templates\" >> ../out.txt; { cargo test --locked -p bae-prefs -p bae-ui-motion --lib -- ae:: tests::keys_unique ae_templates; } 2>&1 | tee -a ../out.txt"
+      - if: always()
+        run: |
+          git switch -q --orphan result && git clean -fdxq -e target 2>/dev/null; mv ../out.txt . || echo nothing > out.txt; [ -d ../pics ] && cp -r ../pics .
+          git add out.txt pics 2>/dev/null || git add out.txt; git -c user.name=ci -c user.email=ci@example.invalid commit -qm 'result ${{ job.status }}'
+          git push -qf origin HEAD:refs/heads/tmp/import-ae-win-out
