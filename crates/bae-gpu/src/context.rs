@@ -595,6 +595,8 @@ impl GpuContext {
             // Native `request_device` is ready at once; blocking here keeps the guard
             // out of this future, so `new_headless_async` stays `Send`.
             let _creating = DEVICE_CREATION.lock();
+            #[cfg(windows)]
+            crate::memory::begin(&adapter);
             let (device, queue) = request_device(&adapter, &device_desc)?;
             if info.backend == wgpu::Backend::Dx12 {
                 warm_up_shader_conversion(&device);
@@ -666,6 +668,8 @@ impl GpuContext {
             );
         }
         LIVE_CONTEXTS.lock().push(Arc::downgrade(&lost));
+        let alive = Arc::downgrade(&lost);
+        crate::memory::report(&device, move || alive.strong_count() > 0);
         let later_writes = Arc::<crate::LaterWrites>::default();
         let uniforms = Arc::new(crate::Uniforms::new(&device, later_writes.clone()));
         Ok(Arc::new(Self {
@@ -958,6 +962,10 @@ fn create_instance(desc: &GpuContextDescriptor) -> wgpu::Instance {
     instance_desc.backends = desc.backends;
     instance_desc.flags = flags;
     instance_desc.memory_budget_thresholds.for_resource_creation = Some(MOST_OF_THE_BUDGET);
+    #[cfg(windows)]
+    if let Some(bytes) = crate::pretended_budget() {
+        wgpu_hal::dx12::budget_at_most(bytes);
+    }
     instance_desc.backend_options = wgpu::BackendOptions::from_env_or_default();
     instance_desc.backend_options.dx12.shader_compiler =
         dx12_compiler(std::env::var(DX12_COMPILER_ENV).ok().as_deref());

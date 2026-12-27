@@ -102,6 +102,10 @@ const ZH: &[(&str, &str)] = &[
         "显存不足：分几次画，会慢一些；画不出来的停在上一帧。工程没有受影响，可以照常保存。",
     ),
     (
+        "The graphics card's memory is not enough: BAE uses the computer's memory as well, which is slower.",
+        "显存不够，用了内存，会慢一些。",
+    ),
+    (
         "Other programs have {others} of the graphics card's {total} of memory. BAE takes less for now and is slower.",
         "显卡的 {total} 显存，别的程序占了 {others}。BAE 先少用一些，会慢一点。",
     ),

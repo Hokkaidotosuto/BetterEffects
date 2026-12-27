@@ -44,12 +44,19 @@ impl GpuMemory {
     /// more than Preferences leave BAE of it ([`set_ram_for_bae`]) with
     /// everything else BAE has there.
     pub fn limit(&self) -> u64 {
-        self.limit_with(ROOM_ON_CARD.load(Ordering::Relaxed))
+        self.share_now(max_percent())
     }
 
-    /// [`Self::limit`] with `room` on a graphics card ([`room_on_card`]); 0: not known.
-    fn limit_with(&self, room: u64) -> u64 {
-        let limit = self.budget / 100 * u64::from(max_percent());
+    /// [`Self::limit`] with another [`max_percent`].
+    pub fn share_now(&self, percent: u32) -> u64 {
+        let room = ROOM_ON_CARD.load(Ordering::Relaxed);
+        self.limit_with(percent, room, bae_gpu::small_card())
+    }
+
+    /// [`Self::share_now`] with `room` on a graphics card ([`room_on_card`]); 0: not known.
+    /// `small`: [`bae_gpu::small_card`].
+    fn limit_with(&self, percent: u32, room: u64, small: bool) -> u64 {
+        let limit = self.share(percent, small);
         // (What else BAE has is of the same memory on a Mac, and beside it otherwise.)
         let limit = match MOST.load(Ordering::Relaxed) {
             0 => limit,
@@ -63,6 +70,19 @@ impl GpuMemory {
             Some(other) => ram_for_bae()
                 .saturating_sub(other)
                 .clamp(LEAST_SHARED.min(limit), limit),
+        }
+    }
+}
+
+impl GpuMemory {
+    /// `percent` of what the system lets BAE have; of a small card, of all of it: Windows
+    /// keeps a seventh of those itself, and less than BAE could have was left of the rest.
+    /// (A little stays below what the system gives, for what is made between two looks.)
+    fn share(&self, percent: u32, small: bool) -> u64 {
+        let percent = u64::from(percent);
+        match small {
+            true => (self.total / 100 * percent).min(self.budget / 100 * 92),
+            false => self.budget / 100 * percent,
         }
     }
 }
@@ -88,11 +108,27 @@ static ROOM_ON_CARD: AtomicU64 = AtomicU64::new(0);
 /// over the bus, a hundred times slower, and the whole computer waits for it: an export of
 /// 14 s stood still for minutes. With 4.5 GB free it all came back by itself.
 #[cfg_attr(not(windows), allow(dead_code))]
+#[cfg_attr(not(windows), allow(dead_code))]
 fn room_on_card(used: u64, card: OnTheCard) -> u64 {
+    room_beside(used, card, card.total / 5)
+}
+
+/// [`room_on_card`] of a small one ([`bae_gpu::small_card`]). Nothing is moved for programs
+/// that are not there: in a laptop whose screen is on the processor's own graphics nobody
+/// else has any of it. Half of what others have stays free, for them to grow.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn room_on_small_card(used: u64, card: OnTheCard) -> u64 {
+    let others = card
+        .total
+        .saturating_sub(card.free + used.saturating_sub(card.away));
+    room_beside(used, card, (others / 2 + (64 << 20)).min(card.total / 5))
+}
+
+/// What BAE has on `card` and what is free there, but for `kept`.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn room_beside(used: u64, card: OnTheCard, kept: u64) -> u64 {
     let here = used.saturating_sub(card.away);
-    (here + card.free)
-        .saturating_sub(card.total / 5)
-        .max(LEAST_ON_CARD)
+    (here + card.free).saturating_sub(kept).max(LEAST_ON_CARD)
 }
 
 /// What BAE takes of a graphics card however little others leave: a frame has to be drawn.
@@ -108,6 +144,25 @@ static AWAY: AtomicU32 = AtomicU32::new(0);
 /// to the next, and only one is under way.
 pub fn moved_away() -> bool {
     AWAY.load(Ordering::Relaxed) >= 2
+}
+
+/// What a small card may have of the computer's memory, of which it holds `held` bytes and
+/// `free` are free: what decoders leave free, too, stays so, and half of all. Beyond that a
+/// frame fails, before the computer has none left for anything.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn to_lend(held: u64, free: Option<u64>, installed: Option<u64>) -> u64 {
+    let (Some(free), Some(all)) = (free, installed) else {
+        return 0;
+    };
+    (held + free)
+        .saturating_sub(decoder_reserve(Some(all)))
+        .min(all / 2)
+}
+
+/// So much of what BAE draws with is in the computer's memory, for want of room on the card,
+/// that only one frame is under way: each has its own there, and three of 8K had 8 GB.
+pub fn borrows_much() -> bool {
+    bae_gpu::in_computers_memory() > 256 << 20
 }
 
 /// Whether graphics memory is asked for in small blocks ([`bae_gpu::small_memory_blocks`]):
@@ -126,7 +181,11 @@ pub(crate) fn look_at_the_card() {
     #[cfg(windows)]
     {
         let used = gpu_memory().map_or(0, |memory| memory.used);
-        let card = crate::media_foundation::on_the_card();
+        let mut card = crate::media_foundation::on_the_card();
+        if let (Some(card), Some(total)) = (&mut card, bae_gpu::pretended_card()) {
+            card.free = card.free.min(total.saturating_sub(used));
+            card.total = card.total.min(total);
+        }
         let room = card.map_or(0, |card| {
             let away = card.away >= 256 << 20;
             let looks = if away {
@@ -143,12 +202,28 @@ pub(crate) fn look_at_the_card() {
                     "Windows moved GPU memory of BAE into the computer's"
                 );
             }
-            room_on_card(used, card)
+            match bae_gpu::small_card() {
+                true => room_on_small_card(used, card),
+                false => room_on_card(used, card),
+            }
         });
         if card.is_none() {
             AWAY.store(0, Ordering::Relaxed);
         }
         ROOM_ON_CARD.store(room, Ordering::Relaxed);
+        if bae_gpu::small_card() {
+            if let Some(memory) = gpu_memory() {
+                fit_caches(memory.limit());
+            }
+            let held = bae_gpu::in_computers_memory();
+            bae_gpu::lend(to_lend(
+                held,
+                system::available_bytes(),
+                system::total_bytes(),
+            ));
+            // (Its blocks are small from the start.)
+            return;
+        }
         static SMALL: AtomicBool = AtomicBool::new(false);
         let was = SMALL.load(Ordering::Relaxed);
         let small = card.is_some_and(|card| small_blocks(was, room, card.total));
@@ -203,7 +278,7 @@ pub fn take_crowded() -> Option<Crowded> {
 /// BAE is over its limit: is that because of others?
 fn note_if_crowded(memory: GpuMemory) {
     static SAID: AtomicBool = AtomicBool::new(false);
-    let own_limit = memory.budget / 100 * u64::from(max_percent());
+    let own_limit = memory.share(max_percent(), bae_gpu::small_card());
     // (Whoever set a limit of their own knows why.)
     if MOST.load(Ordering::Relaxed) > 0 {
         return;
@@ -289,17 +364,17 @@ fn ram_for_bae() -> u64 {
 /// [`crate::MediaGpu`] exists). `None` elsewhere.
 pub fn gpu_memory() -> Option<GpuMemory> {
     #[cfg(windows)]
-    {
-        crate::media_foundation::video_memory()
-    }
+    let memory = crate::media_foundation::video_memory();
     #[cfg(target_vendor = "apple")]
-    {
-        crate::apple::metal_memory()
-    }
+    let memory = crate::apple::metal_memory();
     #[cfg(not(any(windows, target_vendor = "apple")))]
-    {
-        None
-    }
+    let memory: Option<GpuMemory> = None;
+    let (card, budget) = (bae_gpu::pretended_card(), bae_gpu::pretended_budget());
+    memory.map(|memory| GpuMemory {
+        budget: memory.budget.min(budget.unwrap_or(u64::MAX)),
+        total: memory.total.min(card.unwrap_or(u64::MAX)),
+        ..memory
+    })
 }
 
 /// The memory of the machine's largest graphics card, whichever one renders; none where
@@ -463,9 +538,32 @@ pub fn cache_scale() -> f64 {
     f64::from(SCALE.load(Ordering::Relaxed)) / f64::from(FULL)
 }
 
-/// `budget` times [`cache_scale`].
+/// `budget` times [`cache_scale`], on a small card in proportion ([`fit_for`]).
 pub fn scaled(budget: u64) -> u64 {
-    (budget as f64 * cache_scale()) as u64
+    let fit = f64::from(FIT.load(Ordering::Relaxed)) / f64::from(FULL);
+    (budget as f64 * cache_scale() * fit) as u64
+}
+
+/// The share of their budgets caches have for good, in 1/1000: those are made for a GPU of
+/// which BAE may have [`MADE_FOR`].
+static FIT: AtomicU32 = AtomicU32::new(FULL);
+#[cfg_attr(not(windows), allow(dead_code))]
+const MADE_FOR: u64 = 4 << 30;
+
+#[cfg_attr(not(windows), allow(dead_code))]
+fn fit_for(limit: u64) -> u32 {
+    let full = u64::from(FULL);
+    (limit.min(MADE_FOR) * full / MADE_FOR).max(full / 8) as u32
+}
+
+/// Follows what BAE may have of the graphics memory, in steps.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn fit_caches(limit: u64) {
+    let (fit, now) = (fit_for(limit), FIT.load(Ordering::Relaxed));
+    if fit.abs_diff(now) > FULL / 16 || (fit == FULL && now != FULL) {
+        FIT.store(fit, Ordering::Relaxed);
+        EPOCH.fetch_add(1, Ordering::Release);
+    }
 }
 
 /// Changes whenever [`cache_scale`] changes: a cache that saw another value
@@ -635,6 +733,17 @@ pub fn take_notice() -> bool {
     NOTICE.swap(false, Ordering::Relaxed) && !NOTICED.swap(true, Ordering::Relaxed)
 }
 
+/// Whether the UI should say that BAE works in the computer's memory as well, because the
+/// graphics card has no room left: `true` once per run.
+pub fn take_borrowed() -> bool {
+    static SAID: AtomicBool = AtomicBool::new(false);
+    BORROWED.load(Ordering::Relaxed) && !SAID.swap(true, Ordering::Relaxed)
+}
+
+/// The watcher saw more than a picture or two in the computer's memory.
+static BORROWED: AtomicBool = AtomicBool::new(false);
+const A_FEW_PICTURES: u64 = 32 << 20;
+
 /// Halves the scale (down to 1/16).
 fn cut() -> bool {
     let cut = SCALE
@@ -683,7 +792,22 @@ pub fn watch() {
                         "GPU memory ran out: frame caches made smaller, idle decoders closed"
                     );
                 }
+                if bae_gpu::in_computers_memory() > A_FEW_PICTURES {
+                    BORROWED.store(true, Ordering::Relaxed);
+                }
                 if let Some(memory) = gpu_memory() {
+                    tracing::debug!(
+                        target: bae_gpu::MEMORY_LOG,
+                        used_mib = memory.used >> 20,
+                        limit_mib = memory.limit() >> 20,
+                        budget_mib = memory.budget >> 20,
+                        total_mib = memory.total >> 20,
+                        room_mib = ROOM_ON_CARD.load(Ordering::Relaxed) >> 20,
+                        away_mib = bae_gpu::in_computers_memory() >> 20,
+                        frames_mib = rendered().bytes() >> 20,
+                        scale = cache_scale(),
+                        "graphics memory"
+                    );
                     let shared = memory.beside.is_some();
                     watcher.look(memory, shared && system_is_out(), Instant::now());
                     note_if_crowded(memory);
@@ -865,6 +989,51 @@ mod tests {
         assert_eq!(room_on_card(0, card(0, gib)), LEAST_ON_CARD);
     }
 
+    /// A laptop's card of 2 GB (an MX150: 1.96 GB, of which Windows gives a program 1.69) with
+    /// the screen on the processor's graphics.
+    #[test]
+    fn a_small_card_is_used_whole() {
+        let mib = 1u64 << 20;
+        let card = |free| OnTheCard {
+            total: 2007 * mib,
+            free: free * mib,
+            away: 0,
+        };
+        let memory = GpuMemory {
+            used: 0,
+            budget: 1726 * mib,
+            total: 2007 * mib,
+            beside: None,
+        };
+        let before = memory.limit_with(80, room_on_card(0, card(2007)), false);
+        assert_eq!(before / mib, 1380);
+        let limit = |percent, free| {
+            let room = room_on_small_card(0, card(free));
+            memory.limit_with(percent, room, true) / mib
+        };
+        assert_eq!(limit(95, 2007), 1587);
+        assert_eq!(limit(80, 2007), 1587);
+        assert_eq!(limit(50, 2007), 1003);
+        // The screen's own programs are on it: they keep half as much again.
+        assert_eq!(limit(95, 1607), 1607 - 200 - 64);
+        assert_eq!(limit(95, 807), 1024, "a frame is drawn");
+        // Caches are made for more than that.
+        assert_eq!(fit_for(1587 * mib), 387);
+        assert_eq!(fit_for(4 << 30), FULL);
+    }
+
+    #[test]
+    fn a_small_card_borrows_what_the_computer_can_spare() {
+        let gib = 1u64 << 30;
+        let lent = |held, free, all| to_lend(held * gib, Some(free * gib), Some(all * gib));
+        assert_eq!(lent(0, 3, 8), gib);
+        assert_eq!(lent(1, 2, 8), gib, "as much as before it took some");
+        assert_eq!(lent(0, 2, 8), 0);
+        assert_eq!(lent(0, 10, 16), 6 * gib);
+        assert_eq!(lent(0, 60, 64), 32 * gib);
+        assert_eq!(to_lend(0, None, Some(8 * gib)), 0);
+    }
+
     /// Small blocks take longer to get: only where the card is nearly full, and not on and
     /// off with every program that comes and goes.
     #[test]
@@ -960,8 +1129,11 @@ mod tests {
         set_max_percent(80);
         grow();
         // Other programs take most of the card.
-        assert_eq!(used.limit_with(6 * gib), 6 * gib);
-        assert_eq!(used.limit_with(29 * gib), used.limit_with(0));
+        assert_eq!(used.limit_with(80, 6 * gib, false), 6 * gib);
+        assert_eq!(
+            used.limit_with(80, 29 * gib, false),
+            used.limit_with(80, 0, false)
+        );
         // A GPU that shares the system's memory (a Mac of 16 GB, 3 of them left to
         // others): with what BAE has beside, it stays within Preferences.
         set_ram_for_bae(13 * gib);

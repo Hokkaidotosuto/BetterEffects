@@ -498,11 +498,15 @@ pub(crate) fn no_memory() -> RenderError {
 
 /// Which other programs have the card's memory, for an error; empty if none stands out.
 fn who_has_it() -> String {
+    let computer = match bae_gpu::small_card() {
+        true => ", and the computer has too little free memory to help out",
+        false => "",
+    };
     #[cfg(feature = "media")]
     if let Some(crowded) = bae_media::memory::crowded_now() {
-        return format!(": {}", crowded.who());
+        return format!("{computer}: {}", crowded.who());
     }
-    String::new()
+    computer.to_owned()
 }
 
 struct Built {
@@ -1276,8 +1280,14 @@ impl Renderer {
             Plan::Build(frames) => (frames, None),
             built => (None, Some(built)),
         };
-        for squeezed in 1..=TRIES {
+        // (On a small card what the last frame did without: 0 on any other.)
+        let first = crate::strain::level();
+        if first > 0 {
+            crate::exec::squeeze(first);
+        }
+        for squeezed in first + 1..=TRIES {
             self.hold_back()?;
+            let only_on_the_card = crate::strain::only_on_the_card(squeezed - 1);
             let failed = bae_gpu::out_of_memory_errors();
             let faults = bae_gpu::Faults::begin();
             let look = output
@@ -1293,7 +1303,9 @@ impl Renderer {
                 };
                 self.render_until_done(comp, request, again, output.take(), shown)
             };
+            drop(only_on_the_card);
             if bae_gpu::out_of_memory_errors() == failed && !faults.any() {
+                crate::strain::drawn(squeezed - 1);
                 if squeezed > 1 {
                     crate::exec::squeeze(0);
                 }
@@ -1307,6 +1319,7 @@ impl Renderer {
             // (What it holds is not free, and would be drawn into again.)
             drop(done);
             self.give_all_back();
+            crate::strain::failed(squeezed - 1, !crate::is_interactive_thread());
             if crate::is_interactive_thread() {
                 return Err(RenderError::Unfinished("graphics memory".into()));
             }
@@ -1351,6 +1364,8 @@ impl Renderer {
                 // (However long that takes: it draws all the while.)
                 self.gpu.wait_idle()?;
                 self.give_all_back();
+                self.gpu.wait_idle()?;
+            } else if bae_media::memory::borrows_much() {
                 self.gpu.wait_idle()?;
             } else if bae_media::memory::gpu_memory().is_some_and(|m| m.used > m.limit()) {
                 let began = Instant::now();

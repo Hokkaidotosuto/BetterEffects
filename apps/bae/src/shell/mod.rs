@@ -97,6 +97,8 @@ pub(crate) const CROWDED_NOTICE: &str = "Other programs have {others} of the gra
 /// The same, where the program that has most is known.
 pub(crate) const CROWDED_BY_NOTICE: &str = "Other programs have {others} of the graphics card's {total} of memory, {program} the most ({most}). BAE takes less for now and is slower.";
 pub(crate) const GPU_MEMORY_NOTICE: &str = "Not enough graphics memory: BAE draws with less at a time, which is slower, and leaves out what it cannot draw. Your project is safe and can be saved.";
+/// Part of what BAE draws with is in the computer's memory ([`bae_media::memory::take_borrowed`]).
+pub(crate) const BORROWED_NOTICE: &str = "The graphics card's memory is not enough: BAE uses the computer's memory as well, which is slower.";
 use bae_ui::history::HistoryLog;
 use window_state::{WindowState, WorkbenchSettings};
 
@@ -3026,6 +3028,9 @@ impl Shell {
     fn show_gpu_memory_notice(&mut self) {
         if bae_media::memory::take_notice() {
             self.set_notice(tr(GPU_MEMORY_NOTICE).to_owned());
+        }
+        if bae_media::memory::take_borrowed() {
+            self.set_notice(tr(BORROWED_NOTICE).to_owned());
         }
         if let Some(crowded) = bae_media::memory::take_crowded() {
             self.set_notice(crowded_notice(&crowded));

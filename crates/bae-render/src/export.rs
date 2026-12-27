@@ -2751,10 +2751,11 @@ impl crate::graph::CompFrames for Ahead<'_> {
 
 /// Of `depth` frames under way, how many may be left when the next is drawn: while memory
 /// is tight and nothing else gives way (`bae_media::memory`), so many that there are two;
-/// none while Windows has some of it moved out of the graphics card.
+/// none while Windows has some of it moved out of the graphics card, or BAE itself for want
+/// of room.
 fn left_under_way(depth: usize) -> usize {
     #[cfg(feature = "media")]
-    if bae_media::memory::moved_away() {
+    if bae_media::memory::moved_away() || bae_media::memory::borrows_much() {
         return 0;
     }
     #[cfg(feature = "media")]
