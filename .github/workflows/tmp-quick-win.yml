@@ -1,0 +1,34 @@
+name: tmp quick win
+on: { push: { branches: ['tmp/quick-win'] } }
+permissions: { contents: write }
+concurrency: { group: 'quick-win', cancel-in-progress: true }
+env: { CARGO_TERM_COLOR: never, CARGO_INCREMENTAL: 0, CARGO_PROFILE_RELEASE_LTO: 'false', CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16', CARGO_PROFILE_RELEASE_DEBUG: line-tables-only }
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 100
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: tmp/quick-src }
+      - run: rustup toolchain install || rustup show
+      - uses: Swatinem/rust-cache@v2.9.3
+        with: { shared-key: 'tmp-win-build-bae', save-if: false }
+      - run: cargo build --locked --release -p bae -p bae-aex-runner 2>&1 | tail -60
+      - run: mkdir -p out && cp target/release/bae.exe target/release/bae-aex-runner.exe out/
+      - shell: powershell
+        run: |
+          Add-WindowsCapability -Online -Name 'Language.Basic~~~zh-CN~0.0.1.0' | Out-String
+          $list = New-WinUserLanguageList en-US
+          $list.Add('zh-Hans-CN')
+          Set-WinUserLanguageList $list -Force
+      - run: pip install pillow comtypes --quiet; pwsh -c 'Set-DisplayResolution -Width 1920 -Height 1080 -Force'; PYTHONUTF8=1 python tools/windows/run_all.py out/bae.exe out/window quick_apply
+      - if: always()
+        run: |
+          mkdir -p ../keep && cp -r out/window ../keep/ && find ../keep -name home -type d -prune -exec rm -rf {} + ; find ../keep -name '*.aep' -delete || true
+          git switch -q --orphan result && git clean -fdxq -e target 2>/dev/null; cp -r ../keep . || true; echo '${{ job.status }}' > status.txt
+          git add keep status.txt; git -c user.name=ci -c user.email=ci@example.invalid commit -qm 'result ${{ job.status }}'
+          git push -qf origin HEAD:refs/heads/tmp/quick-win-out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: programs, path: "out/*.exe", retention-days: 2 }
