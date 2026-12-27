@@ -27,6 +27,15 @@ const ZH: &[(&str, &str)] = &[
     ("Workspaces", "工作区"),
     ("Where Script Panels Are", "脚本面板的位置"),
     ("Render Templates", "渲染设置和输出模块模板"),
+    (
+        "{n}, {own} of them yours",
+        "{n} 个，其中 {own} 个是你自己存的",
+    ),
+    ("{app}: yours", "{app}：你自己存的"),
+    (
+        "After Effects' animation presets, and those you saved in it, are in the Effects & Presets panel; the files stay where they are.",
+        "AE 自带的和你自己存的动画预设，已经在“效果和预设”面板里。文件还在原处，不用搬。",
+    ),
     ("Recent Projects", "最近的项目"),
     ("{n} added", "加了 {n} 个"),
     ("{n} .aep", "{n} 个 .aep"),

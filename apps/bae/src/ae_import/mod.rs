@@ -47,6 +47,8 @@ pub struct Contents {
     /// How many plug-ins and scripts BAE finds in After Effects' own folders.
     pub plug_ins: usize,
     pub scripts: usize,
+    /// The folders with its animation presets, and how many are in each.
+    pub presets: Vec<(bae_aex::PresetFolder, usize)>,
     /// It is open: its files say what it last saved.
     pub open: bool,
 }
@@ -86,8 +88,28 @@ pub fn contents(ae: &AfterEffects) -> Contents {
             .iter()
             .map(|f| bae_ui_motion::scripts::count_scripts(f));
         contents.scripts = count.sum();
+        let presets = bae_aex::preset_folders(&bae_aex::added_folders()).into_iter();
+        let presets = presets.map(|(_, folder)| (count_presets(&folder.path, 0), folder));
+        let presets = presets.filter(|(count, _)| *count > 0);
+        contents.presets = presets.map(|(count, folder)| (folder, count)).collect();
     }
     contents
+}
+
+/// How many `.ffx` are in `folder` and those in it.
+fn count_presets(folder: &std::path::Path, depth: usize) -> usize {
+    let entries = std::fs::read_dir(folder).into_iter().flatten().flatten();
+    let count = entries.map(|entry| {
+        let path = entry.path();
+        let preset = path
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("ffx"));
+        match entry.file_type() {
+            Ok(kind) if kind.is_dir() && depth < 20 => count_presets(&path, depth + 1),
+            _ => usize::from(preset),
+        }
+    });
+    count.sum()
 }
 
 /// What an import did, in the user's words.
@@ -110,6 +132,7 @@ pub enum Kind {
     Recent,
     PlugIns,
     Scripts,
+    Presets,
 }
 
 /// Imports what is chosen in `window` from its After Effects.
@@ -645,6 +668,22 @@ mod tests {
         let kept = put_back_preferences(&store, &import).unwrap();
         assert_eq!(kept, ["project.auto_save_interval_minutes"]);
         assert_eq!(store.current().to_json(), mine.to_json());
+    }
+
+    #[test]
+    fn presets_are_counted_in_every_folder() {
+        let root = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(root.path().join("Text/Animate In")).unwrap();
+        for file in [
+            "a.ffx",
+            "Text/b.FFX",
+            "Text/Animate In/c.ffx",
+            "read me.txt",
+        ] {
+            std::fs::write(root.path().join(file), "").unwrap();
+        }
+        assert_eq!(count_presets(root.path(), 0), 3);
+        assert_eq!(count_presets(&root.path().join("none"), 0), 0);
     }
 
     #[test]

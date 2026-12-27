@@ -431,6 +431,17 @@ impl Window {
             names => names.join(tr(", ")),
         };
         let recent = tr("{n} .aep").replace("{n}", &contents.recent.len().to_string());
+        let count = |own: Option<bool>| {
+            let folders = contents.presets.iter();
+            let folders = folders.filter(|(f, _)| own.is_none_or(|own| f.own == own));
+            folders.map(|(_, n)| n).sum::<usize>()
+        };
+        let presets = match count(Some(true)) {
+            0 => tr("{n}, from After Effects' folders").replace("{n}", &count(None).to_string()),
+            own => tr("{n}, {own} of them yours")
+                .replace("{n}", &count(None).to_string())
+                .replace("{own}", &own.to_string()),
+        };
         let here = self.after_effects().is_some_and(|ae| ae.here);
         let picks = found.preferences.as_ref();
         let picks = picks.map_or(&[][..], |(picks, _)| &picks[..]);
@@ -474,6 +485,7 @@ impl Window {
             section(ui, tr("In Use Already"));
             self.row(ui, Kind::PlugIns, &counts[0], Mark::Done);
             self.row(ui, Kind::Scripts, &counts[1], Mark::Done);
+            self.row(ui, Kind::Presets, &presets, Mark::Done);
         }
     }
 
@@ -557,7 +569,7 @@ impl Window {
                 }
             }
             Kind::Shortcuts => found.shortcuts = on,
-            Kind::PlugIns | Kind::Scripts => {}
+            Kind::PlugIns | Kind::Scripts | Kind::Presets => {}
         }
     }
 
@@ -635,6 +647,7 @@ impl Window {
                     }
                 });
             }
+            Kind::Presets => presets_page(ui, &found.contents),
             Kind::PlugIns | Kind::Scripts => {
                 note(
                     ui,
@@ -700,6 +713,7 @@ impl Kind {
             Kind::Templates => "Render Templates",
             Kind::Recent => "Recent Projects",
             Kind::PlugIns => "Plug-ins",
+            Kind::Presets => "Animation Presets",
             Kind::Scripts => "Scripts",
         })
     }
@@ -1108,4 +1122,31 @@ fn templates_page(ui: &mut Ui, contents: &Contents) {
             }
         });
     }
+}
+
+fn presets_page(ui: &mut Ui, contents: &Contents) {
+    note(
+        ui,
+        tr(
+            "After Effects' animation presets, and those you saved in it, are in the Effects & Presets panel; the files stay where they are.",
+        ),
+    );
+    if contents.presets.is_empty() {
+        return;
+    }
+    dialog::group(ui, tr("Animation Presets"), |ui| {
+        for (folder, count) in &contents.presets {
+            dialog::line(ui, 20.0, |ui| {
+                let width = ui.available_width();
+                let whose = match folder.own {
+                    true => tr("{app}: yours").replace("{app}", &folder.app),
+                    false => folder.app.clone(),
+                };
+                cell(ui, &whose, width * 0.32, color::TEXT);
+                cell(ui, &count.to_string(), width * 0.1, color::TEXT);
+                let path = folder.path.display().to_string();
+                cell(ui, &path, width * 0.54, color::TEXT_DIM);
+            });
+        }
+    });
 }
