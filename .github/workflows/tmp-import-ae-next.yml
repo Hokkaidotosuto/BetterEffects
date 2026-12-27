@@ -1,0 +1,41 @@
+name: tmp import ae next
+on: { push: { branches: ['tmp/import-ae-next'] } }
+permissions: { contents: write }
+env: { CARGO_TERM_COLOR: never, CARGO_INCREMENTAL: 0 }
+concurrency: { group: tmp-import-ae-next, cancel-in-progress: true }
+jobs:
+  window:
+    runs-on: windows-latest
+    timeout-minutes: 80
+    defaults: { run: { shell: bash } }
+    env: { CARGO_PROFILE_RELEASE_LTO: 'false', CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16', CARGO_PROFILE_RELEASE_DEBUG: line-tables-only }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: shell/import-ae-templates }
+      - run: git log -1 --format='taken %h %s' | tee ../out.txt; rustup toolchain install || rustup show
+      - uses: Swatinem/rust-cache@v2.9.3
+        with: { shared-key: tmp-win-build-bae, save-if: false }
+      - run: set -o pipefail; cargo build --locked --release -p bae-aex-runner -p bae 2>&1 | tee -a ../out.txt
+      - run: mkdir program && cp target/release/bae*.exe program/; git fetch -q --depth=1 origin tmp/import-ae-diagsrc && git show FETCH_HEAD:tools/windows/import_from_ae.py > tools/windows/which_key.py
+      - uses: actions/upload-artifact@v4
+        with: { name: program-4, path: program, retention-days: 3 }
+      - name: The real window
+        shell: pwsh
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          pip install pillow comtypes --quiet
+          $env:PYTHONIOENCODING = 'utf-8'
+          New-Item -ItemType Directory -Force ../keys | Out-Null; Copy-Item crates/bae-interop-ae/tests/aep/eyes.aep.gz ../keys/eyes.aep.gz
+          python -c "import gzip,sys; open('../keys/eyes.aep','wb').write(gzip.open('../keys/eyes.aep.gz').read())"
+          python tools/windows/which_key.py program/bae.exe ../keys ../keys/eyes.aep *> ../keys/out.txt
+          python tools/windows/run_all.py program/bae.exe ../en import_from_ae 2>&1 | Tee-Object -Append -Encoding utf8 ../window.txt
+          $env:BAE_LANG = 'zh-CN'
+          python tools/windows/run_all.py program/bae.exe ../zh import_from_ae 2>&1 | Tee-Object -Append -Encoding utf8 ../window.txt
+          if (Select-String -Path ../window.txt -Pattern 'not as it should be' -Quiet) { exit 1 }
+      - if: always()
+        run: |
+          mkdir ../r && cd ../r && git init -q . && mkdir -p out/keys && mv ../out.txt ../window.txt out/ || true
+          cp ../keys/*.png ../keys/*.txt out/keys/ || true
+          for l in en zh; do [ -d ../$l ] && mkdir -p out/$l && cp ../$l/import_from_ae/*.png ../$l/import_from_ae/*.txt out/$l/ || true; done
+          git add -f out; git -c user.name=ci -c user.email=ci@example.invalid commit -q --allow-empty -m 'result ${{ job.status }} run ${{ github.run_id }}'
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/tmp/import-ae-next-out
