@@ -27,6 +27,7 @@ const ZH: &[(&str, &str)] = &[
     ("Workspaces", "工作区"),
     ("Where Script Panels Are", "脚本面板的位置"),
     ("Render Templates", "渲染设置和输出模块模板"),
+    ("Animation Presets", "动画预设"),
     (
         "{n}, {own} of them yours",
         "{n} 个，其中 {own} 个是你自己存的",
