@@ -1,0 +1,44 @@
+name: tmp bpr walk
+on: { push: { branches: ['tmp/bpr-walk'] } }
+permissions: { contents: read, actions: read }
+env: { CARGO_TERM_COLOR: never, CARGO_INCREMENTAL: 0 }
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env: { CARGO_PROFILE_RELEASE_LTO: 'off', CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16', CARGO_PROFILE_RELEASE_DEBUG: '0', CARGO_PROFILE_RELEASE_OPT_LEVEL: '2' }
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install || rustup show
+      - uses: Swatinem/rust-cache@v2.9.3
+        with: { shared-key: tmp-bpr-walk, cache-on-failure: true }
+      - run: cargo build --locked --release -p bpr
+      - uses: actions/upload-artifact@v4
+        with: { name: bpr-exe, path: target/release/bpr.exe, retention-days: 3 }
+
+  walk:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: bpr-exe, path: program }
+      - shell: pwsh
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          pip install pillow comtypes --quiet
+          choco install ffmpeg -y --no-progress | Select-Object -Last 2
+          $env:PYTHONUTF8 = '1'
+          python -u tools/windows/walk_bpr.py program/bpr.exe out --newer 2>&1 | Tee-Object out.txt
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: walk
+          path: |
+            out.txt
+            out/**/*.txt
+            out/**/*.png
+            out/**/*.log
+          retention-days: 3
