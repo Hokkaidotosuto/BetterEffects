@@ -346,6 +346,9 @@ const EDIT: &[Node] = &[
         ],
     ),
     SEP,
+    // AE 26.2 has it here (10809); the list the numbers are of is 26.0's.
+    it(super::BAE_ONLY, "Quick Apply...", "motion.edit.quick_apply", "", B, Done),
+    SEP,
     it(196613, "Cut", "edit.cut", "", B, Done),
     it(196614, "Copy", "edit.copy", "", B, Done),
     it(196615, "Copy with Property Links", "motion.edit.copy_with_property_links", "", B, Done),

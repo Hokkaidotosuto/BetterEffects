@@ -45,6 +45,9 @@ pub use types::*;
 /// The Composition Mini-Flowchart follows the pointer, whatever panel has focus.
 pub const MINI_FLOW: &str = "motion.comp.composition_mini_flowchart";
 
+/// Edit ▸ Quick Apply… finds effects, presets and commands by typing (AE 26.2).
+pub const QUICK_APPLY: &str = "motion.edit.quick_apply";
+
 /// The top-level menus in AE's order: `(English title, entries)`.
 pub fn menus() -> &'static [(&'static str, &'static [Node])] {
     blob::tables().menus

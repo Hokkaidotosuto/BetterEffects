@@ -217,9 +217,9 @@ enum UserEvent {
         dir: std::path::PathBuf,
         free: u64,
     },
-    /// A native menu item was chosen; with the modifiers of the key press when
-    /// its key equivalent fired ([`menu::key_equivalent_modifiers`]).
-    Menu(muda::MenuEvent, Option<egui::Modifiers>),
+    /// A native menu item was chosen; with the key press when its key
+    /// equivalent fired ([`menu::key_equivalent_press`]).
+    Menu(muda::MenuEvent, Option<menu::KeyPress>),
     /// The GPU device was lost (not destroyed on purpose).
     DeviceLost,
     /// A screen reader or UI automation client asked for the accessibility
@@ -432,7 +432,7 @@ pub fn run(mut app: App, global: &GlobalOptions, prefs: Arc<bae_prefs::PrefsStor
     {
         let proxy = proxy.clone();
         muda::MenuEvent::set_event_handler(Some(move |event| {
-            let keys = menu::key_equivalent_modifiers();
+            let keys = menu::key_equivalent_press();
             let _ = proxy.send_event(UserEvent::Menu(event, keys));
         }));
     }
@@ -5112,7 +5112,9 @@ impl ApplicationHandler<UserEvent> for Shell {
                 // The key equivalent fired on a chord with more modifiers than
                 // its own (⌃⌥8 on the ⌃8 item): the UI's keymap gets that press.
                 let chord = self.menu.as_ref().and_then(|m| m.contributed_chord(id));
-                if let Some(press) = menu::key_press_for_ui(chord, keys)
+                let view = self.view.as_ref();
+                let typing = view.is_some_and(|v| v.egui_ctx.text_edit_focused());
+                if let Some(press) = menu::key_press_for_ui(chord, keys, typing)
                     && let Some(view) = self.view.as_mut()
                 {
                     view.egui_state.egui_input_mut().events.push(press);

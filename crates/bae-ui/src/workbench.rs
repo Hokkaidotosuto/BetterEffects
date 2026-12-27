@@ -270,6 +270,7 @@ impl Workbench {
                 cx.resources,
                 &mut self.requests,
             );
+            pcx.keymap = Some(&self.keymap);
             h.item().ui(ctx, &mut pcx);
         }
         self.apply_panel_requests(cx);

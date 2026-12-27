@@ -229,9 +229,11 @@ fn show_window_dyn(
     block_background(ctx, id);
     // Where the window's center is: dragging the title bar moves it.
     let center_id = id.with("center");
+    let placed = ctx.data_mut(|d| d.remove_temp::<Pos2>(id.with("place")));
     let mut center = ctx
         .data(|d| d.get_temp::<Pos2>(center_id))
         .filter(|_| !opened)
+        .or(placed)
         .unwrap_or_else(|| ctx.content_rect().center());
     let frame = egui::Frame::window(&ctx.global_style())
         .fill(DIALOG_BG)
@@ -341,6 +343,17 @@ fn title_bar(ui: &Ui, id: Id, bar: Rect, title: &str, close_button: bool) -> (Ve
 pub fn closed_by_title_bar(ctx: &egui::Context, id: Id) -> bool {
     ctx.data(|d| d.get_temp::<bool>(id.with("closed")))
         .unwrap_or(false)
+}
+
+/// The dialog `id` opens with its middle at `center`, not in the middle of the main window: call
+/// it before the dialog is drawn for the first time.
+pub fn place(ctx: &egui::Context, id: Id, center: Pos2) {
+    ctx.data_mut(|d| d.insert_temp(id.with("place"), center));
+}
+
+/// Where the middle of the dialog `id` is, or was when it closed.
+pub fn center(ctx: &egui::Context, id: Id) -> Option<Pos2> {
+    ctx.data(|d| d.get_temp(id.with("center")))
 }
 
 /// The layer of [`block_background`] for the dialog `id`.
