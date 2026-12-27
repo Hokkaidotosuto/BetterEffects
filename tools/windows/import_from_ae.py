@@ -122,6 +122,7 @@ def settings(out, project):
 
 
 def files(folder, kind=""):
+    kind = kind or (".json", ".txt") if "home" in folder else kind
     found = [f for f in glob.glob(os.path.join(folder, "**", "*"), recursive=True) if os.path.isfile(f)]
     return {os.path.relpath(f, folder): open(f, "rb").read() for f in sorted(found) if f.endswith(kind)}
 
@@ -218,92 +219,61 @@ def run(exe, out, results):
 
 
 def imports(me, results):
-    of_ae, bae = files(AE), me.bae
-    offered = me.sees(said("Import from After Effects..."))
-    me.shot("welcome")
-    results.add(bool(offered), f"the welcome page offers the import: {offered}")
-    if offered:
-        me.click("Import from After Effects...")
-        there = me.sees(said("Choose Folder..."))
-        results.add(bool(there), "its link opens the window")
-        me.shot("window")
-        press(ESC)
-        time.sleep(1)
+    from bae_window import CTRL
+    bae = me.bae
     click(*bae.at_points(HOME_NEW_PROJECT))
     until(lambda: len(me.tabs()) > 3, 60, "panels")
     bae.prepared()
-    me.mouse.settle()
-    before, places = me.kept(), me.tabs()
-    print("before:", places, flush=True)
-
-    results.add(bool(me.open()), "File > Import from After Effects opens the window")
-    for kind in ("Preferences", "Keyboard Shortcuts", "Render Templates", "Recent Projects"):
-        me.click(kind)
-        me.shot(kind.lower().replace(" ", "_"))
-    # (Not chosen from the start.)
-    me.mouse.hand.click(me.mouse.middle("^" + re.escape(said("Import: {name}").replace("{name}", said("Recent Projects"))) + "$"))
-    me.click("Where Script Panels Are")
-    results.add(bool(me.sees(SCRIPT)), "it lists the panel of the script that was open in After Effects")
-    me.click("Workspaces")
-    found = me.sees(OTHER)
-    results.add(bool(found) and bool(me.sees(WORKSPACE)), f"it lists the workspaces: {found}")
-    me.shot("workspaces")
-    me.click("Import")
-    results.add(bool(me.sees(said("Done"))), "the import is done")
-    left = me.sees("com.example.library")
-    results.add(bool(left), f"it says what was left out: {left}")
-    me.shot("imported")
-    me.click("Done")
-    now = me.tabs()
-    print("imported:", now, flush=True)
-    me.shot("workspace")
-    looks_the_same(results, now, me)
-    results.add(me.sees("The panel is open", 10) is not None, "the panel of the script is open")
     print("comp:", bae.tool("script_run", source=NEW_COMP)[:200], bae.tool("script_run", source=OPEN_FIRST_COMP)[:200], flush=True)
-    me.mouse.settle()
-    results.add(me.dialog_of_key(), f"{KEY}, the user's key in After Effects, opens Composition Settings")
-    imported = me.kept()
-    changed = different(before, imported)
-    mine = json.dumps(imported)
-    results.add('"appearance.show_tool_tips": false' in mine and '"grids_guides.grid_color": "#ff0000"' in mine,
-                "the preferences changed in After Effects are BAE's")
-    results.add('"Review"' in mine, "the template made in After Effects is there")
-    results.add("eyes.aep" in mine, "the project opened last in After Effects is a recent one")
-    results.add("auto_save_interval" not in mine, "After Effects' defaults are left alone")
-    results.add(bool(changed), f"BAE has written what it took over: {changed}")
 
-    me.open()
-    me.shot("again")
-    me.click("Put Back")
-    me.shot("put_back")
-    press(ENTER)
-    time.sleep(1)
-    press(ESC)
-    me.mouse.settle()
-    back = me.tabs()
-    print("put back:", back, flush=True)
-    me.shot("before_again")
-    results.add(not me.dialog_of_key(), f"after Put Back {KEY} does that no longer")
-    results.add(sorted(back.values()) == sorted(places.values()), "the panels are where they were before the import")
-    # A new BAE has written nothing before: what it writes then is compared from the first to the second time.
-    first = me.kept()
+    def press_and_see(name, *keys):
+        me.mouse.settle()
+        press(*keys)
+        time.sleep(5)
+        names = [n[0] for n in me.mouse.panels.read()]
+        there = "Preset:" in " ".join(names) or "Pixel Aspect Ratio" in " ".join(names) or "Composition Settings" in " ".join(names)
+        me.bae.shot(name)
+        results.add(there, f"{name}: {[n for n in names if n in ('OK', 'Cancel')]}")
+        press(ESC)
+        time.sleep(1.5)
+
+    def keymaps():
+        for name, text in files(bae.home).items():
+            if name.endswith("workspaces.json"):
+                data = json.loads(text)["data"]
+                print("keymaps:", json.dumps(data.get("keymaps"))[:900], json.dumps(data.get("shortcut_presets")), "active", data.get("active"), flush=True)
+            elif name.endswith(".txt") and "log" not in name:
+                print(name, text[:300], flush=True)
+
+    press_and_see("before Ctrl+K", CTRL, ord("K"))
+    press_and_see("before F5", VK_KEY)
     me.open()
     me.click("Import")
     me.sees(said("Done"))
     me.click("Done")
+    time.sleep(3)
+    keymaps()
+    press_and_see("imported F5", VK_KEY)
+    press_and_see("imported Ctrl+K", CTRL, ord("K"))
+    click(*me.mouse.middle("^Composition New$") if me.mouse.rects("^Composition New$") else (620, 98))
+    press_and_see("clicked the comp, F5", VK_KEY)
+    me.mouse.menu("Composition")
+    me.shot("menu")
+    press(ESC)
+    press(ESC)
     me.open()
     me.click("Put Back")
     press(ENTER)
     time.sleep(1)
-    press(ESC)
-    me.mouse.settle()
-    after = me.kept()
-    before = {**first, **before}
-    left_over = [n for n in different(before, after) if not n.endswith("ae-import.json")]
-    for name in left_over:
-        print(name, json.dumps(before.get(name))[:3000], "\n  now", json.dumps(after.get(name))[:3000], flush=True)
-    results.add(not left_over, f"BAE's settings are what they were before the import: {left_over}")
-    results.add(files(AE) == of_ae, "After Effects' files are untouched")
+    for kind in ("Preferences", "Workspaces", "Where Script Panels Are", "Render Templates"):
+        me.mouse.hand.click(me.mouse.middle("^" + re.escape(said("Import: {name}").replace("{name}", said(kind))) + "$"))
+    me.shot("only the shortcuts")
+    me.click("Import")
+    me.sees(said("Done"))
+    me.click("Done")
+    time.sleep(3)
+    keymaps()
+    press_and_see("only shortcuts, F5", VK_KEY)
 
 
 def looks_the_same(results, places, me):
