@@ -1,0 +1,13 @@
+2026-12-28T00:08:54.103171Z  INFO bae_shell::startup: BAE 0.2.5 (x86_64-windows, release)
+2026-12-28T00:08:54.181114Z  WARN bae_ui_motion::session: Audio output unavailable error=Audio output device unavailable
+2026-12-28T00:08:54.184254Z  INFO bae_aex: AE plug-ins: 0 effects
+2026-12-28T00:08:54.189155Z  INFO bae_shell::cep: CEP extension folders ["D:\\a\\betterAfterEffects\\keys\\home\\data\\CEP/extensions"], PlayerDebugMode off
+2026-12-28T00:08:54.190662Z  INFO bae_agent::http: MCP endpoint on http://127.0.0.1:50237/mcp
+2026-12-28T00:08:54.190732Z  INFO bae_shell::agent_host: MCP endpoint on http://127.0.0.1:50237/mcp
+2026-12-28T00:08:54.952375Z  INFO bae_gpu::context: GPU device created adapter=Microsoft Basic Render Driver backend=Dx12 device_type=Cpu driver=10.0.26100.33648
+2026-12-28T00:08:55.006375Z  INFO bae_shell::shell: window surface: Bgra8Unorm, Mailbox
+2026-12-28T00:08:55.084611Z  INFO bae_ui::theme: UI fonts: Segoe UI, Microsoft YaHei UI, Yu Gothic UI, Malgun Gothic, Segoe UI Symbol, Segoe UI, Microsoft YaHei UI (901.2 ms)
+2026-12-28T00:08:57.384216Z  WARN bae_vector::render: vector shapes and text are rasterized on the CPU (adapter "Microsoft Basic Render Driver" is Cpu)
+2026-12-28T00:08:57.488109Z  INFO bae_shell: the names of 262 fonts read in 4µs
+2026-12-28T00:09:32.441997Z  INFO bae_gpu::warm_up: warm-up done in 37s (audio output 86µs, fonts 2s, font names 96µs, vector renderer 1µs, built-in script panels 64ms, compositor (text and shapes) 1s, vertical text 51ms, compositor 23s, expressions 6ms, Photoshop decoder 139µs, Windows movie decoders 187ms, render queue templates 139µs, Lumetri Scopes 777ms, media browser thumbnails 91µs, footage focus watcher 49µs, import format registry 49µs, script prelude 97µs, animation preset directory 44µs, AE plug-in frames 112ms, conformed audio and media index 92µs, disk preview cache 250µs, compositor (blend modes) 3µs, motion tracker 9s, vision sequence renderer 9µs, content-aware fill target 99µs, agent frames 513ms)
+2026-12-28T00:09:33.708236Z  INFO bae_agent::server: agent paste-keys connected (any-layer permission)
