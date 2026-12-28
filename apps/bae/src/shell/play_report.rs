@@ -3,7 +3,11 @@
 //! show and quits. It plays the first comp of the project given on the command
 //! line whose name contains `BAE_PLAY_COMP`, or, with
 //! `BAE_PLAY_FOOTAGE=<folder>`, a 4K comp of `BAE_PLAY_FPS` (240) with the
-//! first `BAE_PLAY_STREAMS` (10) movies of that folder side by side.
+//! first `BAE_PLAY_STREAMS` (10) movies of that folder side by side. It
+//! presses `BAE_PLAY_AFTER` (5) seconds after it opened the comp; the time
+//! indicator is dragged for the last `BAE_PLAY_DRAG` (0) of them, through half
+//! as many seconds of the comp and back. (`BAE_LOG=bae_ui_motion::viewer=debug` tells
+//! when each picture reached the viewer.)
 
 use bae_model::ColdSort as _;
 use std::fmt::Write as _;
@@ -20,8 +24,8 @@ use serde_json::{Value, json};
 
 use crate::document::{Document, Outcome};
 
-/// Startup work (plugins, shaders, the first picture) is over by then.
-const SETTLE: Duration = Duration::from_secs(5);
+/// Seconds: startup work (plugins, shaders, the first picture) is over by then.
+const SETTLE: f64 = 5.0;
 
 pub(super) struct PlayReport {
     seconds: f64,
@@ -43,6 +47,8 @@ struct Playing {
 pub(super) enum Next {
     /// Look again after the next frame.
     Wait,
+    /// The time indicator moved: at once.
+    Drag,
     Press(Invocation),
     Done(String),
 }
@@ -84,7 +90,18 @@ impl PlayReport {
             return Next::Wait;
         };
         let Some(playing) = &mut self.playing else {
-            if self.opened.elapsed() < SETTLE {
+            let after = number("BAE_PLAY_AFTER").unwrap_or(SETTLE);
+            let left = after - self.opened.elapsed().as_secs_f64();
+            let drag = number("BAE_PLAY_DRAG").unwrap_or(0.0).min(after);
+            if left > 0.0 {
+                if left < drag
+                    && let Some(info) = query::comp_info(document.stage(), &comp)
+                {
+                    bae_gpu::warm_up::note_input();
+                    let at = bae_model::Time::from_seconds(drag / 2.0 - (left - drag / 2.0).abs());
+                    session.lock().set_time(&info, at);
+                    return Next::Drag;
+                }
                 return Next::Wait;
             }
             self.playing = Some(Playing {

@@ -4345,6 +4345,7 @@ impl Shell {
             let media = bae_render::footage::shared_media_library(&view.gpu);
             match report.next(&mut self.document, session, media.as_deref()) {
                 play_report::Next::Wait => {}
+                play_report::Next::Drag => view.window.request_redraw(),
                 play_report::Next::Press(inv) => self.pending.push(inv),
                 play_report::Next::Done(text) => {
                     println!("{text}");

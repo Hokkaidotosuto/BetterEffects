@@ -49,6 +49,7 @@ use bae_model::psd::LayerKey;
 use bae_platform::memory::Pressure;
 use parking_lot::Mutex;
 
+mod at_rest;
 mod pace;
 use pace::{MAX_DECODES, MAX_READERS, Pace};
 
@@ -1200,6 +1201,9 @@ struct Ahead {
     export: bool,
     /// Playback went elsewhere so many times ([`MediaLibrary::forget_ahead`]).
     turns: u64,
+    /// Counts all that ends what is done while nobody plays
+    /// ([`MediaLibrary::prepare_at_rest`]).
+    rests: u64,
 }
 
 /// Opened footage shared by everyone who draws frames.
@@ -1236,6 +1240,8 @@ pub struct MediaLibrary {
     /// Files that failed to open, and layers of Photoshop files, with why
     /// ([`Self::open_error`]).
     failed: Mutex<HashMap<(PathBuf, Option<LayerKey>), String>>,
+    /// Of [`Self::prepare_at_rest`].
+    rules: at_rest::Rules,
 }
 
 impl std::fmt::Debug for MediaLibrary {
@@ -1271,6 +1277,7 @@ impl MediaLibrary {
             created: Instant::now(),
             swept: AtomicU64::new(0),
             failed: Mutex::new(HashMap::new()),
+            rules: Default::default(),
         }
     }
 
@@ -1892,6 +1899,7 @@ impl MediaLibrary {
             ahead.sets.pop_front();
         }
         ahead.export = false;
+        ahead.rests += 1;
         self.start_ahead(ahead, gpu);
     }
 
@@ -1903,6 +1911,7 @@ impl MediaLibrary {
         ahead.before.clear();
         ahead.sets.push_back(pictures);
         ahead.export = true;
+        ahead.rests += 1;
         self.start_ahead(ahead, gpu);
     }
 
@@ -1938,6 +1947,7 @@ impl MediaLibrary {
     pub fn forget_ahead(&self) {
         let mut ahead = self.ahead.lock();
         ahead.turns += 1;
+        ahead.rests += 1;
         if !ahead.sets.is_empty() || !ahead.before.is_empty() {
             ahead.sets.clear();
             ahead.before.clear();
@@ -2682,6 +2692,9 @@ impl CacheScale {
         }
         if crate::memory::under_pressure() {
             cache.release(IDLE_UNDER_PRESSURE);
+        }
+        if crate::memory::under_pressure() || crate::memory::tight() {
+            cache.forget_later(u64::MAX);
         }
     }
 }

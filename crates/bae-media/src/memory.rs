@@ -767,6 +767,10 @@ impl Watcher {
     }
 }
 
+/// Held by the tests that change this state, or go by it: it is the whole program's.
+#[cfg(test)]
+pub(crate) static TESTED: parking_lot::Mutex<()> = parking_lot::Mutex::new(());
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -881,6 +885,7 @@ mod tests {
     /// One test touches the process-wide state.
     #[test]
     fn the_scale_halves_over_the_limit_and_grows_back_slowly() {
+        let _state = TESTED.lock();
         let gib = 1u64 << 30;
         set_max_percent(80);
         assert_eq!(max_percent(), 80);

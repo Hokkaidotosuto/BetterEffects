@@ -90,6 +90,15 @@ enum By {
     Ahead,
 }
 
+/// The place of a frame that is only there for later: the first go last.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+struct Later {
+    /// The later, the longer it stays.
+    turn: u64,
+    /// The nearest shows soonest.
+    near: std::cmp::Reverse<usize>,
+}
+
 /// A renderer that drew nothing for so long gives way to others.
 pub(crate) const RESTED: Duration = Duration::from_secs(10);
 
@@ -113,6 +122,8 @@ struct Inner {
     needs: Vec<Need>,
     /// Bytes of all that is needed, there or not.
     needed: u64,
+    /// What was decoded in case it is asked for later, and was not yet ([`FrameCache::later`]).
+    later: HashMap<FrameKey, Later>,
     hits: u64,
     misses: u64,
     /// Of the first frames that were ever here ([`FrameCache::ink`]): a picture has no
@@ -136,6 +147,7 @@ impl Inner {
         if let Some(entry) = self.entries.remove(key) {
             self.order.remove(&entry.tick);
             self.growing.remove(key);
+            self.later.remove(key);
             self.bytes -= entry.bytes;
         }
     }
@@ -201,15 +213,45 @@ impl Inner {
         self.budget.saturating_sub(self.needed)
     }
 
-    /// Drops what is not needed until that takes `spare` bytes at most and
-    /// everything together `most`: movie frames that were shown first, then the
-    /// least recently used.
-    fn evict_to(&mut self, spare: u64, most: u64) {
+    /// Bytes of what is there and not needed.
+    fn loose(&self) -> u64 {
         let here = |key: &FrameKey| self.entries.get(key).map_or(0, |e| e.bytes);
         let keys: HashSet<&FrameKey> = (self.needs.iter())
             .flat_map(|need| need.keys.keys())
             .collect();
-        let mut loose = self.bytes - keys.into_iter().map(here).sum::<u64>();
+        self.bytes - keys.into_iter().map(here).sum::<u64>()
+    }
+
+    /// The room nothing has: neither what is there nor what is needed.
+    fn free(&self) -> u64 {
+        self.spare().saturating_sub(self.loose())
+    }
+
+    /// What is only there for later and nobody needs, the first to go first.
+    fn only_later(&self) -> Vec<FrameKey> {
+        let mut keys: Vec<_> = (self.later.iter())
+            .filter(|(key, _)| !self.is_needed(key))
+            .map(|(key, place)| (*place, *key))
+            .collect();
+        keys.sort_unstable_by_key(|(place, _)| *place);
+        keys.into_iter().map(|(_, key)| key).collect()
+    }
+
+    /// Drops what is not needed until that takes `spare` bytes at most and
+    /// everything together `most`: what is only there for later first, then movie
+    /// frames that were shown, then the least recently used.
+    fn evict_to(&mut self, spare: u64, most: u64) {
+        let mut loose = self.loose();
+        if (loose > spare || self.bytes > most) && !self.later.is_empty() {
+            for key in self.only_later() {
+                if loose <= spare && self.bytes <= most {
+                    return;
+                }
+                let before = self.bytes;
+                self.remove(&key);
+                loose -= before - self.bytes;
+            }
+        }
         for passed in [true, false] {
             if loose <= spare && self.bytes <= most {
                 return;
@@ -299,6 +341,7 @@ impl FrameCache {
     /// The frame for `key`, marking it most recently used.
     pub fn get(&self, key: &FrameKey) -> Option<GpuFrame> {
         let mut inner = self.inner.lock();
+        inner.later.remove(key);
         let frame = inner.touch(key);
         if frame.is_some() {
             inner.hits += 1;
@@ -407,6 +450,46 @@ impl FrameCache {
         inner.evict();
     }
 
+    /// The frame `key` of `bytes` is decoded in case it is asked for later: only where the
+    /// cache has room for it that nothing else has, and it is the first to go. `turn`: those
+    /// of an earlier one make room for it; `place`: how many of this one show before it.
+    /// Whether it may be decoded, or is there.
+    pub(crate) fn later(&self, key: FrameKey, bytes: u64, turn: u64, place: usize) -> bool {
+        let mut inner = self.counted();
+        let here = inner.entries.contains_key(&key);
+        let near = std::cmp::Reverse(place);
+        let place = Later { turn, near };
+        if here {
+            if let Some(later) = inner.later.get_mut(&key) {
+                *later = place;
+            }
+            return true;
+        }
+        for old in inner.only_later() {
+            if bytes <= inner.free() || inner.later[&old].turn == turn {
+                break;
+            }
+            inner.remove(&old);
+            inner.later.remove(&old);
+        }
+        let fits = bytes <= inner.free();
+        if fits {
+            inner.later.insert(key, place);
+        }
+        fits
+    }
+
+    /// Drops what is only there for later ([`Self::later`]) from before `turn`.
+    pub(crate) fn forget_later(&self, turn: u64) {
+        let mut inner = self.inner.lock();
+        for key in inner.only_later() {
+            if inner.later[&key].turn < turn {
+                inner.remove(&key);
+                inner.later.remove(&key);
+            }
+        }
+    }
+
     /// Whether [`Self::insert`] keeps a frame of so many bytes.
     pub fn takes(&self, key: &FrameKey, bytes: u64) -> bool {
         let inner = self.counted();
@@ -419,6 +502,7 @@ impl FrameCache {
     /// kept where there is no room for it.
     pub fn insert(&self, key: FrameKey, frame: GpuFrame, passes: bool) {
         let mut inner = self.counted();
+        let later = inner.later.get(&key).copied();
         inner.remove(&key);
         if key.index == 0 {
             let texture = [frame.width(), frame.height()];
@@ -427,13 +511,24 @@ impl FrameCache {
         }
         let size = frame.byte_size();
         let (needed, spare, budget) = (inner.is_needed(&key), inner.spare(), inner.budget);
-        let room = if needed { budget } else { spare };
+        // For what is only there for later nothing goes.
+        let later = later.filter(|_| !needed);
+        let room = match later {
+            Some(_) => inner.free(),
+            None if needed => budget,
+            None => spare,
+        };
         if size > room {
             return;
         }
-        inner.evict_to(if needed { spare } else { spare - size }, budget - size);
+        if later.is_none() {
+            inner.evict_to(if needed { spare } else { spare - size }, budget - size);
+        }
         if inner.bytes + size > budget {
             return;
+        }
+        if let Some(later) = later {
+            inner.later.insert(key, later);
         }
         inner.tick += 1;
         let tick = inner.tick;
@@ -466,6 +561,7 @@ impl FrameCache {
         for key in keys {
             inner.remove(&key);
         }
+        inner.later.retain(|key, _| key.source != source);
         inner.inks.retain(|key, _| key.source != source);
     }
 
@@ -475,6 +571,7 @@ impl FrameCache {
         inner.entries.clear();
         inner.order.clear();
         inner.growing.clear();
+        inner.later.clear();
         inner.bytes = 0;
     }
 
@@ -662,6 +759,77 @@ mod tests {
         let decoded: Vec<_> = (0..5).map(decoded).collect();
         assert_eq!(decoded[0], 12);
         assert_eq!(decoded[4], 0, "{decoded:?}");
+    }
+
+    /// What may be asked for later takes only room that is free, and goes before anything
+    /// else does: the farthest first.
+    #[test]
+    fn what_is_only_there_for_later_goes_first() {
+        let Some(gpu) = bae_gpu::testing::shared_context() else {
+            return;
+        };
+        let cache = FrameCache::new(10 * SIZE);
+        let key = |source| FrameKey::new(source, &FrameRequest::new(0));
+        let there = |from: u64, to: u64| {
+            let there = (from..to).filter(|source| cache.contains(&key(*source)));
+            there.collect::<Vec<_>>()
+        };
+        let decode = |source| cache.insert(key(source), picture(&gpu), false);
+        // The frame on screen, and what was shown before it.
+        assert!(
+            cache
+                .needs([(key(0), SIZE), (key(1), SIZE)], None)
+                .is_empty()
+        );
+        for source in 0..5 {
+            decode(source);
+            cache.get(&key(source));
+        }
+        // Of eight there is room for five.
+        let fits = |turn, from: u64| {
+            let one = |place: u64| {
+                let fits = cache.later(key(from + place), SIZE, turn, place as usize);
+                if fits {
+                    decode(from + place);
+                }
+                fits
+            };
+            (0..8).filter(|place| one(*place)).count()
+        };
+        assert_eq!(fits(1, 100), 5);
+        assert_eq!(
+            (there(0, 5).len(), there(100, 108)),
+            (5, vec![100, 101, 102, 103, 104])
+        );
+        // One that is asked for is like any other from then on.
+        assert!(cache.get(&key(104)).is_some());
+        // Another frame needs two more.
+        cache.needs((0..4).map(|source| (key(source), SIZE)), None);
+        decode(50);
+        decode(51);
+        assert_eq!(there(100, 108), [100, 101, 104]);
+        assert_eq!((there(0, 5).len(), there(50, 52).len()), (5, 2));
+        // The user went elsewhere: those of before make room, and the rest of them goes.
+        assert_eq!(fits(2, 200), 2);
+        assert_eq!(
+            (there(100, 108), there(200, 208)),
+            (vec![104], vec![200, 201])
+        );
+        assert!(cache.later(key(201), SIZE, 3, 0));
+        cache.forget_later(3);
+        assert_eq!((there(100, 108), there(200, 208)), (vec![104], vec![201]));
+        // Memory is short.
+        cache.forget_later(u64::MAX);
+        assert_eq!(there(100, 208), [104]);
+        assert_eq!(there(0, 5).len(), 5);
+        // Playback needs it before it is asked for: it is not dropped for others.
+        assert!(cache.later(key(300), SIZE, 4, 0));
+        decode(300);
+        assert!(cache.needs_ahead([(key(300), SIZE)], None).is_empty());
+        for source in 400..420 {
+            decode(source);
+        }
+        assert_eq!(there(300, 301), [300]);
     }
 
     #[test]

@@ -81,6 +81,10 @@ pub(super) struct Looked {
     times: VecDeque<Time>,
     /// When the first of them was looked at.
     since: Option<Instant>,
+    /// The comp, and what of it plays when the user starts it, whose first pictures were
+    /// asked for before that ([`Evaluate::at_rest`]). Not again after every edit: a lane
+    /// that looks at a large comp keeps the picture of the next one waiting.
+    pub(super) rest: Option<(u64, TimeRange)>,
 }
 
 impl Looked {
@@ -98,6 +102,7 @@ impl Looked {
                 version,
                 times: VecDeque::new(),
                 since: Some(Instant::now()),
+                rest: None,
             };
         }
         let first = !self.times.contains(&time);
@@ -340,6 +345,30 @@ impl Evaluate {
         }
     }
 
+    /// The user may play now, and `times` show first: has their pictures decoded before that.
+    fn at_rest(&mut self, stage: &Stage, times: &[Time], epoch: u64, shared: &Shared) {
+        if !self.engine.renderer.media_library().may_rest() {
+            return;
+        }
+        let mut pictures = Vec::new();
+        for &time in times {
+            if bae_gpu::warm_up::user_is_busy() {
+                // Again when that is over.
+                shared.looked.lock().unwrap().rest = None;
+                return;
+            }
+            if shared.state.lock().unwrap().epoch != epoch {
+                return;
+            }
+            if let Ok((_, comp, _)) = self.evaluate(stage, time) {
+                let (request, _) =
+                    RenderEngine::request(stage, &comp, self.scene.key.resolution, None);
+                (self.engine.renderer).footage_shown(&comp, &request, &mut pictures);
+            }
+        }
+        self.engine.renderer.footage_at_rest(pictures);
+    }
+
     /// `soon`: [`Demand::soon`] of the frame.
     fn plan(
         &mut self,
@@ -430,6 +459,12 @@ enum Task {
         version: Version,
         epoch: u64,
         time: Time,
+    },
+    /// Look at what `times` show, before the user plays them ([`Evaluate::at_rest`]).
+    Rest {
+        version: Version,
+        epoch: u64,
+        times: Vec<Time>,
     },
     Frame {
         version: Version,
@@ -564,6 +599,26 @@ impl Lanes {
         });
     }
 
+    /// Has one of `count` lanes look at the pictures `times` show ([`Evaluate::at_rest`]):
+    /// not the one that has the comp compiled, where there is another. What the user does
+    /// next goes to that one.
+    fn at_rest(&mut self, version: Version, count: usize, epoch: u64, times: Vec<Time>) {
+        self.list.truncate(count);
+        let comp = comp_id(&version.scene.key.path);
+        let knows = |l: &Lane| l.knows.load(Ordering::Relaxed) == comp;
+        let cold = self.list.iter().position(|l| !knows(l));
+        if cold.is_none() && self.list.len() < count {
+            self.start();
+        }
+        let lane = &self.list[cold.unwrap_or(self.list.len() - 1)];
+        lane.load.fetch_add(1, Ordering::Relaxed);
+        let _ = lane.tasks.send(Task::Rest {
+            version,
+            epoch,
+            times,
+        });
+    }
+
     fn edited(&self, events: Vec<bae_model::StageEvent>) {
         let events: Arc<[_]> = events.into();
         for lane in &self.list {
@@ -633,6 +688,20 @@ fn run_lane(
                     #[cfg(test)]
                     shared.readied.fetch_add(1, Ordering::Relaxed);
                 }
+                load.fetch_sub(1, Ordering::Relaxed);
+                shared.changed.notify_all();
+                continue;
+            }
+            Task::Rest {
+                version,
+                epoch,
+                times,
+            } => {
+                bae_gpu::warm_up::raise_priority(false);
+                let scene = version.scene.clone();
+                let local = local.get_or_insert_with(|| Evaluate::new(scene.clone(), gpu.clone()));
+                local.retarget(&scene);
+                local.at_rest(&version.stage, &times, epoch, shared);
                 load.fetch_sub(1, Ordering::Relaxed);
                 shared.changed.notify_all();
                 continue;
@@ -815,22 +884,33 @@ pub(super) fn worker(
                     }
                     Work::Wait => {}
                 }
-                // The comp stands still on screen: the lanes compile it one
-                // after the other, before the user plays it.
+                // The comp stands still on screen: before the user plays it, the
+                // pictures that show first are decoded, and the lanes compile it
+                // one after the other.
                 let still = state.demand.as_ref().filter(|d| d.stands_still());
-                let still = still.map(|d| (d.scene.clone(), d.at));
-                if let Some((scene, at)) = still
+                let still = still.map(|d| (d.scene.clone(), d.at, d.starts));
+                if let Some((scene, at, starts)) = still
                     && state.queued.is_empty()
                     && let Some(p) = &current
                     && Arc::ptr_eq(&p.version.scene, &scene)
-                    && lanes.cold(&scene, state.lanes)
                 {
-                    let since = *quiet.get_or_insert_with(Instant::now);
-                    if since.elapsed() >= QUIET && !bae_gpu::warm_up::user_is_busy() {
-                        lanes.get_ready(p.version.clone(), state.lanes, state.epoch, at);
-                    } else {
-                        state = shared.changed.wait_timeout(state, QUIET).unwrap().0;
-                        continue;
+                    let comp = comp_id(&scene.key.path);
+                    let asked = shared.looked.lock().unwrap().rest;
+                    let starts = starts.filter(|starts| asked != Some((comp, *starts)));
+                    if starts.is_some() || lanes.cold(&scene, state.lanes) {
+                        let since = *quiet.get_or_insert_with(Instant::now);
+                        if since.elapsed() < QUIET || bae_gpu::warm_up::user_is_busy() {
+                            state = shared.changed.wait_timeout(state, QUIET).unwrap().0;
+                            continue;
+                        }
+                        let (version, epoch) = (p.version.clone(), state.epoch);
+                        if let Some(starts) = starts {
+                            shared.looked.lock().unwrap().rest = Some((comp, starts));
+                            let times = state.first_drawn(starts);
+                            lanes.at_rest(version, state.lanes, epoch, times);
+                        } else {
+                            lanes.get_ready(version, state.lanes, epoch, at);
+                        }
                     }
                 }
                 // Frames finishing on the GPU or a new demand wake us.

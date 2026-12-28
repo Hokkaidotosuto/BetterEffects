@@ -10,6 +10,7 @@ use bae_interop_psd::{
 use bae_model::psd::LayerImage;
 use parking_lot::Mutex;
 use std::collections::HashMap;
+use std::hash::{Hash as _, Hasher as _};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, Weak};
@@ -53,6 +54,20 @@ pub fn decode_as_floats(on: bool) {
     AS_FLOATS.store(on, Ordering::Relaxed);
 }
 
+/// Whether the file at `path` is in memory: its layers are decoded without the disk.
+pub(crate) fn has(path: &Path) -> bool {
+    let cache = DOCUMENTS.lock();
+    (cache.opened.iter()).any(|((of, ..), doc)| of == path && doc.strong_count() > 0)
+}
+
+/// Held while a file is read. The layers of a document are opened by several threads at
+/// once: the first one reads it, the others take that.
+static READING: [Mutex<()>; 4] = [const { Mutex::new(()) }; 4];
+
+/// The files read, for the tests.
+#[cfg(test)]
+static READ: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
+
 pub fn prepare(path: &Path, reload: bool) -> Result<Arc<PsdFile>, MediaError> {
     let metadata = path.metadata().map_err(|e| MediaError::io(path, e))?;
     let key = (
@@ -60,9 +75,22 @@ pub fn prepare(path: &Path, reload: bool) -> Result<Arc<PsdFile>, MediaError> {
         metadata.len(),
         metadata.modified().map_err(|e| MediaError::io(path, e))?,
     );
-    if !reload && let Some(doc) = DOCUMENTS.lock().opened.get(&key).and_then(Weak::upgrade) {
+    let open = || {
+        let cache = DOCUMENTS.lock();
+        cache.opened.get(&key).and_then(Weak::upgrade)
+    };
+    if !reload && let Some(doc) = open() {
         return Ok(doc);
     }
+    // (Always the same one for a file.)
+    let mut lane = std::collections::hash_map::DefaultHasher::new();
+    path.hash(&mut lane);
+    let _reading = READING[lane.finish() as usize % READING.len()].lock();
+    if !reload && let Some(doc) = open() {
+        return Ok(doc);
+    }
+    #[cfg(test)]
+    READ.lock().push(path.to_owned());
     let bytes = std::fs::read(path).map_err(|e| MediaError::io(path, e))?;
     let doc = Arc::new(PsdFile::from_bytes(&bytes).map_err(|e| MediaError::decode(path, e))?);
     let name = one_name(path);
@@ -76,9 +104,6 @@ pub fn prepare(path: &Path, reload: bool) -> Result<Arc<PsdFile>, MediaError> {
             let time = since.map_or(0, |since| since.as_millis() as i64);
             Before { time, ids }
         });
-    }
-    if !reload && let Some(existing) = cache.opened.get(&key).and_then(Weak::upgrade) {
-        return Ok(existing);
     }
     cache
         .opened
@@ -264,5 +289,38 @@ impl bae_gpu::WarmUp for Photoshop {
         decode_as_saved(&file, Some(selection))
             .map(|_| ())
             .map_err(|e| e.to_string())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Its layers are opened by several threads at once.
+    #[test]
+    fn a_document_is_read_once() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("once.psd");
+        let bytes = include_bytes!("../../bae-interop-psd/tests/fixtures/art.psd");
+        std::fs::write(&path, bytes).unwrap();
+        let reads = || READ.lock().iter().filter(|read| **read == path).count();
+        assert!(!has(&path));
+        let together = std::sync::Barrier::new(8);
+        let opened: Vec<_> = std::thread::scope(|scope| {
+            let one = || {
+                together.wait();
+                prepare(&path, false).unwrap()
+            };
+            let threads: Vec<_> = (0..8).map(|_| scope.spawn(one)).collect();
+            threads.into_iter().map(|t| t.join().unwrap()).collect()
+        });
+        assert_eq!(reads(), 1);
+        assert!(opened.iter().all(|doc| Arc::ptr_eq(doc, &opened[0])));
+        assert!(has(&path));
+        // Asked to look again it does, and nobody keeps it once it is closed.
+        drop(prepare(&path, true).unwrap());
+        assert_eq!(reads(), 2);
+        drop(opened);
+        assert!(!has(&path));
     }
 }

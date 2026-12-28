@@ -925,6 +925,16 @@ mod imp {
             self.library.prepare_pictures(&self.gpu, pictures);
         }
 
+        /// Adds the footage `comp` shows to `found`, drawn at `drawn` ([`shown`]).
+        pub fn shown(&self, comp: &crate::RenderComp, drawn: (f64, bool), found: &mut Vec<Soon>) {
+            shown(comp, drawn, None, found);
+        }
+
+        /// `pictures` show first when the user plays ([`MediaLibrary::prepare_at_rest`]).
+        pub fn at_rest(&self, pictures: Vec<Soon>) {
+            self.library.prepare_at_rest(&self.gpu, pictures);
+        }
+
         /// For an export from `start` on, at `resolution` ([`shown`]).
         pub fn coming(&self, resolution: f64, full_floats: bool, start: Time) -> Coming {
             Coming {

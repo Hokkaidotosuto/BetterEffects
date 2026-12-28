@@ -340,6 +340,8 @@ struct Demand {
     idle_index: i64,
     /// A visible viewer renews this allowance on repaint. Hidden tabs stop requesting work.
     idle_allowance: usize,
+    /// What plays when the user starts it now ([`PlaybackPreview::starts_with`]).
+    starts: Option<TimeRange>,
     range: TimeRange,
     looping: bool,
     reverse: bool,
@@ -381,8 +383,26 @@ impl Demand {
         let frame = |t| self.rate.time_to_frame(t);
         let half = (self.preview_fps / 2.).round().max(1.) as i64;
         let range = frame(self.range.start)..frame(self.range.end);
-        landmarks(frame(time), range, half, self.reverse, self.looping)
-            .into_iter()
+        landmarks(
+            frame(time),
+            range,
+            [half, 2 * half],
+            self.reverse,
+            self.looping,
+        )
+        .into_iter()
+        .map(|frame| self.rate.frame_to_time(frame))
+        .collect()
+    }
+
+    /// The times to look at for what shows first when `starts` plays.
+    fn first_shown(&self, starts: TimeRange) -> Vec<Time> {
+        let frame = |t| self.rate.time_to_frame(t);
+        let half = (self.preview_fps / 2.).round().max(1.) as i64;
+        let reach = AT_REST * 2 * half;
+        let (first, end) = (frame(starts.start), frame(starts.end));
+        let later = landmarks(first, first..end, [half, reach], false, false);
+        (std::iter::once(first).chain(later))
             .map(|frame| self.rate.frame_to_time(frame))
             .collect()
     }
@@ -401,14 +421,18 @@ impl Demand {
     }
 }
 
-/// The frames to look at for what shows within a second of the one at `at`,
+/// How many seconds of what the user may play next have their pictures decoded while
+/// nothing is done: from then on playback itself decodes them in time.
+const AT_REST: i64 = 3;
+
+/// The frames to look at for what shows within `reach` frames of the one at `at`,
 /// playing `range` with `half` frames in half a second; nearest first. They
 /// are half a second apart at most and always the same ones, with the last
 /// frame: each is looked at once, however many frames come before it.
 fn landmarks(
     at: i64,
     range: std::ops::Range<i64>,
-    half: i64,
+    [half, reach]: [i64; 2],
     reverse: bool,
     looping: bool,
 ) -> Vec<i64> {
@@ -426,7 +450,7 @@ fn landmarks(
         }
         .clamp(first, last);
         far += if past { 1 } else { (next - at).abs() };
-        if far > 2 * half || marks.contains(&next) {
+        if far > reach || marks.contains(&next) {
             break;
         }
         marks.push(next);
@@ -757,6 +781,16 @@ impl Mailbox {
     /// [`Demand::soon`] of what is asked for now.
     fn soon(&self, time: Time) -> Vec<Time> {
         self.demand.as_ref().map_or_else(Vec::new, |d| d.soon(time))
+    }
+
+    /// [`Demand::first_shown`] of those that are to be drawn: not in RAM yet.
+    fn first_drawn(&self, starts: TimeRange) -> Vec<Time> {
+        let Some(d) = &self.demand else {
+            return Vec::new();
+        };
+        let mut times = d.first_shown(starts);
+        times.retain(|time| !self.cache.ram.contains(&d.scene.key.frame(*time)));
+        times
     }
 
     /// The frames drawn after the one at `at`, in the order of
@@ -1239,6 +1273,18 @@ impl PlaybackPreview {
             if changed || resume {
                 self.shared.changed.notify_all();
             }
+        }
+    }
+
+    /// `range` plays when the user starts it now: the pictures it shows first are decoded
+    /// before that, while the comp stands still ([`lanes`]). `None`: not meanwhile.
+    pub(super) fn starts_with(&self, range: Option<TimeRange>) {
+        let mut state = self.shared.state.lock().unwrap();
+        if let Some(d) = state.demand.as_mut()
+            && d.starts != range
+        {
+            d.starts = range;
+            self.shared.changed.notify_all();
         }
     }
 
@@ -1794,6 +1840,7 @@ impl PlaybackPreview {
                 idle: None,
                 idle_index: 0,
                 idle_allowance: 0,
+                starts: None,
                 range,
                 looping,
                 reverse: false,
@@ -2003,6 +2050,17 @@ impl PlaybackPreview {
     pub(crate) fn set_pace(&self, pace: Duration) {
         let mut state = self.shared.state.lock().unwrap();
         (state.pace, state.paced) = (Some(pace), true);
+    }
+
+    /// Tests: a lane was asked for the pictures playback starts with where it stands.
+    #[cfg(test)]
+    pub(crate) fn looks_at_rest(&self) -> bool {
+        let starts = {
+            let state = self.shared.state.lock().unwrap();
+            state.demand.as_ref().and_then(|d| d.starts)
+        };
+        let rest = self.shared.looked.lock().unwrap().rest;
+        starts.is_some() && rest.map(|(_, starts)| starts) == starts
     }
 
     /// Tests: nothing is on its way, nor drawn before the playhead goes on.
@@ -3467,7 +3525,7 @@ mod tests {
     /// runners starting and stopping) leaves the budget where it is.
     #[test]
     fn playback_is_looked_ahead_a_second_the_way_it_goes() {
-        let marks = |at, reverse, looping| landmarks(at, 0..100, 12, reverse, looping);
+        let marks = |at, reverse, looping| landmarks(at, 0..100, [12, 24], reverse, looping);
         assert_eq!(marks(0, false, false), [12, 24]);
         assert_eq!(marks(11, false, false), [12, 24]);
         assert_eq!(marks(12, false, false), [24, 36]);
@@ -3481,8 +3539,11 @@ mod tests {
         assert_eq!(marks(5, true, false), [0]);
         assert_eq!(marks(5, true, true), [0, 99, 96, 84]);
         // From outside, and in a loop shorter than a second.
-        assert!(landmarks(-30, 0..100, 12, false, false).is_empty());
-        assert_eq!(landmarks(3, 0..5, 12, false, true), [4, 0]);
+        assert!(landmarks(-30, 0..100, [12, 24], false, false).is_empty());
+        assert_eq!(landmarks(3, 0..5, [12, 24], false, true), [4, 0]);
+        // Three seconds of it before it plays.
+        let first = landmarks(30, 30..100, [12, 72], false, false);
+        assert_eq!(first, [42, 54, 66, 78, 90, 99]);
     }
 
     #[test]

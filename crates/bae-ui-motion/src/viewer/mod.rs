@@ -1867,6 +1867,10 @@ impl Panel for CompositionViewer {
                     self.idle = None;
                     gpu.playback.prefetch(None);
                 }
+                let starts = (playback.is_none() && !crate::render_queue::rendering(cx.resources))
+                    .then(|| session.lock().play_start(&info))
+                    .map(|(from, range)| bae_model::TimeRange::new(from, range.end));
+                gpu.playback.starts_with(starts);
                 gpu.playback.publish_ranges(&session, info.frame_rate);
             }
         }

@@ -824,6 +824,28 @@ impl Renderer {
         self.footage.ahead(comp, drawn, within);
     }
 
+    /// Adds the footage `comp` shows, drawn as `request` says, to `found`: for
+    /// [`Self::footage_at_rest`].
+    #[cfg(feature = "media")]
+    pub fn footage_shown(
+        &self,
+        comp: &RenderComp,
+        request: &RenderRequest,
+        found: &mut Vec<bae_media::Soon>,
+    ) {
+        let full_floats = self.footage_depth(request).full_floats;
+        let drawn = (request.resolution.scale(), full_floats);
+        self.footage.shown(comp, drawn, found);
+    }
+
+    /// `pictures` show first when the user plays, the nearest first: the still ones are
+    /// decoded in the background while nobody does anything
+    /// ([`bae_media::MediaLibrary::prepare_at_rest`]).
+    #[cfg(feature = "media")]
+    pub fn footage_at_rest(&self, pictures: Vec<bae_media::Soon>) {
+        self.footage.at_rest(pictures);
+    }
+
     /// Has the footage of an export's frames, the first at `start`, ready before they are
     /// drawn.
     pub(crate) fn coming_footage(

@@ -184,7 +184,8 @@ impl Play {
         })
         .ok()?;
         let formats = MediaFormats::from_formats([Arc::new(slow.clone()) as Arc<dyn MediaFormat>]);
-        let library = Arc::new(MediaLibrary::new(formats, Arc::new(FrameCache::new(cache))));
+        let library = MediaLibrary::new(formats, Arc::new(FrameCache::new(cache)));
+        let library = Arc::new(library.rests_anywhere());
         let media = bae_render::footage::share_library(&gpu, &library);
         let dir = tempfile::tempdir().unwrap();
         let mut h = Harness::new();
@@ -241,8 +242,21 @@ impl Play {
         })
     }
 
-    /// Whether the picture of `frame` is there.
+    /// Whether the picture of `frame` is there, while the comp plays.
     fn shows(&mut self, frame: i64, resolution: u32) -> bool {
+        self.asks(frame, self.range, resolution)
+    }
+
+    /// Whether it is there, while nothing plays.
+    fn stands(&mut self, frame: i64) -> bool {
+        let [at, next] = [frame, frame + 1].map(|frame| RATE.frame_to_time(frame));
+        let shown = self.asks(frame, TimeRange::new(at, next), 1);
+        let plays = TimeRange::new(at, self.range.end);
+        self.worker.starts_with(Some(plays));
+        shown
+    }
+
+    fn asks(&mut self, frame: i64, range: TimeRange, resolution: u32) -> bool {
         for e in self.registry.snapshot() {
             if e.texture.is_some() && e.display_handle.is_none() {
                 self.registry.set_display_handle(e.id, Some(e.id.raw()));
@@ -255,7 +269,7 @@ impl Play {
             &self.comp,
             time,
             RATE,
-            self.range,
+            range,
             false,
             0,
             [resolution; 2],
@@ -263,6 +277,16 @@ impl Play {
             &self.h.ctx,
         );
         shown.is_some_and(|(_, at, _)| at == time)
+    }
+
+    /// How often each still picture was read.
+    fn stills_read(&self) -> Vec<u32> {
+        let reads = self.slow.reads.lock().unwrap();
+        let stills = reads.iter().filter(|((path, _), _)| {
+            let kind = path.extension().and_then(|e| e.to_str());
+            kind == Some("still")
+        });
+        stills.map(|(_, n)| *n).collect()
     }
 
     fn reads(&self) -> (u32, usize, u32) {
@@ -374,14 +398,6 @@ fn the_pictures_of_a_shot_are_ready_before_it_plays() {
     };
     // Room for a few frames: those drawn ahead do not get to the next shot.
     play.worker.set_ram_budget(8 * 160 * 90 * 4);
-    let read = |play: &Play| {
-        let reads = play.slow.reads.lock().unwrap();
-        let stills = reads.iter().filter(|((path, _), _)| {
-            let kind = path.extension().and_then(|e| e.to_str());
-            kind == Some("still")
-        });
-        stills.map(|(_, n)| *n).collect::<Vec<u32>>()
-    };
     let deadline = super::hang_deadline();
     for frame in 0..=20 {
         while !play.shows(frame, 1) {
@@ -389,9 +405,9 @@ fn the_pictures_of_a_shot_are_ready_before_it_plays() {
             std::thread::sleep(Duration::from_millis(1));
         }
     }
-    while read(&play).len() < STILLS {
+    while play.stills_read().len() < STILLS {
         assert!(play.shows(20, 1) || Instant::now() < deadline);
-        assert!(Instant::now() < deadline, "{:?}", read(&play));
+        assert!(Instant::now() < deadline, "{:?}", play.stills_read());
         std::thread::sleep(Duration::from_millis(1));
     }
     let drawn = |play: &Play| play.worker.saved_in_ram(RATE.frame_to_time(SHOT));
@@ -422,5 +438,58 @@ fn the_pictures_of_a_shot_are_ready_before_it_plays() {
             std::thread::sleep(Duration::from_millis(1));
         }
     }
-    assert_eq!(read(&play), [1; STILLS]);
+    assert_eq!(play.stills_read(), [1; STILLS]);
+}
+
+/// Before the user plays, the pictures that show within three seconds of the time indicator
+/// are decoded; no others are, and none again once it plays.
+#[test]
+fn the_pictures_playback_starts_with_are_decoded_before_it() {
+    const SHOT: i64 = 45;
+    const STILLS: usize = 12;
+    let slow = Slow {
+        link: Arc::new(Link {
+            rate: 1e12,
+            free: Mutex::new(Instant::now()),
+        }),
+        bytes: 1,
+        decode: Duration::from_millis(5),
+        size: [160, 90],
+        frames: SHOT as u64,
+        still: 160,
+        reads: Arc::default(),
+    };
+    // They show after 4.5 seconds.
+    let Some(mut play) = Play::new(slow, 4, [1, STILLS as u32], 64 << 20) else {
+        return;
+    };
+    play.worker.set_ram_budget(8 * 160 * 90 * 4);
+    let deadline = super::hang_deadline();
+    let stand = |play: &mut Play, frame: i64| {
+        let mut looked = false;
+        while !looked {
+            assert!(Instant::now() < deadline, "{}", play.worker.debug_state());
+            looked = play.stands(frame) && play.worker.looks_at_rest();
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    };
+    stand(&mut play, 0);
+    std::thread::sleep(Duration::from_millis(300));
+    assert!(play.stills_read().is_empty());
+    stand(&mut play, 60);
+    while play.stills_read().len() < STILLS {
+        assert!(Instant::now() < deadline, "{:?}", play.stills_read());
+        play.stands(60);
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    let shot = 3 * SHOT;
+    let drawn = |play: &Play| play.worker.saved_in_ram(RATE.frame_to_time(shot));
+    assert!(!drawn(&play), "the shot was drawn already");
+    for frame in 60..shot + 10 {
+        while !play.shows(frame, 1) {
+            assert!(Instant::now() < deadline, "frame {frame}");
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    }
+    assert_eq!(play.stills_read(), [1; STILLS]);
 }

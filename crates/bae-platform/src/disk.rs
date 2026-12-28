@@ -98,6 +98,48 @@ pub fn on_network_volume(path: &Path) -> bool {
     }
 }
 
+/// Whether the contents of the file at `path` are not on this computer: a cloud drive
+/// (OneDrive, iCloud) shows it and fetches it as soon as somebody reads it. Asking fetches
+/// nothing. Touches the disk: not on the UI thread.
+pub fn only_in_cloud(path: &Path) -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        use std::os::macos::fs::MetadataExt;
+        /// `SF_DATALESS` of `sys/stat.h`.
+        const DATALESS: u32 = 0x4000_0000;
+        std::fs::metadata(path).is_ok_and(|file| file.st_flags() & DATALESS != 0)
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::ffi::OsStrExt;
+        use windows_sys::Win32::Foundation::INVALID_HANDLE_VALUE;
+        use windows_sys::Win32::Storage::FileSystem::{
+            FILE_ATTRIBUTE_OFFLINE, FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS,
+            FILE_ATTRIBUTE_RECALL_ON_OPEN, FindClose, FindFirstFileW, WIN32_FIND_DATAW,
+        };
+        const AWAY: u32 = FILE_ATTRIBUTE_OFFLINE
+            | FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS
+            | FILE_ATTRIBUTE_RECALL_ON_OPEN;
+        let path: Vec<_> = path.as_os_str().encode_wide().chain(Some(0)).collect();
+        // SAFETY: plain numbers, for which zero is a value.
+        let mut entry: WIN32_FIND_DATAW = unsafe { std::mem::zeroed() };
+        // What the folder says of it: opening the file itself could fetch it.
+        // SAFETY: `path` is NUL-terminated and `entry` writable for the call.
+        let found = unsafe { FindFirstFileW(path.as_ptr(), &mut entry) };
+        if found == INVALID_HANDLE_VALUE {
+            return false;
+        }
+        // SAFETY: the handle was just made and is closed once.
+        unsafe { FindClose(found) };
+        entry.dwFileAttributes & AWAY != 0
+    }
+    #[cfg(not(any(target_os = "macos", windows)))]
+    {
+        let _ = path;
+        false
+    }
+}
+
 /// Why writing a file failed, in the terms a user can act on. Saving a project
 /// (the app's `file_error`) and the Render Queue (bae-ui-motion) classify write
 /// errors with it, so both call the same failure the same thing; each words its
@@ -190,6 +232,27 @@ pub fn win32_error(hresult: i32) -> Option<u32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_file_that_is_here_is_not_only_in_the_cloud() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("一 [2].psd");
+        assert!(!only_in_cloud(&path), "there is none");
+        std::fs::write(&path, "8BPS").unwrap();
+        assert!(!only_in_cloud(&path));
+        #[cfg(windows)]
+        {
+            use std::os::windows::ffi::OsStrExt;
+            use windows_sys::Win32::Storage::FileSystem::{
+                FILE_ATTRIBUTE_OFFLINE, SetFileAttributesW,
+            };
+            let name: Vec<_> = path.as_os_str().encode_wide().chain(Some(0)).collect();
+            // SAFETY: `name` is NUL-terminated.
+            let set = unsafe { SetFileAttributesW(name.as_ptr(), FILE_ATTRIBUTE_OFFLINE) };
+            assert_ne!(set, 0);
+            assert!(only_in_cloud(&path));
+        }
+    }
 
     #[test]
     fn write_errors_are_classified_by_kind() {
