@@ -1,0 +1,46 @@
+== import_from_ae: as it should be
+RESULT ok  the welcome page offers the import: ['Import from After Effects...']
+RESULT ok  its link opens the window
+RESULT ok  Ctrl+K opens Composition Settings before the import
+RESULT ok  Ctrl+F7 does not
+RESULT ok  File > Import from After Effects opens the window
+RESULT ok  it lists the panel of the script that was open in After Effects
+RESULT ok  it lists the workspaces: ['Grading']
+RESULT ok  the import is done
+RESULT ok  it says what was left out: ['Workspaces: the panel “com.example.library”']
+RESULT ok  the timeline begins at 0.61 of the height, in After Effects at 0.60
+RESULT ok  the stack begins at 0.80 of the width, in After Effects at 0.80
+RESULT ok  the panel of the script is open
+RESULT ok  Ctrl+F7, the user's key in After Effects, opens Composition Settings
+RESULT ok  the preferences changed in After Effects are BAE's
+RESULT ok  the template made in After Effects is there
+RESULT ok  the project opened last in After Effects is a recent one
+RESULT ok  After Effects' defaults are left alone
+RESULT ok  BAE has written what it took over: ['config\\preferences.json', 'config\\render-queue-templates.json', 'state\\ae-import.json', 'state\\recent-projects.json', 'state\\window.json', 'state\\workspaces.json']
+RESULT ok  after Put Back Ctrl+F7 does that no longer
+RESULT ok  the panels are where they were before the import
+RESULT ok  BAE's settings are what they were before the import: []
+RESULT ok  After Effects' files are untouched
+== import_from_ae: as it should be
+RESULT ok  the welcome page offers the import: ['从 After Effects 导入...']
+RESULT ok  its link opens the window
+RESULT ok  Ctrl+K opens Composition Settings before the import
+RESULT ok  Ctrl+F7 does not
+RESULT ok  File > Import from After Effects opens the window
+RESULT ok  it lists the panel of the script that was open in After Effects
+RESULT ok  it lists the workspaces: ['调色']
+RESULT ok  the import is done
+RESULT ok  it says what was left out: ['工作区里的“com.example.library”面板']
+RESULT ok  the timeline begins at 0.61 of the height, in After Effects at 0.60
+RESULT ok  the stack begins at 0.80 of the width, in After Effects at 0.80
+RESULT ok  the panel of the script is open
+RESULT ok  Ctrl+F7, the user's key in After Effects, opens Composition Settings
+RESULT ok  the preferences changed in After Effects are BAE's
+RESULT ok  the template made in After Effects is there
+RESULT ok  the project opened last in After Effects is a recent one
+RESULT ok  After Effects' defaults are left alone
+RESULT ok  BAE has written what it took over: ['config\\preferences.json', 'config\\render-queue-templates.json', 'state\\ae-import.json', 'state\\recent-projects.json', 'state\\window.json', 'state\\workspaces.json']
+RESULT ok  after Put Back Ctrl+F7 does that no longer
+RESULT ok  the panels are where they were before the import
+RESULT ok  BAE's settings are what they were before the import: []
+RESULT ok  After Effects' files are untouched

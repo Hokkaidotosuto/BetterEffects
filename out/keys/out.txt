@@ -1,0 +1,18 @@
+window -8 -8 1928 1040 in front: True
+prepared after 25 s
+comp: {"changed":["/comps","/comps/New","/comps/New/layers","/comps/New/layers/Solid","/assets","/assets/solids","/assets/solids/Solid"],"ok":true,"output":{"name":"script","result":"New"},"sublayers":["roo {"changed":[],"ok":true,"output":{"name":"script","result":"New"},"sublayers":[]}
+RESULT ok  before Ctrl+K: ['Cancel', 'OK']
+RESULT BAD before F5: []
+config\Keyboard Shortcuts\My Keys (After Effects).txt b'{\n  "kind": "bae-keyboard-shortcuts",\n  "version": 1,\n  "keymap": "ae",\n  "add": [\n    {\n      "chord": "F5",\n      "action": "motion.comp.composition_settings"\n    }\n  ],\n  "remove": [\n    {\n      "chord": "Cmd+K"\n    }\n  ]\n}\n'
+keymaps: {"ae": {"add": [{"chord": "F5", "action": "motion.comp.composition_settings"}], "remove": [{"chord": "Cmd+K"}]}} {"ae": "My Keys (After Effects).txt"} active user:1
+RESULT ok  imported F5: ['Cancel', 'OK']
+RESULT BAD imported Ctrl+K: []
+RESULT BAD clicked the comp, F5: []
+config\Keyboard Shortcuts\My Keys (After Effects).txt b'{\n  "kind": "bae-keyboard-shortcuts",\n  "version": 1,\n  "keymap": "ae",\n  "add": [\n    {\n      "chord": "F5",\n      "action": "motion.comp.composition_settings"\n    }\n  ],\n  "remove": [\n    {\n      "chord": "Cmd+K"\n    }\n  ]\n}\n'
+keymaps: {"ae": {"add": [{"chord": "F5", "action": "motion.comp.composition_settings"}], "remove": [{"chord": "Cmd+K"}]}} {"ae": "My Keys (After Effects).txt"} active motion
+RESULT ok  only shortcuts, F5: ['Cancel', 'OK']
+to close: [('My Panel · Close Panel', 1, 405, 10, 415)] ['Close', 'Project · Close Panel', 'Effect Controls (none) · Close Panel', 'My Panel · Close Panel', 'Composition New · Close Panel', 'Layer (none) · Close Panel', 'Timeline New · Close']
+RESULT ok  ASK: the script's panel is closed after the import
+RESULT ok  ASK: Put Back asks first: ['Put Back deletes the 2 workspaces that were imported, also what you changed in them since: Cutting.']
+RESULT ok  ASK: Cancel leaves everything as it is
+RESULT ok  ASK: Put Back in the question does it: ['BAE is as it was before the import.']

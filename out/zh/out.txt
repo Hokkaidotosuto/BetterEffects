@@ -1,0 +1,31 @@
+window -8 -8 1928 1040 in front: True
+RESULT ok  the welcome page offers the import: ['从 After Effects 导入...']
+RESULT ok  its link opens the window
+prepared after 15 s
+comp: {"changed":["/comps","/comps/New","/comps/New/layers","/comps/New/layers/Solid","/assets","/assets/solids","/assets/solids/Solid"],"ok":true,"output":{"name":"script","result":"New"},"sublayers":["roo {"changed":[],"ok":true,"output":{"name":"script","result":"New"},"sublayers":[]}
+panels: COMError(-2147220991, 'An event was unable to invoke any of the subscribers', (N
+RESULT ok  Ctrl+K opens Composition Settings before the import
+nothing says “取消”: ['System', 'System', 'Minimize', 'Restore', 'Close', 'Application', '文件(F)', '编辑(E)', '合成(C)', '图层(L)', '效果(T)', '动画(A)', '视图(V)', '窗口', '帮助(H)', '主目录', '选取工具', '手形工具', '缩放工具', '绕光标旋转工具', '在光标下移动工具', '向光标方向推拉镜头工具', '旋转工具', '向后平移（锚点）工具', '矩形工具', '立方体工具', '钢笔工具', '横排文字工具', '画笔工具', '仿制图章工具', '橡皮擦工具', '对象遮罩工具', '人偶位置控点工具', '本地轴模式', '世界轴模式', '视图轴模式', '对齐', '沿扩展到图层边界以外的边缘对齐', '对齐并显示折叠合成和文本图层内的特性', '默认', '审阅', '学习', '小屏幕', '标准', '库', '所有面板', '工作区菜单', '调整面板大小 · 项目 / 合成 New', '调整面板大小 · 项目 / 时间轴 New', '调整面板大小 · 项目 / 预览', '调整面板大小 · 预览 / 属性: 无选择项', '项目', '项目 · 关闭面板', '项目 · 面板菜单', '效果控件 （无）', '效果控件 （无） · 关闭面板', '项目 · 面板组', '项目', '搜索', '项目面板列 · 名称', '项目面板列 · 标签', '项目面板列 · 类型', '项目面板列 · 大小', '项目面板列 · 帧速率', 'New', '纯色', 'Solid', '项目条目', '滚动项目面板列', '解释素材', '新建文件夹', '新建合成', '单击以打开“项目设置”并调整项目渲染设置。', '项目设置', '删除', '合成 New', '合成 New · 关闭面板', '合成 New · 锁定', '合成 New · 面板菜单', '合成 New · 面板组', '合成 New', '合成', '合成导航器: New', '放大率', '(100%)', '(完整)', '快速预览', '切换透明网格', '切换蒙版和形状路径可见性', '目标区域', '选择网格和参考线选项', '显示通道和色彩管理设置', '重置曝光度', '调整曝光度', '拍摄快照', '显示快照', '预览时间（单击可更改当前时间）', '时间轴 New', '时间轴 New · 关闭', '时间轴 New · 面板菜单', '时间轴 New · 面板组', '时间轴 New', '时间轴图层列表宽度', '当前时间', '搜索', '图表编辑器', '合成微型流程图', '启用运动模糊', '启用帧混合', '隐藏消隐图层', '草图 3D', '时间轴列', '列宽 · A/V 功能', '列宽 · 标签', '列宽 · #', '列宽 · 源名称', '列宽 · 开关', '列宽 · 父级和链接', '时间导航器范围', '时间标尺', '工作区域', '工作区域开头', '工作区域结尾', '合成标记素材箱', '时间轴图层列表', '时间图表', '图层 1“Solid” · 视频', '图层 1“Solid” · 单独', '图层 1“Solid” · 锁定', '图层 1“Solid” · 标签', '图层 1“Solid” · 展开', '图层 1“Solid”', '图层 1“Solid” · 消隐', '图层 1“Solid” · 折叠变换', '图层 1“Solid” · 运动模糊', '图层 1“Solid” · 调整图层', '图层 1“Solid” · 3D 图层', '图层 1“Solid” · 质量和采样 · 最佳', '图层 1“Solid” · 父级关联器', '图层 1“Solid” · 父级和链接', '图层 1“Solid” · 持续时间条', '展开或折叠“图层切换”窗格', '展开或折叠“转换控制”窗格', '展开或折叠“入点”/“出点”/“持续时间”/“伸缩”窗格', '展开或折叠渲染时间窗格', '切换开关/模式', '缩放', '预览', '预览 · 关闭面板', '预览 · 面板菜单', '预览 · 面板组', '预览', '第一帧', '上一帧', '播放/停止', '下一帧', '最后一帧', '属性: 无选择项', '属性: 无选择项 · 面板菜单', '属性: 无选择项', '调整面板大小 · 属性: 无选择项', '对齐', '音频', '效果和预设']
+RESULT ok  Ctrl+F7 does not
+before: {'项目 ·': (52.0, 97.0), '合成 New ·': (454.0, 97.0), '时间轴 New ·': (85.0, 746.0), '预览 ·': (1654.0, 97.0), '属性: 无选择项 ·': (1892.0, 153.0)}
+RESULT ok  File > Import from After Effects opens the window
+RESULT ok  it lists the panel of the script that was open in After Effects
+RESULT ok  it lists the workspaces: ['调色']
+RESULT ok  the import is done
+RESULT ok  it says what was left out: ['工作区里的“com.example.library”面板']
+imported: {'项目 ·': (52.0, 97.0), 'My Panel ·': (75.0, 410.0), '合成 New ·': (594.0, 97.0), '时间轴 New ·': (85.0, 666.0), '字符 ·': (1892.0, 123.0), '对齐 ·': (1892.0, 582.0)}
+RESULT ok  the timeline begins at 0.61 of the height, in After Effects at 0.60
+RESULT ok  the stack begins at 0.80 of the width, in After Effects at 0.80
+RESULT ok  the panel of the script is open
+RESULT ok  Ctrl+F7, the user's key in After Effects, opens Composition Settings
+RESULT ok  the preferences changed in After Effects are BAE's
+RESULT ok  the template made in After Effects is there
+RESULT ok  the project opened last in After Effects is a recent one
+RESULT ok  After Effects' defaults are left alone
+RESULT ok  BAE has written what it took over: ['config\\preferences.json', 'config\\render-queue-templates.json', 'state\\ae-import.json', 'state\\recent-projects.json', 'state\\window.json', 'state\\workspaces.json']
+put back: {'项目 ·': (52.0, 97.0), '合成 New ·': (454.0, 97.0), '时间轴 New ·': (85.0, 746.0), '预览 ·': (1654.0, 97.0), '属性: 无选择项 ·': (1892.0, 153.0)}
+nothing says “取消”: ['System', 'System', 'Minimize', 'Restore', 'Close', 'Application', '文件(F)', '编辑(E)', '合成(C)', '图层(L)', '效果(T)', '动画(A)', '视图(V)', '窗口', '帮助(H)', '主目录', '选取工具', '手形工具', '缩放工具', '绕光标旋转工具', '在光标下移动工具', '向光标方向推拉镜头工具', '旋转工具', '向后平移（锚点）工具', '矩形工具', '立方体工具', '钢笔工具', '横排文字工具', '画笔工具', '仿制图章工具', '橡皮擦工具', '对象遮罩工具', '人偶位置控点工具', '本地轴模式', '世界轴模式', '视图轴模式', '对齐', '沿扩展到图层边界以外的边缘对齐', '对齐并显示折叠合成和文本图层内的特性', '默认', '审阅', '学习', '小屏幕', '标准', '库', '所有面板', '工作区菜单', '调整面板大小 · 项目 / 合成 New', '调整面板大小 · 项目 / 时间轴 New', '调整面板大小 · 项目 / 预览', '调整面板大小 · 预览 / 属性: 无选择项', '项目', '项目 · 关闭面板', '项目 · 面板菜单', '效果控件 （无）', '效果控件 （无） · 关闭面板', '项目 · 面板组', '项目', '搜索', '项目面板列 · 名称', '项目面板列 · 标签', '项目面板列 · 类型', '项目面板列 · 大小', '项目面板列 · 帧速率', 'New', '纯色', 'Solid', '项目条目', '滚动项目面板列', '解释素材', '新建文件夹', '新建合成', '单击以打开“项目设置”并调整项目渲染设置。', '项目设置', '删除', '合成 New', '合成 New · 关闭面板', '合成 New · 锁定', '合成 New · 面板菜单', '合成 New · 面板组', '合成 New', '合成', '合成导航器: New', '放大率', '(100%)', '(完整)', '快速预览', '切换透明网格', '切换蒙版和形状路径可见性', '目标区域', '选择网格和参考线选项', '显示通道和色彩管理设置', '重置曝光度', '调整曝光度', '拍摄快照', '显示快照', '预览时间（单击可更改当前时间）', '时间轴 New', '时间轴 New · 关闭', '时间轴 New · 面板菜单', '时间轴 New · 面板组', '时间轴 New', '时间轴图层列表宽度', '当前时间', '搜索', '图表编辑器', '合成微型流程图', '启用运动模糊', '启用帧混合', '隐藏消隐图层', '草图 3D', '时间轴列', '列宽 · A/V 功能', '列宽 · 标签', '列宽 · #', '列宽 · 源名称', '列宽 · 开关', '列宽 · 父级和链接', '时间导航器范围', '时间标尺', '工作区域', '工作区域开头', '工作区域结尾', '合成标记素材箱', '时间轴图层列表', '时间图表', '图层 1“Solid” · 视频', '图层 1“Solid” · 单独', '图层 1“Solid” · 锁定', '图层 1“Solid” · 标签', '图层 1“Solid” · 展开', '图层 1“Solid”', '图层 1“Solid” · 消隐', '图层 1“Solid” · 折叠变换', '图层 1“Solid” · 运动模糊', '图层 1“Solid” · 调整图层', '图层 1“Solid” · 3D 图层', '图层 1“Solid” · 质量和采样 · 最佳', '图层 1“Solid” · 父级关联器', '图层 1“Solid” · 父级和链接', '图层 1“Solid” · 持续时间条', '展开或折叠“图层切换”窗格', '展开或折叠“转换控制”窗格', '展开或折叠“入点”/“出点”/“持续时间”/“伸缩”窗格', '展开或折叠渲染时间窗格', '切换开关/模式', '缩放', '预览', '预览 · 关闭面板', '预览 · 面板菜单', '预览 · 面板组', '预览', '第一帧', '上一帧', '播放/停止', '下一帧', '最后一帧', '属性: 无选择项', '属性: 无选择项 · 面板菜单', '属性: 无选择项', '调整面板大小 · 属性: 无选择项', '对齐', '音频', '效果和预设']
+RESULT ok  after Put Back Ctrl+F7 does that no longer
+RESULT ok  the panels are where they were before the import
+RESULT ok  BAE's settings are what they were before the import: []
+RESULT ok  After Effects' files are untouched
