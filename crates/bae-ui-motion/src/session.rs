@@ -19,9 +19,12 @@ use bae_motion::query::{self, CompInfo};
 /// What the timeline reveals under a layer (AE U / UU / P S R T A).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Reveal {
-    /// U: properties with keyframes or expressions.
+    /// U: properties with keyframes.
+    Keyframed,
+    /// Animation ▸ Reveal Properties with Animation: keyframes or expressions.
     Animated,
-    /// UU: properties whose value differs from the default.
+    /// UU: properties with keyframes, an expression or another value than a
+    /// new layer, mask or effect has.
     Modified,
     /// P, S, R, T, A (Shift adds): exactly these layer attributes.
     Attrs(Vec<String>),
@@ -738,10 +741,16 @@ pub struct Session {
     /// stage revision, cached spans.
     pub(crate) cached_preview: Option<(PrimPath, u64, Vec<TimeRange>)>,
     pub reveal: HashMap<PrimPath, Reveal>,
+    /// The properties whose expression text the Timeline shows (AE keeps it
+    /// under an arrow of the property, closed until asked for).
+    pub(crate) open_expressions: HashSet<(PrimPath, String)>,
     /// The project revision and selection sizes [`Session::sync`] last
     /// checked the selections against (each panel syncs every frame).
     validated: Option<(u64, [usize; 7])>,
     pub(crate) reveal_style_groups: Vec<String>,
+    /// Layers a key has closed (U, P … a second time): the Timeline twirls them
+    /// closed next frame, also those that were open before it (AE).
+    pub(crate) close_layers: Vec<PrimPath>,
     pub scrub: Option<Scrub>,
     /// The layers being dragged in a viewer, by the viewers drawn in this UI
     /// pass ([`Session::animate_peers`] empties it before).
@@ -962,8 +971,10 @@ impl Session {
             project_search: _,
             cached_preview: _,
             reveal: _,
+            open_expressions: _,
             validated: _,
             reveal_style_groups: _,
+            close_layers: _,
             scrub: _,
             moving_layers: _,
             remote_drags: _,
@@ -1265,6 +1276,13 @@ impl Session {
             || !self.layer_clipboard.is_empty()
             || !self.content_clipboard.is_empty()
             || !self.expression_clipboard.is_empty()
+    }
+
+    /// Starts writing an expression: the Timeline shows its text and focuses it.
+    pub(crate) fn edit_expression(&mut self, path: &PrimPath, attr: &str) {
+        let property = (path.clone(), attr.to_owned());
+        self.open_expressions.insert(property.clone());
+        self.focus_expression = Some((property.0, property.1, Instant::now()));
     }
 
     /// Puts expressions on the clipboard; the other clipboards empty, so Paste
@@ -1891,6 +1909,7 @@ impl Session {
             })
             .collect();
         self.reveal.retain(|l, _| stage.has_prim(l));
+        self.open_expressions.retain(|(p, _)| stage.has_prim(p));
         self.selected_props
             .retain(|(p, _)| stage.has_prim(p) && query::locked_layer_of(stage, p).is_none());
         self.graph_set.retain(|(p, _)| stage.has_prim(p));

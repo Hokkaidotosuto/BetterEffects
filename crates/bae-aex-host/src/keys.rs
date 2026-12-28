@@ -27,7 +27,8 @@ impl PartialEq for KeySet {
 }
 
 /// A layer stream's keyframes, by layer time, in BAE's values
-/// ([`crate::ipc::stream_numbers`] of them is AE's); a marker's value says nothing.
+/// ([`crate::ipc::stream_numbers`] of them is AE's); a marker's is a
+/// [`crate::ipc::Marker`] as JSON.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct StreamKeys {
     /// The AEGP_LayerStream.

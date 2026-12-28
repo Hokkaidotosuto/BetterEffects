@@ -6,7 +6,7 @@ use bae_aex_host::ipc::{Dialog, DialogResult, KeptData};
 pub use bae_aex_host::ipc::{DialogAction, ParamControls, ParamUi};
 use bae_aex_host::ui::UiAnswer;
 use bae_model::{PrimType, Stage, effect::param_attr};
-use bae_render::{AnimEvaluator, CompEvaluator, graph::CompFrames};
+use bae_render::{AnimEvaluator, graph::CompFrames};
 use serde_json::json;
 use std::sync::atomic::Ordering;
 
@@ -430,6 +430,10 @@ impl AexEffect {
                 .ok_or("invalid effect parameter index")
         };
         let source = stage.prim(&effect).ok_or("missing effect")?;
+        if result.again && result.values.is_empty() && result.kept.is_none() {
+            // (What changed of it draws its frames again by itself.)
+            self.again(self.ours.clone());
+        }
         let mut parameters = Vec::new();
         for (index, value) in result.values {
             let p = descriptor(index)?;
@@ -552,7 +556,7 @@ pub fn run(
     let mut eval = AnimEvaluator::new(base);
     // (The time may be before or after the layer: AE asks the plug-in then too.)
     let scene = eval
-        .evaluate_beyond(stage, &comp, time, &layer)
+        .evaluate_around(stage, &comp, time, &layer)
         .map_err(|e| e.to_string())?;
     let index = scene
         .layers
@@ -595,11 +599,15 @@ pub fn run(
         stage,
         evaluator: &mut eval,
     };
-    let layers = bae_render::graph::scene_layers(
+    let mut layers = bae_render::graph::scene_layers(
         &scene,
         Some(&frames),
         bae_render::effect::LayerDetail::Trees,
     );
+    // (Those the effect does not read are not drawn, and so are none of them active there.)
+    for l in &mut layers {
+        l.active = (l.in_point..l.out_point).contains(&time);
+    }
     let facts = frames.comp_facts(&comp);
     let keys = frames.parameter_keys(&effect, &[]);
     // BeforeEffect already places text and shapes in the composition. Use

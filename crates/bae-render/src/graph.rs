@@ -747,6 +747,9 @@ pub(crate) struct EffectSamples {
     pub paths: Vec<RenderMask>,
     pub history: Vec<(Time, RenderEffect)>,
     pub history_at: Vec<crate::effect::AtTime>,
+    pub moments: Vec<crate::effect::Moment>,
+    /// [`EffectParams::masks_move`].
+    pub masks_move: bool,
     pub ahead: Vec<Time>,
     /// How many of the node's layers, the last ones, it only starts coming
     /// frames with ([`Effect::starts_ahead`]).
@@ -1387,6 +1390,11 @@ pub trait CompFrames {
 
     /// Whether a sampled control may vary with time.
     fn animated_controls(&self, _effect: &PrimPath, _ids: &[u32]) -> bool {
+        true
+    }
+
+    /// Whether anything of a mask may vary with time.
+    fn moves(&self, _mask: &PrimPath) -> bool {
         true
     }
 
@@ -6731,8 +6739,13 @@ impl Builder<'_, '_> {
                 }
             }
         }
+        let moments = self.moments(comp, layer, &*effect, &params, &mut h)?;
+        let masks_move = !paths.is_empty()
+            && effect.uses_comp_layers()
+            && (self.frames.as_ref()).is_some_and(|f| paths.iter().any(|m| f.moves(&m.path)));
         let samples = (!paths.is_empty()
             || !history.is_empty()
+            || !moments.is_empty()
             || !parameter_samples.is_empty()
             || !tracks.is_empty()
             || !ahead.is_empty()
@@ -6743,6 +6756,8 @@ impl Builder<'_, '_> {
                     paths,
                     history,
                     history_at,
+                    moments,
+                    masks_move,
                     parameter_samples,
                     parameter_keys,
                     document,
@@ -7508,7 +7523,10 @@ impl Builder<'_, '_> {
                 Some(Content::Comp(nested.clone()))
             }
             LayerContent::Custom(custom) => match self.sources.custom(custom) {
-                Ok(source) => Some(Content::Source(source, layer.time)),
+                Ok(source) => {
+                    self.incomplete |= source.unfinished();
+                    Some(Content::Source(source, layer.time))
+                }
                 // Drawn again when it is ready (the frame is not kept).
                 Err(error) if error.is_warming_up() => {
                     self.incomplete = true;
@@ -7520,6 +7538,42 @@ impl Builder<'_, '_> {
                 }
             },
         })
+    }
+
+    /// The comp at the times the effect asks for ([`Effect::scene_times`]).
+    fn moments(
+        &mut self,
+        comp: &RenderComp,
+        layer: &RenderLayer,
+        effect: &dyn Effect,
+        params: &EffectParams<'_>,
+        h: &mut FxHasher,
+    ) -> Result<Vec<crate::effect::Moment>, RenderError> {
+        if !effect.uses_comp_layers() {
+            return Ok(Vec::new());
+        }
+        let mut moments = Vec::new();
+        for time in effect.scene_times(params) {
+            let Some(frames) = self.frames.as_mut() else {
+                break;
+            };
+            self.time_dependent = true;
+            let Some(then) = frames.comp_at(&comp.path, time)? else {
+                continue;
+            };
+            let own = then.layers.iter().find(|l| l.path == layer.path);
+            let masks = own.map_or(Vec::new(), |l| effect_paths(effect, params, &then, l));
+            let layers = self.scene_for(&then, effect);
+            time.hash(h);
+            hash_scene_layers(&layers, h);
+            masks.iter().for_each(|m| m.hash_into(h));
+            moments.push(crate::effect::Moment {
+                time,
+                layers,
+                masks,
+            });
+        }
+        Ok(moments)
     }
 
     /// An effect's own animated controls at the times it asks for

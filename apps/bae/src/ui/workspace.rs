@@ -315,6 +315,7 @@ pub fn plugin_notice_template(kind: bae_plugin::NoticeKind) -> &'static str {
             "{plugin} took {detail} of memory and was stopped before the computer ran out: try \
              smaller settings."
         }
+        K::Says => "{plugin} says: {detail}",
     }
 }
 

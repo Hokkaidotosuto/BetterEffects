@@ -243,7 +243,7 @@ impl CreateLayerParams {
     }
 }
 
-pub(crate) fn source_size_and_duration(
+pub fn source_size_and_duration(
     stage: &Stage,
     source: &PrimPath,
 ) -> Option<([f64; 2], Option<Time>)> {

@@ -387,7 +387,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test: [paste_keys, press_keys, use_mouse, quiet_scripts, change_scale, own_folders, import_from_ae, auto_save, panel_checks, covered_panel]
+        test: [paste_keys, press_keys, use_mouse, quiet_scripts, change_scale, own_folders, import_from_ae, auto_save, panel_checks, covered_panel, reveal_keys, fill_expressions]
     steps:
       - uses: actions/checkout@v4
 

@@ -412,14 +412,15 @@ impl FileAudio {
     /// Opens the first audio stream, retaining a streaming decoder for seeks.
     pub fn open(path: &std::path::Path) -> Result<Self, MediaError> {
         let native = match NativeAudio::open(path) {
-            Ok(reader) if !reader.may_be_half() => {
+            Ok(reader) if !reader.may_be_half() && !reader.searched => {
                 let backend = Reader::Native(Box::new(reader));
                 return Ok(Self { backend });
             }
             Err(error @ MediaError::Io { .. }) => return Err(error),
             native => native,
         };
-        let core = native.as_ref().ok().map(NativeAudio::core_rate);
+        let core = native.as_ref().ok().filter(|reader| !reader.searched);
+        let core = core.map(NativeAudio::core_rate);
         let backend = match crate::system_sound::SystemSound::open(path, core) {
             Ok(reader) => Reader::System(Box::new(reader)),
             Err(system) => {
@@ -485,6 +486,10 @@ struct NativeAudio {
     at_end: bool,
     /// Encoder delay to drop (decoded frame `priming` is frame `delay`).
     priming: u64,
+    /// A movie of a kind Symphonia does not know (a transport stream), in which it searched for
+    /// a bare stream of AAC or MP3 and found one with the container's own bytes in it: only for
+    /// when nobody else can read it.
+    searched: bool,
     /// Silence before the sound, which begins later than the picture.
     delay: u64,
 }
@@ -536,7 +541,9 @@ impl NativeAudio {
         info.frame_count = counted(path, &info).or(info.frame_count);
         // A stream of AAC says nothing of it: its first packet is only there to
         // begin with (AE leaves it out too).
-        let stream = format.format_info().short_name == "aac";
+        let kind = format.format_info().short_name;
+        let stream = kind == "aac";
+        let searched = matches!(kind, "aac" | "mp1" | "mp2" | "mp3") && !is_audio_file(path);
         let trim = mp4_trim(path, info.sample_rate).unwrap_or(crate::mp4::AudioTrim {
             priming: if stream { AAC_PACKET } else { 0 },
             ..Default::default()
@@ -547,6 +554,7 @@ impl NativeAudio {
             info,
             format,
             decoder,
+            searched,
             track_id,
             time_base,
             window: Vec::new(),

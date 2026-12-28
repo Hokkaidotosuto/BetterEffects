@@ -5950,6 +5950,48 @@ fn psd_layers_are_read_and_round_trip_through_a_new_aep() {
     assert_fresh_aep_round_trip("t29");
 }
 
+/// build_art_layers.jsx: an Illustrator file imported as a composition, once with each layer on
+/// the page and once at its own size, and whole. Each item is the layer AE has, two of one name
+/// by their place; BAE's own `.aep` has the same.
+#[test]
+fn illustrator_layers_are_read_and_round_trip_through_a_new_aep() {
+    use bae_model::art_layer::ArtLayer;
+    let mut r = Run::new();
+    let report = import_aep(&mut r, "art_layers");
+    let item = |a: &PrimPath| {
+        let asset = r.stage.prim(a).unwrap();
+        let text = |key: &str| asset.value(key).and_then(|v| v.as_str().map(str::to_owned));
+        assert_eq!(text("kind").as_deref(), Some("vector"));
+        (ArtLayer::from_asset(&asset), text("name").unwrap())
+    };
+    let items: Vec<_> = report.assets.iter().map(item).collect();
+    assert_eq!(items.len(), 33);
+    // The whole file is not one of its layers.
+    let whole: Vec<_> = items.iter().filter(|(l, _)| l.is_none()).collect();
+    assert_eq!(whole, [&(None, "whole".to_owned())]);
+    let named = |name: &str, own: bool| -> Vec<&ArtLayer> {
+        let layers = items.iter().filter_map(|(l, _)| l.as_ref());
+        let mut all: Vec<_> = layers
+            .filter(|l| l.name == name && l.area.is_some() == own)
+            .collect();
+        all.sort_by_key(|l| l.index);
+        all
+    };
+    for own in [false, true] {
+        let same = named("Same", own);
+        assert_eq!(same.iter().map(|l| l.index).collect::<Vec<_>>(), [3, 4]);
+        assert!(same.iter().all(|l| l.of == Some(16)));
+        assert_eq!(named("背景", own)[0].index, 0);
+        assert_eq!(named("Stroke/线", own)[0].index, 13);
+    }
+    let area = named("Same", true)[1].area;
+    assert_eq!(area, Some([89.75, 249.75, 140.25, 280.25]));
+    let area = named("背景", true)[0].area;
+    assert_eq!(area, Some([-0.25, -0.25, 400.25, 300.25]));
+    assert!(items.iter().any(|(_, name)| name == "Clip/art_layers.ai"));
+    assert_fresh_aep_round_trip("art_layers");
+}
+
 /// The project's settings can be in an agent's sublayer (it set one of them): an
 /// AE project imported by a person brings what BAE keeps of it all the same.
 #[test]

@@ -54,7 +54,13 @@ impl Scene {
         }
         h.width = 1500.0;
         h.painted_text = Some(Vec::new());
-        h.session().lock().selected_layers.clear();
+        {
+            let session = h.session();
+            let mut s = session.lock();
+            s.selected_layers.clear();
+            s.open_expressions
+                .insert((layer.clone(), "transform:opacity".to_owned()));
+        }
         for _ in 0..3 {
             h.frame(&mut tl, Vec::new(), Modifiers::NONE);
         }
@@ -258,7 +264,9 @@ fn a_click_just_beside_a_control_deselects_nothing() {
             s.x(Column::Switches, 17.0),
         ),
         (BASE, s.x(Column::Parent, 5.0), s.end(Column::Parent, 5.0)),
-        ("Position", property - 17.0, s.end(name, 3.0)),
+        // (Left of the stopwatch only where there is an expression: its arrow.)
+        ("Opacity", property - 17.0, s.end(name, 3.0)),
+        ("Position", property - 1.0, s.end(name, 3.0)),
         ("Scale", property - 1.0, s.end(name, 3.0)),
         ("Transform", s.x(name, 12.0), s.end(name, 3.0)),
         (
@@ -268,6 +276,7 @@ fn a_click_just_beside_a_control_deselects_nothing() {
         ),
     ];
     let open = s.tl.expanded.clone();
+    let texts = s.h.session().lock().open_expressions.clone();
     let mut wrong = Vec::new();
     for (row, from, to) in spans {
         for dy in [0.0, 1.5 - ROW_H / 2.0, ROW_H / 2.0 - 1.5] {
@@ -279,6 +288,7 @@ fn a_click_just_beside_a_control_deselects_nothing() {
                 // (A menu it opened would take the next click, an arrow moves the rows.)
                 egui::Popup::close_all(&s.h.ctx);
                 s.tl.expanded.clone_from(&open);
+                s.h.session().lock().open_expressions.clone_from(&texts);
                 s.h.frame(&mut s.tl, Vec::new(), Modifiers::NONE);
                 if s.selected()[0] == 0 {
                     let from_name = x - s.x(name, 0.0);
@@ -403,7 +413,7 @@ fn a_box_begins_where_nothing_is_and_with_a_move() {
     let none = Modifiers::NONE;
     for x in [
         property + 6.0,
-        property - 8.0,
+        property + 22.0,
         s.x(Column::Switches, 8.0),
         s.end(Column::Parent, 30.0),
     ] {

@@ -149,6 +149,7 @@ mod tests {
             input: None,
             renders: Vec::new(),
             values_at: Vec::new(),
+            moments_at: Vec::new(),
             varies: None,
             mixed: None,
             whole: false,

@@ -20,6 +20,8 @@ python tools/windows/run_all.py path/to/bae.exe out paste_keys # 只跑一个
 | `paste_keys.py` | 从欢迎页打开 `.aep`，粘贴 Illustrator 复制的图形：焦点在各个面板、剪贴板里有没有文字、文字框里、读不出来的 |
 | `press_keys.py` | 快捷键按下去，工程或界面变得对不对，Ctrl+Z 能不能退回。总入口只按最常用的 25 个（`--often`，焦点在时间轴，约 10 分钟）。全部 63 个在时间轴和合成面板各按一遍要 35 分钟，手动运行 `window-full.yml` |
 | `use_mouse.py` | 鼠标做的事：拖素材、图层条、关键帧、图层次序、工作区、数值、效果、画面里的图层，双击文字改字，点色块，右键菜单，滚轮，按住空格和中键平移，菜单里新建，点各种空白处。看工程或界面对不对，Ctrl+Z 一次能不能退回。总入口只做最常用的 25 件（`--often`，约 5 分钟）；全部 58 件约 10 分钟，直接运行这个文件，不加 `--often` |
+| `reveal_keys.py` | U、UU、E、EE 按下去时间轴列出哪些属性；带十几行表达式的属性，文字框收着，点小箭头才打开。约 3 分钟 |
+| `fill_expressions.py` | 在时间轴里只用键盘写表达式：补全列表用回车、Tab、小键盘回车填，上下键换，Esc 关，移动光标以后回车是换行，Ctrl+Z 一次退掉。约 3 分钟；`--ime` 开着微软拼音 |
 | `change_scale.py` | BAE 开着时把系统缩放从 150% 改成 100%、125% 再改回来，菜单栏下面不留旧文字（#227）。会改这台电脑的缩放，跑完改回去；约 1 分半 |
 | `fetch_ahead.py` | Illustrator 现算数据要很久时：窗口到前面就先取好，取到一半按 Ctrl+V 接着等同一份，路过不取 |
 | `quiet_scripts.py` | 脚本向系统查东西时桌面上不冒出黑窗口（BAE 开着、最小化各一遍），浮动面板四边有线 |
@@ -30,6 +32,7 @@ python tools/windows/run_all.py path/to/bae.exe out paste_keys # 只跑一个
 | `panel_checks.py` | 扩展面板里的 Node：打开 `crates/bae-cep/tests/panel` 那个扩展，让它启动程序、读写文件、加密、收发 HTTP，结果和 AE 的（`expected.json`）逐项比。约半分钟 |
 | `covered_panel.py` | 两个扩展面板，一个浮动着盖住另一个的一角（#2273）：数屏幕上两种颜色各剩多少，点被盖住的地方算谁的；菜单、对话框盖上去也一样，开着对话框时页面不收点击 |
 | `test_plug_in.rs` | `own_folders.py` 用的 AE 插件：把图层涂成一种颜色 |
+| `switch_hdr.py` | BAE 开着时显示器的 HDR 开了又关：窗口换画面格式，全程录屏，看不出换过（#2505、#2554）。显示器的状态由一个文件代说，只有调试版认，所以不在总入口里，要手动给它 `target\debug\bae.exe` |
 | `plugin_windows.py` | 插件自己开的窗口：读取、画帧时不露面、不抢键盘；真在等人的（注册框、消息框）从左下角点出来，填字、点确定或关掉，插件和 BAE 都接着能用。要另给 `--plugin`（`crates/bae-aex-runner/examples/opens_windows.rs` 编出来的，改名 `.aex`），所以不在总入口里 |
 | `releases_page.py` | `update_itself.py` 用的假发布页，Mac 那边（`tools/mac/update_itself.py`）也用它 |
 | `bae_window.py` | 公用部分，不是测试 |

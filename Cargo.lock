@@ -635,8 +635,12 @@ name = "bae-agent"
 version = "0.2.5"
 dependencies = [
  "bae-anim",
+ "bae-interop-ae",
+ "bae-interop-ai",
  "bae-model",
+ "bae-motion",
  "bae-package",
+ "bae-script",
  "bae-sync",
  "parking_lot",
  "png",
@@ -1000,6 +1004,7 @@ name = "bae-model"
 version = "0.2.5"
 dependencies = [
  "blake3",
+ "flate2",
  "indexmap",
  "libc",
  "loro",

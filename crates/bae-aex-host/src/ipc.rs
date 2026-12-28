@@ -401,6 +401,23 @@ pub struct FrameContext {
     /// OCIO manages the project's colours.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ocio: Option<OcioNames>,
+    /// Some of [`Self::masks`] may be otherwise at other times.
+    #[serde(default)]
+    pub masks_move: bool,
+    /// The comp at other times the plug-in asked about before ([`PreRendered::moments_at`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub moments: Vec<Moment>,
+}
+
+/// The layers of the effect's comp and the masks of its layer at another time.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Moment {
+    /// Comp time, seconds.
+    pub time: f64,
+    /// The comp's layers then.
+    pub layers: Vec<CompLayer>,
+    /// The masks then ([`FrameContext::masks`]).
+    pub masks: Vec<MaskPath>,
 }
 
 /// What a plug-in is told of a project OCIO manages the colours of.
@@ -445,6 +462,8 @@ impl FrameContext {
             place: self.place,
             beside: self.beside.clone(),
             ocio: self.ocio.clone(),
+            masks_move: self.masks_move,
+            moments: self.moments.clone(),
         }
     }
 }
@@ -570,6 +589,35 @@ pub struct MaskPath {
     pub feathers: Vec<[f64; 7]>,
 }
 
+/// A marker of a comp or of a layer, or one a plug-in makes, as AE's marker values have it.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Marker {
+    /// In the comp's time or the layer's.
+    pub time: bae_model::Time,
+    /// How long it lasts, as a ratio (seconds).
+    pub duration: [i64; 2],
+    /// Comment, chapter, web link, frame target, cue point name.
+    pub texts: [String; 5],
+    /// The cue point's parameters: name and value.
+    pub parameters: Vec<(String, String)>,
+    /// Label colour, 0 none.
+    pub label: i32,
+    /// The cue point is one to go to, not an event.
+    pub navigation: bool,
+    /// What it lasts for is not stretched in a comp this one is nested in.
+    pub protected: bool,
+}
+
+/// How a project shows time, as far as plug-ins are told.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TimeDisplay {
+    /// In frames, not in timecode.
+    pub frames: bool,
+    /// The comp's timecode leaves numbers out, to go with the clock.
+    pub drop_frame: bool,
+}
+
 /// The default camera a comp keeps, when it is not AE's own for the comp's size.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct DefaultCamera {
@@ -591,8 +639,30 @@ pub struct DefaultCamera {
     pub blur_level: f64,
 }
 
-/// A comp as AEGP's comp queries see it.
+/// The colour space a project works in, as an ICC profile says it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct WorkingColors {
+    /// Its name, AE's where it has one.
+    pub name: String,
+    /// Red, green and blue as XYZ under a white of D50.
+    pub colorants: [[f64; 3]; 3],
+    /// From its codes to light.
+    pub curve: ToneCurve,
+}
+
+/// From a colour's code to light.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub enum ToneCurve {
+    /// 1: it is light.
+    Power(f64),
+    /// That of sRGB.
+    Srgb,
+    /// The light of codes from 0 to 1, evenly.
+    Points(Vec<u16>),
+}
+
+/// A comp as AEGP's comp queries see it.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CompInfo {
     /// Its item id.
     pub id: u32,
@@ -646,6 +716,15 @@ pub struct CompInfo {
     /// The file the project is in; none before it is saved.
     #[serde(default)]
     pub project: Option<String>,
+    /// How time is shown in it.
+    #[serde(default)]
+    pub display: TimeDisplay,
+    /// Its markers in the order of their times.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub markers: Vec<Marker>,
+    /// The project's working space, if it has one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub colors: Option<WorkingColors>,
 }
 
 /// What the effect's parameters do over time, for AE's Param Utils suite:
@@ -908,6 +987,9 @@ pub struct LayerFacts {
     pub label: i32,
     /// Its source item.
     pub source: Option<SourceItem>,
+    /// Of a light its kind (`point`, `spot` …), and the layer an environment light shows.
+    #[serde(default)]
+    pub light: Option<(String, Option<u32>)>,
 }
 
 /// A layer's source: a comp, footage or a solid.
@@ -1018,6 +1100,10 @@ pub struct PreRendered {
     /// expression at, that BAE did not send ([`ParamKeys::samples`]).
     #[serde(default)]
     pub values_at: Vec<f64>,
+    /// The comp times (seconds) it asks what the comp is at, that BAE did not send
+    /// ([`FrameContext::moments`]).
+    #[serde(default)]
+    pub moments_at: Vec<f64>,
     /// Whether its picture goes by the time itself, as the parameters are now
     /// (`NON_PARAM_VARY`, `WIDE_TIME_INPUT` after QUERY_DYNAMIC_FLAGS); `None`: it was
     /// not asked, or does not say.
@@ -1270,6 +1356,10 @@ pub struct DialogResult {
     /// What the plug-in keeps besides its parameters, if that changed.
     #[serde(default)]
     pub kept: Option<KeptData>,
+    /// Its frames are to be drawn again, whether anything of it changed or not: something
+    /// else did that they go by (`PF_OutFlag_FORCE_RERENDER`, `PF_ForceRerender`).
+    #[serde(default)]
+    pub again: bool,
 }
 
 /// Asks the user for a colour, with this title and starting from this one
@@ -1400,12 +1490,16 @@ pub enum Reply {
     Rendered,
     /// [`Self::Rendered`], but the plug-in asked for values BAE did not send, and got the
     /// nearest ones: all times it asked at ([`PreRendered::values_at`]). Or it did not
-    /// ask for these of the sounds it was sent ([`FrameContext::sounds`]).
-    RenderedAsking(Vec<f64>, Vec<SoundAsk>),
+    /// ask for these of the sounds it was sent ([`FrameContext::sounds`]). Or it asked what
+    /// the comp is at these times ([`PreRendered::moments_at`]), and was told of the frame's.
+    RenderedAsking(Vec<f64>, Vec<SoundAsk>, Vec<f64>),
     /// [`Request::Bounds`].
     Bounds(PreRendered),
     /// Done.
     Done,
+    /// [`Request::Idle`]: done, and the plug-in wants its next idle time soon, whether
+    /// something changes or not (AEGP_CauseIdleRoutinesToBeCalled).
+    IdleAgain,
     /// The plug-in or the runner failed.
     Failed(String),
     /// The plug-in asked more about the comp's layers than BAE sent (no
@@ -1547,6 +1641,9 @@ impl std::fmt::Display for RunnerError {
 
 impl std::error::Error for RunnerError {}
 
+/// How many times a frame is told of its comp at ([`FrameContext::moments`]).
+pub const MOST_MOMENTS: usize = 64;
+
 /// Before the names of the suites a plug-in that did not start asked for and
 /// BAE does not have, in what the runner says of it.
 pub const NOT_PROVIDED: &str = "it asked for suites BAE does not have: ";
@@ -1648,7 +1745,7 @@ pub fn signal_name(signal: i32) -> Option<&'static str> {
 /// `BAE_AEX_TIMING` lines) as info. Without this it went to BAE's own error
 /// output, which is no log file (none at all for the Windows app).
 /// Whether the runner said it crashed in CUDA's driver.
-fn log_runner_output(output: impl io::Read, pid: u32) -> bool {
+fn log_runner_output(output: impl io::Read, pid: u32, plugin: &Path) -> bool {
     use std::io::BufRead;
     let mut output = io::BufReader::new(output);
     let mut line = Vec::new();
@@ -1666,6 +1763,12 @@ fn log_runner_output(output: impl io::Read, pid: u32) -> bool {
         }
         let said = text.strip_prefix("bae-aex-runner: ").unwrap_or(text);
         cuda |= said.starts_with("crashed") && said.contains(" at nvcuda");
+        if let Some(message) = said.strip_prefix(TELLS_THE_USER)
+            && let Ok(message) = serde_json::from_str::<String>(message)
+            && let Some(show) = ON_MESSAGE.get()
+        {
+            show(plugin, &message);
+        }
         match runner_line_level(text) {
             tracing::Level::WARN => tracing::warn!(target: "bae_aex_runner", pid, "{said}"),
             tracing::Level::DEBUG => tracing::debug!(target: "bae_aex_runner", pid, "{said}"),
@@ -1719,6 +1822,28 @@ pub const SEEN_ENV: &str = "BAE_AEX_SEEN";
 /// (Windows): one that waits for an answer does not read that its input has ended.
 pub const ENDS_WITH_ENV: &str = "BAE_AEX_ENDS_WITH";
 
+/// What a runner's line begins with that is for the user, the text as JSON after it.
+pub const TELLS_THE_USER: &str = "tells the user: ";
+
+type OnMessage = Box<dyn Fn(&Path, &str) + Send + Sync>;
+static ON_MESSAGE: std::sync::OnceLock<OnMessage> = std::sync::OnceLock::new();
+
+/// What plug-ins tell the user (AEGP_ReportInfo) goes to `show`, with the plug-in's file.
+pub fn on_message(show: impl Fn(&Path, &str) + Send + Sync + 'static) {
+    let _ = ON_MESSAGE.set(Box::new(show));
+}
+
+/// Tells a runner the file that has what plug-ins keep in AE's preferences.
+pub const PREFERENCES_ENV: &str = "BAE_AEX_PREFERENCES";
+
+static PREFERENCES: Mutex<Option<String>> = Mutex::new(None);
+
+/// Runners started from now on keep plug-ins' preferences in `file`.
+pub fn keep_preferences_in(file: &Path) {
+    let file = file.to_string_lossy().into_owned();
+    *PREFERENCES.lock().unwrap_or_else(PoisonError::into_inner) = Some(file);
+}
+
 /// A running `bae-aex-runner`.
 pub struct Runner {
     child: Helper,
@@ -1742,6 +1867,8 @@ pub struct Runner {
     wanted: Option<std::sync::Arc<dyn Fn() -> bool + Send + Sync>>,
     /// [`Runner::take_asked`].
     asked: Vec<f64>,
+    /// [`Runner::take_moments`].
+    moments: Vec<f64>,
     /// [`Runner::take_unheard`].
     unheard: Vec<SoundAsk>,
     /// How long a plug-in may take to load.
@@ -1772,6 +1899,8 @@ pub struct Runner {
     plugin: Option<PathBuf>,
     /// Nobody sees its windows.
     unseen: bool,
+    /// [`Self::wants_idle_again`].
+    idle_again: bool,
     /// [`Self::is_for_user`].
     for_user: bool,
     /// When the user is to see a window it opens.
@@ -1816,6 +1945,13 @@ impl Runner {
         if plugin.is_some() && cuda.is_none() {
             set.push(("CUDA_VISIBLE_DEVICES", "-1"));
         }
+        let preferences = PREFERENCES
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        if let Some(file) = &preferences {
+            set.push((PREFERENCES_ENV, file));
+        }
         // Where it asks something nobody sees, nobody would ever end it.
         let bae = std::process::id().to_string();
         if cfg!(windows) && unseen {
@@ -1851,9 +1987,10 @@ impl Runner {
         // Read until the runner ends, or it would block once the pipe is
         // full.
         let (said, cuda_crashed) = channel();
+        let whose = plugin.unwrap_or(Path::new("")).to_owned();
         if let Err(e) = std::thread::Builder::new()
             .name("bae-aex-runner-log".into())
-            .spawn(move || said.send(log_runner_output(stderr, pid)))
+            .spawn(move || said.send(log_runner_output(stderr, pid, &whose)))
         {
             let _ = child.kill();
             let _ = child.wait();
@@ -1885,6 +2022,7 @@ impl Runner {
             answer_within: Duration::from_secs(60),
             wanted: None,
             asked: Vec::new(),
+            moments: Vec::new(),
             unheard: Vec::new(),
             load_timeout: LOAD_TIMEOUT,
             alone: None,
@@ -1899,6 +2037,7 @@ impl Runner {
             starting: None,
             plugin: None,
             unseen,
+            idle_again: false,
             for_user: false,
             shows: Default::default(),
             windows: Default::default(),
@@ -2524,8 +2663,8 @@ impl Runner {
             );
             return match reply {
                 Reply::Rendered => Ok(()),
-                Reply::RenderedAsking(times, unheard) => {
-                    (self.asked, self.unheard) = (times, unheard);
+                Reply::RenderedAsking(times, unheard, moments) => {
+                    (self.asked, self.unheard, self.moments) = (times, unheard, moments);
                     Ok(())
                 }
                 Reply::NeedsList if !again => {
@@ -2545,6 +2684,12 @@ impl Runner {
     /// ([`Reply::RenderedAsking`]).
     pub fn take_asked(&mut self) -> Vec<f64> {
         std::mem::take(&mut self.asked)
+    }
+
+    /// The comp times the last frame asked about and was not told of
+    /// ([`Reply::RenderedAsking`]).
+    pub fn take_moments(&mut self) -> Vec<f64> {
+        std::mem::take(&mut self.moments)
     }
 
     /// The sounds the last frame was sent and did not ask for
@@ -2589,6 +2734,7 @@ impl Runner {
         stamp: u64,
         script: &mut dyn FnMut(&str) -> ScriptOutcome,
     ) -> Result<u64, RunnerError> {
+        self.idle_again = false;
         let mut stamp = stamp;
         let request = Request::Idle {
             active_comp: active_comp.cloned(),
@@ -2600,6 +2746,10 @@ impl Runner {
         loop {
             match reply {
                 Reply::Done => return Ok(stamp),
+                Reply::IdleAgain => {
+                    self.idle_again = true;
+                    return Ok(stamp);
+                }
                 Reply::Script { source } => {
                     let result;
                     (result, stamp) = script(&source);
@@ -2611,6 +2761,11 @@ impl Runner {
                 }
             }
         }
+    }
+
+    /// Whether the plug-in asked for more in its last idle time.
+    pub fn wants_idle_again(&self) -> bool {
+        self.idle_again
     }
 
     /// `instance` is no longer used.

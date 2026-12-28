@@ -487,7 +487,7 @@ pub(crate) fn reload_footage(cx: &mut PanelContext<'_>, session: &SharedSession)
         let Some(path) = footage_file(cx.stage, &item) else {
             continue;
         };
-        if is_photoshop(&path) {
+        if is_photoshop(&path) || is_vector(&path) {
             layered.push(item);
             continue;
         }
@@ -700,7 +700,15 @@ fn replace_individual(
         return;
     }
     let mut probed = probe_selected(&[path], &defaults, sequence);
-    if let Some(file) = probed.files.pop() {
+    if let Some(mut file) = probed.files.pop() {
+        if let Some(view) = cx.stage.prim(&item)
+            && !bae_import::become_layer(&view, &mut file, &probed)
+        {
+            let why = tr("Matching layer could not be identified.");
+            let text = format!("{}\n{why}", file.path);
+            crate::dialogs::alert(cx, tr("Replace Footage File"), text);
+            return;
+        }
         auto_reload::invalidate(cx.resources, &file.path);
         let keep = crate::prefs::current(cx.resources)
             .str("import.footage_interpretation_on_replace")

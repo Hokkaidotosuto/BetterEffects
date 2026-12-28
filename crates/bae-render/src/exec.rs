@@ -1592,6 +1592,8 @@ fn effect_params<'a>(
         params.mask_paths = &samples.paths;
         params.history = &samples.history;
         params.history_at = &samples.history_at;
+        params.moments = &samples.moments;
+        params.masks_move = samples.masks_move;
         params.ahead = &samples.ahead;
         params.parameter_keys = &samples.parameter_keys;
         params.document = samples.document;

@@ -1994,6 +1994,7 @@ fn asset(
     let mut opt;
     let mut alias = None;
     let mut psd = None;
+    let mut art = None;
     if let Some(Value::Color(c)) = value(t, "solid_color") {
         put(&mut s, 22, *b"Soli");
         s[73] = 3;
@@ -2101,6 +2102,18 @@ fn asset(
             }
             fixed(&mut opt[344..600], &layer.name);
             psd = Some(layer);
+        }
+        // One of an Illustrator or PDF file, as `super::footage` reads it.
+        let of_file = bae_model::art_layer::ArtLayer::read(|key| value(t, key));
+        if let Some(layer) = of_file.filter(|_| &codec == b"TEXT") {
+            word(&mut opt, 48, layer.of.unwrap_or(layer.index + 1));
+            opt[61] = 1;
+            fixed(&mut opt[68..582], &layer.name);
+            for (i, side) in layer.area.iter().flatten().enumerate() {
+                let side = (side * 65536.0).round() as i32;
+                put(&mut opt, 16 + 4 * i, side.to_be_bytes());
+            }
+            art = Some(layer);
         }
         if importer.generic() {
             s[if sequence { 114 } else { 112 }] = 8;
@@ -2229,10 +2242,15 @@ fn asset(
         put(&mut s, 192, layer.index.to_be_bytes());
         s[199] = u8::from(layer.canvas);
     }
+    if let Some(layer) = &art {
+        word(&mut s, 192, layer.index);
+        s[199] = u8::from(layer.area.is_none());
+    }
     s[212] = 1;
     pin.leaf(b"sspc", &s);
-    // One layer of a PSD: its name, which AE finds it by with the index.
-    pin.text(psd.as_ref().map_or("", |l| l.name.as_str()));
+    // One layer of a file: its name, which AE finds it by with the index.
+    let of_psd = psd.as_ref().map(|l| l.name.as_str());
+    pin.text((of_psd.or(art.as_ref().map(|l| l.name.as_str()))).unwrap_or(""));
     if let Some((a, names)) = alias {
         pin.list(b"Als2", a);
         pin.0.extend(names.0);

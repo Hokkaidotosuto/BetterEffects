@@ -2674,6 +2674,10 @@ impl crate::graph::CompFrames for Ahead<'_> {
         self.inner.animated_controls(effect, ids)
     }
 
+    fn moves(&self, mask: &PrimPath) -> bool {
+        self.inner.moves(mask)
+    }
+
     fn parameters_at(
         &mut self,
         effect: &crate::RenderEffect,

@@ -883,6 +883,8 @@ pub struct VectorFootageRef {
     pub asset: PrimPath,
     /// The resolved file (`None` when missing; draws nothing).
     pub file: Option<PathBuf>,
+    /// The one of its layers that it is.
+    pub layer: Option<bae_model::art_layer::ArtLayer>,
     /// How its colors enter the buffers.
     pub color: Arc<FootageColor>,
 }

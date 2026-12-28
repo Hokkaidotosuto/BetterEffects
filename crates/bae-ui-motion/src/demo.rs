@@ -106,5 +106,5 @@ pub fn open(resources: &Resources, stage: &bae_model::Stage) {
     s.open_comp(&comp);
     s.set_time(&info, Time::from_seconds(1.5));
     s.selected_layers = vec![star.clone()];
-    s.reveal.insert(star, Reveal::Animated);
+    s.reveal.insert(star, Reveal::Keyframed);
 }

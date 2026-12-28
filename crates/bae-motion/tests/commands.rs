@@ -3055,6 +3055,29 @@ fn remove_unused_consolidate_and_reduce_project() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+/// Two layers of one Photoshop or Illustrator file are not the same footage; the same layer
+/// twice is.
+#[test]
+fn consolidating_keeps_the_layers_of_a_file_apart() {
+    let dir = std::env::temp_dir().join(format!("bae-consolidate-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    for (name, key) in [("art.psd", "psd:layer"), ("art.ai", "ai:layer")] {
+        let file = dir.join(name);
+        std::fs::write(&file, b"art").unwrap();
+        let mut fx = Fx::new();
+        let mut import = |layer: i64| {
+            let attrs = json!({ key: Value::Int(layer) });
+            let files = json!({"files": [{"path": file, "attrs": attrs}]});
+            p(fx.run("item.import", files)["items"][0].as_str().unwrap())
+        };
+        let (first, second, again) = (import(1), import(2), import(1));
+        assert_eq!(fx.run("item.consolidate", json!({}))["removed"], 1);
+        let left = [&first, &second, &again].map(|item| fx.stage.has_prim(item));
+        assert_eq!(left, [true, true, false], "{name}");
+    }
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 #[test]
 fn locked_markers_cannot_be_moved_edited_or_deleted() {
     let mut fx = Fx::new();

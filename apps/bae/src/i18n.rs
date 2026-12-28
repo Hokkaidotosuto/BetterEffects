@@ -727,6 +727,7 @@ const ZH: &[(&str, &str)] = &[
         "Plugin {plugin} stopped working and was disabled for this session: {detail}",
         "插件 {plugin} 多次出错，本次运行中已停用：{detail}",
     ),
+    ("{plugin} says: {detail}", "{plugin} 说：{detail}"),
     (
         "{plugin} took {detail} of memory and was stopped before the computer ran out: try smaller settings.",
         "{plugin} 占了 {detail} 内存，为了不拖垮电脑已被结束。请把参数改小再试。",
@@ -886,6 +887,7 @@ mod tests {
                 bae_plugin::NoticeKind::Crashed,
                 bae_plugin::NoticeKind::Disabled,
                 bae_plugin::NoticeKind::TooMuchMemory,
+                bae_plugin::NoticeKind::Says,
             ]
             .map(|kind| crate::ui::plugin_notice_template(kind).to_owned()),
         );

@@ -10,6 +10,7 @@
 //!
 //! This crate has no GPU, window or platform dependencies.
 
+pub mod art_layer;
 pub mod asset;
 mod attr;
 mod attr_map;
@@ -53,7 +54,7 @@ pub use child_order::Place;
 pub use cold_sort::ColdSort;
 pub use command::{
     BY_ITSELF, Command, CommandError, CommandInfo, CommandOutput, CommandRegistry, DynCommand,
-    PREVIEW, ParamsSchema, UNDO_GROUP, take_by_itself, take_preview, take_undo_group,
+    PREVIEW, ParamsSchema, UNDO_GROUP, schema_in, take_by_itself, take_preview, take_undo_group,
 };
 pub use compose::{Opinion, PrimView};
 pub use effect::{

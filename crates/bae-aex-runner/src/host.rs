@@ -12,7 +12,8 @@
 use std::ffi::{CStr, CString, c_char, c_void};
 use std::fmt;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicI32, AtomicPtr, Ordering};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicPtr, Ordering};
 
 use after_effects_sys as ae;
 use bae_aex_host::binary::{self, PluginFile};
@@ -37,6 +38,7 @@ use crate::trace::{self, trace};
 
 pub(crate) mod beside;
 mod blur;
+pub(crate) use blur::blur_all;
 #[cfg(test)]
 mod copy_test;
 pub(crate) mod dialog;
@@ -55,6 +57,7 @@ mod transfer_test;
 
 pub use dialog::{Asks, Frames, Pick};
 pub use events::Editors;
+pub use kept::Around;
 
 /// What went wrong.
 #[derive(Debug)]
@@ -451,6 +454,11 @@ struct Pixels {
     layout: std::alloc::Layout,
 }
 
+// SAFETY: memory of its own; who reads and writes it is the plug-in's business.
+unsafe impl Send for Pixels {}
+// SAFETY: as above.
+unsafe impl Sync for Pixels {}
+
 impl Pixels {
     fn new(len: usize) -> Pixels {
         let align = if len >= 4096 { 4096 } else { 128 };
@@ -479,7 +487,7 @@ pub(crate) fn make_world(width: i32, height: i32, format: u32, world: &mut ae::P
     // SAFETY: all-zero is a valid PF_EffectWorld.
     *world = unsafe { std::mem::zeroed() };
     world.data = pixels.data.as_ptr().cast();
-    world.reserved0 = Box::into_raw(Box::new(pixels)).cast();
+    world.reserved0 = Arc::into_raw(Arc::new(pixels)).cast_mut().cast();
     world.reserved_long1 = format as _;
     world.world_flags = world_flags(format);
     world.rowbytes = rowbytes as _;
@@ -534,12 +542,24 @@ pub(crate) unsafe fn free_world(world: *mut ae::PF_EffectWorld) -> ae::PF_Err {
         return crate::gaps::refused(ae::PF_Err_BAD_CALLBACK_PARAM as ae::PF_Err);
     };
     if !w.reserved0.is_null() {
-        // SAFETY: `reserved0` holds the world's boxed pixels.
-        drop(unsafe { Box::from_raw(w.reserved0.cast::<Pixels>()) });
+        // SAFETY: `reserved0` holds the world's share of its pixels.
+        drop(unsafe { Arc::from_raw(w.reserved0.cast::<Pixels>().cast_const()) });
         // SAFETY: all-zero is a valid PF_EffectWorld.
         *w = unsafe { std::mem::zeroed() };
     }
     ae::PF_Err_NONE as ae::PF_Err
+}
+
+/// Another world of the same pixels, which are there until both are freed.
+///
+/// # Safety
+/// `world` was made by [`make_world`] and is not freed.
+pub(crate) unsafe fn share_world(world: &ae::PF_EffectWorld) -> ae::PF_EffectWorld {
+    if !world.reserved0.is_null() {
+        // SAFETY: as in `free_world`.
+        unsafe { Arc::increment_strong_count(world.reserved0.cast::<Pixels>().cast_const()) };
+    }
+    *world
 }
 
 unsafe extern "C" fn suite_new_world(
@@ -603,20 +623,29 @@ static WORLD_SUITE1: ae::PF_WorldSuite1 = ae::PF_WorldSuite1 {
     dispose_world: Some(util_dispose_world),
 };
 
-/// PF_MoveTimeStep, PF_MoveTimeStepActiveItem, PF_TouchActiveItem and
-/// PF_ForceRerender: the runner has no time to move or panel to redraw,
-/// and BAE renders again whenever what a frame depends on changes.
+/// PF_MoveTimeStep, PF_MoveTimeStepActiveItem and PF_TouchActiveItem: the runner has no
+/// time to move or panel to redraw.
 unsafe extern "C" fn move_time_step(
     _: *mut ae::PF_InData,
     _: *mut ae::PF_EffectWorld,
     _: ae::PF_Step,
     _: ae::A_long,
 ) -> ae::PF_Err {
+    crate::gaps::not_yet("steps in time");
     ae::PF_Err_NONE as ae::PF_Err
 }
 
 unsafe extern "C" fn move_active_time_step(_: ae::PF_Step, _: ae::A_long) -> ae::PF_Err {
+    crate::gaps::not_yet("steps in time");
     ae::PF_Err_NONE as ae::PF_Err
+}
+
+/// The plug-in wants its frames drawn again.
+static AGAIN: AtomicBool = AtomicBool::new(false);
+
+/// Whether it did since this was asked last.
+pub fn wants_frames_again() -> bool {
+    AGAIN.swap(false, Ordering::Relaxed)
 }
 
 unsafe extern "C" fn touch_active_item() -> ae::PF_Err {
@@ -627,6 +656,7 @@ unsafe extern "C" fn force_rerender(
     _: *mut ae::PF_InData,
     _: *mut ae::PF_EffectWorld,
 ) -> ae::PF_Err {
+    AGAIN.store(true, Ordering::Relaxed);
     ae::PF_Err_NONE as ae::PF_Err
 }
 
@@ -751,6 +781,7 @@ pub(crate) fn given(name: &[u8], version: i32) -> Option<*const c_void> {
         n if n == ae::kPFANSISuite && version == ae::kPFANSISuiteVersion1 as i32 => {
             Some((&raw const ANSI_SUITE).cast())
         }
+        n if n == ae::kPFANSISuite && version == 2 => Some((&raw const *ANSI_SUITE2).cast()),
         n if n == ae::kPFPathQuerySuite && version == ae::kPFPathQuerySuiteVersion1 as i32 => {
             Some((&raw const crate::paths::PATH_QUERY_SUITE).cast())
         }
@@ -993,6 +1024,9 @@ impl Call {
                 asks_whole: false,
                 wanted: Vec::new(),
                 asked_values: std::sync::Mutex::default(),
+                masks_move: false,
+                moments: Vec::new(),
+                moments_wanted: Vec::new(),
                 arbitrary: Vec::new(),
                 comp: comp.iter().map(|l| comp_slot(&when, l)).collect(),
                 default_camera: None,
@@ -1277,6 +1311,12 @@ pub(crate) struct FrameCall {
     /// The layer times (seconds) it asked for the value of a parameter with an
     /// expression at, in order, and whether BAE did not send one of them.
     asked_values: std::sync::Mutex<(Vec<f64>, bool)>,
+    /// Some of `masks` may be otherwise at other times.
+    pub(crate) masks_move: bool,
+    /// The comp at other times, as BAE sent it ([`Self::then_at`]).
+    moments: Vec<Moment>,
+    /// The comp times asked about that BAE did not send.
+    moments_wanted: Vec<f64>,
     /// Arbitrary data made for this frame: the parameter, its handle.
     arbitrary: Vec<(usize, ae::PF_ArbitraryH)>,
     /// The comp's layers, top first (none for an effect rendered on its
@@ -1323,6 +1363,37 @@ pub(crate) struct FrameCall {
     read: Vec<times::AtTime>,
     /// It asked for a layer at a time BAE did not send, too late to get it.
     late: bool,
+}
+
+/// How many times a frame is told of the comp at.
+const MOST_MOMENTS: usize = bae_aex_host::ipc::MOST_MOMENTS;
+
+/// The effect's comp at another time than the frame's.
+pub(crate) struct Moment {
+    /// Comp seconds.
+    time: f64,
+    comp: Vec<CompSlot>,
+    /// The masks of the effect's layer.
+    pub(crate) masks: Vec<MaskPath>,
+}
+
+impl Moment {
+    /// Layer `id` of the comp, or of one it shows.
+    pub(crate) fn slot(&self, id: u32) -> Option<&CompSlot> {
+        let (_, slot) = find_slot(&self.comp, id, None)?;
+        // SAFETY: a slot of `self`'s.
+        Some(unsafe { &*slot })
+    }
+
+    /// The layers of the comp layer `id` is in.
+    pub(crate) fn layers_around(&self, id: u32) -> &[CompSlot] {
+        let nested = find_slot(&self.comp, id, None).map(|(nested, _)| nested);
+        // SAFETY: null or one of `self`'s.
+        match nested.and_then(|n| unsafe { n.as_ref() }) {
+            Some(nested) => &nested.layers,
+            None => &self.comp,
+        }
+    }
 }
 
 /// A layer of the comp: AEGP layer handles point to its `when`.
@@ -1646,6 +1717,24 @@ impl FrameCall {
         let (_, slot) = find_slot(&self.comp, id, None)?;
         // SAFETY: a slot of `self`'s.
         Some(unsafe { &*slot })
+    }
+
+    /// The comp at comp second `t`, for what BAE has to work out itself: expressions, masks
+    /// and texts that move. `None`: it was not sent, and is with the frame once it is drawn
+    /// again; `what` is as in this one until then.
+    pub(crate) fn then_at(&mut self, t: f64, what: &'static str) -> Option<&Moment> {
+        // (Times go through BAE's own unit.)
+        let near = |at: f64| (at - t).abs() <= 1e-6;
+        let there = self.moments.iter().position(|m| near(m.time));
+        if there.is_none() && !self.moments_wanted.iter().any(|at| near(*at)) {
+            if self.moments_wanted.len() < MOST_MOMENTS {
+                self.moments_wanted.push(t);
+                crate::gaps::then(what);
+            } else {
+                crate::gaps::as_now(what);
+            }
+        }
+        Some(&self.moments[there?])
     }
 
     /// The plug-in asks about the comp's layers what BAE did not send.
@@ -4967,15 +5056,18 @@ unsafe extern "C" fn get_platform_data(
         return crate::gaps::refused(ae::PF_Err_BAD_CALLBACK_PARAM as ae::PF_Err);
     }
     if which as u32 == ae::PF_PlatData_MAIN_WND as u32 {
-        #[cfg(windows)]
-        let Some(window) = main_window() else {
-            return crate::gaps::refused(ae::PF_Err_INTERNAL_STRUCT_DAMAGED as ae::PF_Err);
-        };
+        // (AE has none on a Mac.)
         #[cfg(not(windows))]
-        let window = std::ptr::null_mut();
-        // SAFETY: the plug-in passes room for a window handle.
-        unsafe { data.cast::<*mut c_void>().write(window) };
-        return ae::PF_Err_NONE as ae::PF_Err;
+        return crate::gaps::refused(ae::PF_Err_BAD_CALLBACK_PARAM as ae::PF_Err);
+        #[cfg(windows)]
+        {
+            let Some(window) = main_window() else {
+                return crate::gaps::refused(ae::PF_Err_INTERNAL_STRUCT_DAMAGED as ae::PF_Err);
+            };
+            // SAFETY: the plug-in passes room for a window handle.
+            unsafe { data.cast::<*mut c_void>().write(window) };
+            return ae::PF_Err_NONE as ae::PF_Err;
+        }
     }
 
     let paths = PLUGIN_PATHS.lock().unwrap_or_else(|e| e.into_inner());
@@ -4995,13 +5087,23 @@ unsafe extern "C" fn get_platform_data(
             unsafe { data.cast::<*mut c_void>().write(instance) };
             return ae::PF_Err_NONE as ae::PF_Err;
         }
+        #[cfg(target_os = "macos")]
+        x if x == ae::PF_PlatData_BUNDLE_REF as u32 => {
+            let bundle = crate::bundle::folder_of(res).map(crate::bundle::of);
+            let Some(bundle) = bundle.filter(|b| !b.is_null()) else {
+                return crate::gaps::refused(ae::PF_Err_BAD_CALLBACK_PARAM as ae::PF_Err);
+            };
+            // SAFETY: the plug-in passes room for one CFBundleRef.
+            unsafe { data.cast::<*mut c_void>().write(bundle) };
+            return ae::PF_Err_NONE as ae::PF_Err;
+        }
         x if x == ae::PF_PlatData_EXE_FILE_PATH_W as u32 => (exe, true),
         x if x == ae::PF_PlatData_RES_FILE_PATH_W as u32 => (res, true),
         x if x == ae::PF_PlatData_EXE_FILE_PATH_DEPRECATED as u32 => (exe, false),
         x if x == ae::PF_PlatData_RES_FILE_PATH_DEPRECATED as u32 => (res, false),
         _ => {
             eprintln!("bae-aex-runner: platform data {which} is not provided");
-            return ae::PF_Err_UNRECOGNIZED_PARAM_TYPE as ae::PF_Err;
+            return ae::PF_Err_BAD_CALLBACK_PARAM as ae::PF_Err;
         }
     };
     // NUL-terminated, in the plug-in's buffer of AEFX_MAX_PATH units (260
@@ -5147,6 +5249,16 @@ static ANSI_SUITE: ae::PF_ANSICallbacksSuite1 = ae::PF_ANSICallbacksSuite1 {
     acos: Some(acos),
 };
 
+/// The same as AE 26.2.1 gives it under version 2: without the two that write text (`sprintf`,
+/// `strcpy`), the others closed up.
+static ANSI_SUITE2: std::sync::LazyLock<[usize; 17]> = std::sync::LazyLock::new(|| {
+    const ALL: usize = size_of::<ae::PF_ANSICallbacksSuite1>() / size_of::<usize>();
+    const { assert!(ALL == 19) };
+    // SAFETY: a table of functions, each as large as an address.
+    let all: [usize; ALL] = unsafe { std::mem::transmute_copy(&ANSI_SUITE) };
+    std::array::from_fn(|i| all[if i < 15 { i } else { i + 2 }])
+});
+
 /// The utility callbacks on a draft layer: they take the nearest pixel (AE 26.2.1).
 fn draft_callbacks() -> *mut ae::_PF_UtilCallbacks {
     struct Table(ae::_PF_UtilCallbacks);
@@ -5180,7 +5292,7 @@ fn util_callbacks() -> ae::_PF_UtilCallbacks {
     // As the layer's quality is, in AE; BAE draws every layer at its best.
     u.copy = Some(copy_hq);
     u.fill = Some(fill8);
-    u.gaussian_kernel = missing!(gaussian_kernel);
+    u.gaussian_kernel = Some(blur::gaussian_kernel);
     u.premultiply = Some(premultiply);
     u.premultiply_color = Some(premultiply_color8);
     u.iterate_origin = Some(iterate_origin8);
@@ -5434,6 +5546,7 @@ impl Module {
         };
         *PLUGIN_PATHS.lock().unwrap_or_else(|e| e.into_inner()) =
             Some((file.library.clone(), resources));
+        crate::gaps::of(path);
         let loading = crate::crash::doing("loading");
         // SAFETY: loading a plug-in runs its initialisers; that is what this
         // process is for.
@@ -5484,6 +5597,12 @@ impl Module {
         module.global = out.global_data;
         module.out_flags = out.out_flags as u32;
         module.out_flags2 = out.out_flags2 as u32;
+        let sound = ae::PF_OutFlag_AUDIO_EFFECT_TOO as u32
+            | ae::PF_OutFlag_AUDIO_EFFECT_ONLY as u32
+            | ae::PF_OutFlag_I_SYNTHESIZE_AUDIO as u32;
+        if module.out_flags & sound != 0 {
+            crate::gaps::not_yet("changed sound");
+        }
         // Param 0 is the layer the effect is on.
         // SAFETY: an all-zero PF_ParamDef is a valid layer param.
         setup.added.push(unsafe { std::mem::zeroed() });
@@ -5861,6 +5980,16 @@ impl Module {
                 message: c_text(&out.return_msg),
             });
         }
+        // (In what it says of itself and of a frame the flag means nothing.)
+        let used = [
+            ae::PF_Cmd_EVENT as u32,
+            ae::PF_Cmd_USER_CHANGED_PARAM as u32,
+            ae::PF_Cmd_UPDATE_PARAMS_UI as u32,
+            ae::PF_Cmd_DO_DIALOG as u32,
+        ];
+        if used.contains(&cmd) && out.out_flags as u32 & ae::PF_OutFlag_FORCE_RERENDER as u32 != 0 {
+            AGAIN.store(true, Ordering::Relaxed);
+        }
         Ok(out)
     }
 
@@ -6106,6 +6235,17 @@ impl Module {
                 wanted: Vec::new(),
                 apart: context.apart.iter().map(|i| *i as usize).collect(),
                 asked_values: std::sync::Mutex::default(),
+                masks_move: context.masks_move,
+                moments: (context.moments.iter())
+                    .map(|m| Moment {
+                        time: m.time,
+                        comp: (m.layers.iter())
+                            .map(|l| comp_slot_at(&when, m.time, l))
+                            .collect(),
+                        masks: m.masks.clone(),
+                    })
+                    .collect(),
+                moments_wanted: Vec::new(),
                 arbitrary,
                 comp: comp.iter().map(|l| comp_slot(&when, l)).collect(),
                 default_camera: None,
@@ -6145,7 +6285,12 @@ impl Module {
                     .map(|f| std::mem::take(&mut f.arbitrary))
                     .unwrap_or_default(),
                 (*call).unsupported.take(),
-                (*call).frame.as_ref().and_then(|f| f.layers_wanted),
+                // (While the user works with it nothing is drawn again for that.)
+                (*call)
+                    .frame
+                    .as_ref()
+                    .filter(|_| (*call).dialog.is_none())
+                    .and_then(|f| f.layers_wanted),
                 (*call).frame.as_ref().is_some_and(|f| f.told_old),
             )
         };
@@ -6220,6 +6365,7 @@ impl Module {
                 input: Some(input),
                 renders: Vec::new(),
                 values_at: Vec::new(),
+                moments_at: Vec::new(),
                 varies: None,
                 mixed: None,
                 whole: false,
@@ -6278,6 +6424,7 @@ impl Module {
                 input: Some(input),
                 renders: Vec::new(),
                 values_at: Vec::new(),
+                moments_at: Vec::new(),
                 varies: None,
                 mixed: None,
                 whole: false,
@@ -6306,17 +6453,19 @@ impl Module {
         // SAFETY: as above.
         let deaf = unsafe { (*call).frame.as_ref() }.is_some_and(|f| !f.sounds_wanted.is_empty());
         // SAFETY: as above.
-        let (times, asked, renders, checkouts, values_at) = unsafe { (*call).frame.as_mut() }
-            .map(|f| {
-                (
-                    std::mem::take(&mut f.wanted),
-                    f.input_asked,
-                    std::mem::take(&mut f.renders_wanted),
-                    std::mem::take(&mut f.checkouts),
-                    f.take_asked_values(),
-                )
-            })
-            .unwrap_or_default();
+        let (times, asked, renders, checkouts, values_at, moments_at) =
+            unsafe { (*call).frame.as_mut() }
+                .map(|f| {
+                    (
+                        std::mem::take(&mut f.wanted),
+                        f.input_asked,
+                        std::mem::take(&mut f.renders_wanted),
+                        std::mem::take(&mut f.checkouts),
+                        f.take_asked_values(),
+                        std::mem::take(&mut f.moments_wanted),
+                    )
+                })
+                .unwrap_or_default();
         let pre = self.end_frame(call, pre)?;
         let max = pre.max_result_rect;
         let r = if max.right > max.left && max.bottom > max.top {
@@ -6340,6 +6489,7 @@ impl Module {
             }),
             renders,
             values_at,
+            moments_at,
             varies,
             mixed,
             whole,
@@ -6347,6 +6497,7 @@ impl Module {
         // (Those it reads only when it draws are no checkouts of this.)
         let own = rendered.times.is_empty()
             && rendered.values_at.is_empty()
+            && rendered.moments_at.is_empty()
             && rendered.renders.is_empty()
             && checkouts
                 .iter()
@@ -6458,6 +6609,7 @@ impl Module {
         // SAFETY: `frame` is the live call's frame.
         let (read, late, sounds) = unsafe {
             instance.asked_values = (*frame).take_asked_values();
+            instance.asked_moments = std::mem::take(&mut (*frame).moments_wanted);
             let sounds = std::mem::take(&mut (*frame).sounds_wanted);
             let sent = (*frame).sounds.iter().zip(&(*frame).heard);
             instance.unheard = sent.filter(|s| !s.1).map(|s| s.0.ask).collect();
@@ -6500,7 +6652,7 @@ impl Module {
             // What was said of this frame before is without them.
             instance.forget_pre_renders(when.at, values);
             instance.missed += 1;
-        } else if !instance.asked_values.is_empty() {
+        } else if !(instance.asked_values.is_empty() && instance.asked_moments.is_empty()) {
             instance.missed += 1;
         }
         ended
@@ -7042,19 +7194,24 @@ impl Module {
         }
         let first = Some(instance.first).filter(|first| !first.is_null());
         for sequence in std::iter::once(instance.sequence).chain(first) {
-            let mut call = Call::default();
-            let mut in_data = self.in_data(&mut call);
-            no_layer(&mut in_data);
-            in_data.sequence_data = sequence;
-            let _ = self.run(
-                ae::PF_Cmd_SEQUENCE_SETDOWN as u32,
-                "SEQUENCE_SETDOWN",
-                &mut in_data,
-                std::ptr::null_mut(),
-                std::ptr::null_mut(),
-                std::ptr::null_mut(),
-            );
+            self.set_down(sequence);
         }
+    }
+
+    /// SEQUENCE_SETDOWN of `sequence`.
+    fn set_down(&self, sequence: ae::PF_Handle) {
+        let mut call = Call::default();
+        let mut in_data = self.in_data(&mut call);
+        no_layer(&mut in_data);
+        in_data.sequence_data = sequence;
+        let _ = self.run(
+            ae::PF_Cmd_SEQUENCE_SETDOWN as u32,
+            "SEQUENCE_SETDOWN",
+            &mut in_data,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+        );
     }
 }
 
@@ -7296,6 +7453,8 @@ pub struct Instance {
     pre_renders: Vec<LastPreRender>,
     /// [`Self::take_asked_values`].
     asked_values: Vec<f64>,
+    /// [`Self::take_moments`].
+    asked_moments: Vec<f64>,
     /// [`Self::take_unheard`].
     unheard: Vec<SoundAsk>,
     /// Sounds the last frame did not give back.
@@ -7318,6 +7477,11 @@ impl Instance {
     /// [`PreRendered::values_at`] of the last frame rendered.
     pub fn take_asked_values(&mut self) -> Vec<f64> {
         std::mem::take(&mut self.asked_values)
+    }
+
+    /// [`PreRendered::moments_at`] of the last frame rendered.
+    pub fn take_moments(&mut self) -> Vec<f64> {
+        std::mem::take(&mut self.asked_moments)
     }
 
     /// The sounds of the last frame rendered that it did not ask for.

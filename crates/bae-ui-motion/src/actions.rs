@@ -901,7 +901,7 @@ pub const ACTIONS: &[(&str, &str)] = &[
         "motion.anim.convert_audio_to_keyframes",
         "Convert Audio to Keyframes",
     ),
-    (ids::REVEAL, "Reveal Animated Properties"),
+    (ids::REVEAL, "Reveal Properties with Keyframes"),
     (ids::GO_TO, "Show in Timeline"),
     (ids::TOGGLE_KEY, "Add or Remove Keyframe at Current Time"),
     (ids::NEW_COMP, "New Composition"),
@@ -1245,7 +1245,7 @@ const VARIANTS: &[(&str, &str, &str)] = &[
     (
         ids::REVEAL,
         r#"{"what":"animated","add":false}"#,
-        "Reveal Animated Properties",
+        "Reveal Properties with Keyframes",
     ),
     (
         ids::REVEAL,
@@ -1260,7 +1260,7 @@ const VARIANTS: &[(&str, &str, &str)] = &[
     (
         ids::REVEAL,
         r#"{"what":"animated","add":true}"#,
-        "Add Animated Properties to Revealed Properties",
+        "Add Properties with Keyframes to Revealed Properties",
     ),
     (
         ids::TWIRL,
@@ -2942,6 +2942,16 @@ fn go_to(inv: &Invocation, cx: &mut PanelContext<'_>, session: &SharedSession) {
     cx.open_panel("timeline");
 }
 
+/// The properties of `layer` that have an expression.
+fn with_expression(stage: &bae_model::Stage, layer: &PrimPath) -> Vec<(PrimPath, String)> {
+    crate::props::all_props(stage, layer)
+        .into_iter()
+        .filter(|(path, attr)| {
+            query::attr_spec(stage, path, attr).is_some_and(|s| s.expression.is_some())
+        })
+        .collect()
+}
+
 pub(crate) fn handle(inv: &Invocation, cx: &mut PanelContext<'_>, session: &SharedSession) -> bool {
     let id = inv.id.as_str();
     if id == ids::PASTE {
@@ -3684,8 +3694,7 @@ pub(crate) fn act(inv: &Invocation, cx: &mut PanelContext<'_>, session: &SharedS
                 .collect();
             if !items.is_empty() {
                 if !remove && let Some((p, a)) = props.iter().find(|(p, a)| !has(p, a)) {
-                    session.lock().focus_expression =
-                        Some((p.clone(), a.clone(), std::time::Instant::now()));
+                    session.lock().edit_expression(p, a);
                 }
                 cx.invoke_with("attr.set_expressions", json!({"items": items}));
             } else {
@@ -4720,8 +4729,8 @@ pub(crate) fn act(inv: &Invocation, cx: &mut PanelContext<'_>, session: &SharedS
             for l in &targets {
                 s.hidden_rows.remove(l);
             }
-            // Double presses (AE): LL the waveform, MM every mask property, EE
-            // the expressions.
+            // Double presses (AE): UU the modified properties, LL the waveform,
+            // MM every mask property, EE the expressions.
             let double = |slot: &mut Option<Instant>| {
                 if slot
                     .take()
@@ -4764,7 +4773,7 @@ pub(crate) fn act(inv: &Invocation, cx: &mut PanelContext<'_>, session: &SharedS
                 }
                 return true;
             }
-            // Shift+U: the animated properties added to those shown.
+            // Shift+U: the properties with keyframes added to those shown.
             if what == "animated" && add {
                 for l in targets {
                     let mut list: Vec<(PrimPath, String)> = Vec::new();
@@ -4772,7 +4781,7 @@ pub(crate) fn act(inv: &Invocation, cx: &mut PanelContext<'_>, session: &SharedS
                     let shown = current
                         .iter()
                         .flat_map(|r| crate::props::revealed(stage, &l, r))
-                        .chain(crate::props::revealed(stage, &l, &Reveal::Animated));
+                        .chain(crate::props::revealed(stage, &l, &Reveal::Keyframed));
                     for n in shown {
                         if let crate::props::Node::Prop { path, attr, .. } = n
                             && !list.iter().any(|(p, a)| *p == path && *a == attr)
@@ -4786,54 +4795,37 @@ pub(crate) fn act(inv: &Invocation, cx: &mut PanelContext<'_>, session: &SharedS
                 }
                 return true;
             }
-            // EE: the properties with expressions.
+            // EE: the properties with expressions, their text open.
             if what == "expressions" {
                 for l in targets {
-                    let list: Vec<(PrimPath, String)> =
-                        crate::props::revealed(stage, &l, &Reveal::Animated)
-                            .into_iter()
-                            .filter_map(|n| match n {
-                                crate::props::Node::Prop { path, attr, .. }
-                                    if query::attr_spec(stage, &path, &attr)
-                                        .is_some_and(|s| s.expression.is_some()) =>
-                                {
-                                    Some((path, attr))
-                                }
-                                _ => None,
-                            })
-                            .collect();
+                    let list = with_expression(stage, &l);
                     if list.is_empty() {
                         s.reveal.remove(&l);
+                        s.close_layers.push(l);
                     } else {
+                        s.open_expressions.extend(list.iter().cloned());
                         s.reveal.insert(l, Reveal::Props(list));
                     }
                 }
                 return true;
             }
-            let reveal = if what == "animated" {
-                let double = s
-                    .last_u
-                    .is_some_and(|t| t.elapsed() < Duration::from_millis(450));
-                s.last_u = Some(Instant::now());
-                if double {
-                    Some(Reveal::Modified)
-                } else {
-                    Some(Reveal::Animated)
-                }
-            } else if what == "modified" {
-                // Animation ▸ Reveal All Modified Properties (UU).
-                Some(Reveal::Modified)
-            } else if what == "animation" {
+            let reveal = match what {
+                // U; again at once (UU), the modified properties.
+                "animated" if double(&mut s.last_u) => Some(Reveal::Modified),
+                "animated" => Some(Reveal::Keyframed),
+                // Animation ▸ Reveal All Modified Properties.
+                "modified" => Some(Reveal::Modified),
                 // Animation ▸ Reveal Properties with Animation: keyframes or
-                // expressions, without UU's double-press.
-                Some(Reveal::Animated)
-            } else {
-                None
+                // expressions.
+                "animation" => Some(Reveal::Animated),
+                _ => None,
             };
             for l in targets {
                 let current = s.reveal.get(&l).cloned();
                 let next = match (&reveal, current) {
-                    (Some(Reveal::Animated), Some(Reveal::Animated)) => None,
+                    // Asked for again: closed. After UU any of the three
+                    // closes the layer (AE).
+                    (Some(r), Some(c)) if c == *r || c == Reveal::Modified => None,
                     (Some(r), _) => Some(r.clone()),
                     (None, Some(Reveal::Attrs(mut v))) if add => {
                         if let Some(i) = v.iter().position(|a| a == what) {
@@ -4847,7 +4839,12 @@ pub(crate) fn act(inv: &Invocation, cx: &mut PanelContext<'_>, session: &SharedS
                     // when already shown, leaves) the properties shown.
                     (
                         None,
-                        Some(current @ (Reveal::Animated | Reveal::Modified | Reveal::Props(_))),
+                        Some(
+                            current @ (Reveal::Keyframed
+                            | Reveal::Animated
+                            | Reveal::Modified
+                            | Reveal::Props(_)),
+                        ),
                     ) if add => {
                         let props = |r: &Reveal| -> Vec<(PrimPath, String)> {
                             crate::props::revealed(stage, &l, r)
@@ -4878,10 +4875,25 @@ pub(crate) fn act(inv: &Invocation, cx: &mut PanelContext<'_>, session: &SharedS
                 };
                 match next {
                     Some(r) => {
+                        // U lists the keyframes: the text of an expression, which
+                        // may take the whole Timeline, is closed. The others
+                        // open it (AE).
+                        match r {
+                            Reveal::Keyframed => {
+                                for property in with_expression(stage, &l) {
+                                    s.open_expressions.remove(&property);
+                                }
+                            }
+                            Reveal::Animated | Reveal::Modified => {
+                                s.open_expressions.extend(with_expression(stage, &l));
+                            }
+                            _ => {}
+                        }
                         s.reveal.insert(l, r);
                     }
                     None => {
                         s.reveal.remove(&l);
+                        s.close_layers.push(l);
                     }
                 }
             }
@@ -5396,6 +5408,7 @@ pub(crate) fn act(inv: &Invocation, cx: &mut PanelContext<'_>, session: &SharedS
                 why::say(cx, id, why::NO_ERRORS);
             }
             for (l, props) in by_layer {
+                s.open_expressions.extend(props.iter().cloned());
                 s.reveal.insert(l, Reveal::Props(props));
             }
         }

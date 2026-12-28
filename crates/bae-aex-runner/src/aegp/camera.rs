@@ -236,15 +236,31 @@ pub(super) unsafe extern "C" fn effect_camera_matrix(
         Some(slot) => {
             let zoom = super::places::ZOOM;
             let now = slot.streams.iter().find(|s| s.which == zoom);
-            let then_zoom = at.and_then(|t| super::places::stream_at(slot, zoom, t));
-            if at.is_some() && then_zoom.is_none() {
-                wants_keys = slot.keys.is_none();
-                if !wants_keys {
-                    crate::gaps::as_now("a camera's zoom with an expression");
-                }
+            let mut then_zoom = at.and_then(|t| super::places::stream_at(slot, zoom, t));
+            // (What an expression gives comes with the keyframes.)
+            let expression = now.and_then(|s| s.expression.as_ref());
+            let untold = expression.is_some_and(|e| e.value.is_none());
+            let now = now.map(|s| {
+                s.expression
+                    .as_ref()
+                    .and_then(|e| e.value)
+                    .unwrap_or(s.value)
+            });
+            let (world, id) = (slot.when.layer.to_world, slot.when.layer.id);
+            wants_keys = slot.keys.is_none() && (untold || at.is_some() && then_zoom.is_none());
+            if let (Some(t), None, false) = (at, then_zoom, wants_keys) {
+                let then = frame.then_at(t, "a camera's zoom with an expression");
+                then_zoom = then.and_then(|m| {
+                    let streams = &m.slot(id)?.streams;
+                    let stream = streams.iter().find(|s| s.which == zoom)?;
+                    stream
+                        .expression
+                        .as_ref()
+                        .map_or(Some(stream.value), |e| e.value)
+                });
             }
-            let zoom = then_zoom.or(now.map(|s| s.value)).map(|v| v[0]);
-            let (Some(world), Some(zoom)) = (slot.when.layer.to_world, zoom) else {
+            let zoom = then_zoom.or(now).map(|v| v[0]);
+            let (Some(world), Some(zoom)) = (world, zoom) else {
                 return unsupported(call, "the camera's placement ahead of time");
             };
             m.mat = then.unwrap_or(world);

@@ -175,6 +175,10 @@ pub struct AnimEvaluator {
     /// Then only the layers of the comp that are marked are converted, the others keep their
     /// places without anything in them.
     needed: Option<Vec<bool>>,
+    /// With everything but their pictures ([`AnimEvaluator::evaluate_around`]).
+    told: bool,
+    /// The layer that is converted gets no picture: that costs.
+    bare: bool,
 }
 
 /// Which layers of `comp` an effect needs that reads its layer `path`: that one, its matte, those
@@ -250,7 +254,25 @@ impl AnimEvaluator {
             beyond: None,
             only_seen: false,
             needed: None,
+            told: false,
+            bare: false,
         }
+    }
+
+    /// [`CompEvaluator::evaluate_beyond`], where the layers `layer` does not need have no
+    /// picture and are not active, but are as they are otherwise: an effect of `layer` may
+    /// ask about them.
+    pub fn evaluate_around(
+        &mut self,
+        stage: &Stage,
+        comp: &PrimPath,
+        time: Time,
+        layer: &PrimPath,
+    ) -> Result<RenderComp, RenderError> {
+        self.told = true;
+        let out = self.evaluate_beyond(stage, comp, time, layer);
+        self.told = false;
+        out
     }
 
     /// Uses `assets` to find footage files.
@@ -585,6 +607,12 @@ impl AnimEvaluator {
             };
             if needed.as_ref().is_some_and(|needed| !needed[i]) {
                 let mut out = RenderLayer::new(layer.path.clone(), LayerContent::None);
+                if self.told {
+                    self.bare = true;
+                    let told = self.layer(stage, ec, layer, depth, passed);
+                    self.bare = false;
+                    out = told?;
+                }
                 out.active = false;
                 rc.layers.push(out);
                 continue;
@@ -868,7 +896,8 @@ impl AnimEvaluator {
         out.time_scale = l.timing.stretch_percent() / 100.;
         out.in_point = l.timing.in_point.min(l.timing.out_point);
         out.out_point = l.timing.out_point;
-        out.active = (l.active || self.beyond.as_ref() == Some(&l.path)) && guide_ok;
+        let goes_on = self.beyond.as_ref() == Some(&l.path);
+        out.active = (l.active || goes_on) && guide_ok && !self.bare;
         out.visible = switches.shows(l);
         out.adjustment = l.switches.adjustment || l.kind == LayerKind::Adjustment;
         out.transform = transform_2d(l);
@@ -1285,6 +1314,10 @@ impl AnimEvaluator {
                         .prim(asset)
                         .map_or(0, |v| bae_model::asset::file_revision(&v))
                         .hash(&mut h);
+                    let layer = stage
+                        .prim(asset)
+                        .and_then(|v| bae_model::art_layer::ArtLayer::from_asset(&v));
+                    layer.hash(&mut h);
                     let color = crate::input::FootageColor::of(stage, asset);
                     color.hash(&mut h);
                     LayerContent::Custom(CustomContent {
@@ -1296,6 +1329,7 @@ impl AnimEvaluator {
                         data: Arc::new(crate::input::VectorFootageRef {
                             asset: asset.clone(),
                             file,
+                            layer,
                             color,
                         }),
                     })

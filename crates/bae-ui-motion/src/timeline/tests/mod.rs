@@ -487,6 +487,7 @@ mod mask_row;
 mod multi_edit;
 mod outline;
 mod preview;
+mod reveal;
 mod search;
 mod sound;
 mod switches;

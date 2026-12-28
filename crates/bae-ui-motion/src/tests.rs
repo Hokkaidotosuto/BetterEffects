@@ -4802,10 +4802,14 @@ fn expression_errors_reach_the_session_banner_and_timeline() {
         "{text}"
     );
     // The timeline draws the row with its warning (no invocations).
-    h.session()
-        .lock()
-        .reveal
-        .insert(shape.clone(), crate::session::Reveal::Animated);
+    {
+        let session = h.session();
+        let mut s = session.lock();
+        s.reveal
+            .insert(shape.clone(), crate::session::Reveal::Animated);
+        s.open_expressions
+            .insert((shape.clone(), "transform:rotation".to_owned()));
+    }
     assert!(
         h.frame("timeline", &mut tl, Vec::new())
             .invocations

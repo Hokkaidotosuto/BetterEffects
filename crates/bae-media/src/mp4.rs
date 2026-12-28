@@ -364,8 +364,8 @@ fn fragments_of(path: &Path, moov: &[u8], track: &[u8]) -> Option<Fragments> {
     let (mut short, mut long) = (u32::MAX, 0);
     let mut add = |count: u32, each: u32| {
         let mut count = u64::from(count);
-        samples += count;
-        shown += count * u64::from(each);
+        samples = samples.saturating_add(count);
+        shown = shown.saturating_add(count * u64::from(each));
         if count > 0 && first.is_none() {
             first = Some(each);
             count -= 1;
@@ -393,7 +393,11 @@ fn fragments_of(path: &Path, moov: &[u8], track: &[u8]) -> Option<Fragments> {
                 fragment_durations(part, id, usual, &mut add);
             }
         }
-        at += size;
+        // (Of a broken file the size may be anything.)
+        let Some(next) = at.checked_add(size) else {
+            break;
+        };
+        at = next;
     }
     let held = match first.map(u64::from) {
         Some(first) if samples > 2 && long - short <= 2 => {
@@ -1187,6 +1191,40 @@ mod tests {
             assert_eq!(found.wait(1000), 21, "{file}");
         }
         assert_eq!(of("late-sound.mp4"), None);
+    }
+
+    /// A box that says it goes beyond the end of the file, and beyond what a number holds, ends
+    /// the search: what was found before it counts.
+    #[test]
+    fn a_broken_movie_in_fragments_comes_to_an_end() {
+        let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
+        let whole = std::fs::read(fixtures.join("fragmented.mp4")).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("broken.mp4");
+        let endless = [
+            &1_u32.to_be_bytes()[..],
+            b"free",
+            &(u64::MAX - 4).to_be_bytes(),
+        ]
+        .concat();
+        let cut = |n: usize| whole[..whole.len() - n].to_vec();
+        for (what, bytes) in [
+            ("an endless box", [&whole[..], &endless].concat()),
+            (
+                "a box that says it has no size",
+                [&whole[..], &[0, 0, 0, 2], b"free"].concat(),
+            ),
+            ("a recording that broke off", cut(1000)),
+        ] {
+            std::fs::write(&path, bytes).unwrap();
+            let found = fragments(&path, &read_moov(&path).unwrap());
+            assert_eq!(found.map(|f| f.samples), Some(40), "{what}");
+        }
+        // The same box before the fragments: nothing is found, and that at once.
+        let at = whole.windows(4).position(|w| w == b"moof").unwrap() - 4;
+        let bytes = [&whole[..at], &endless, &whole[at..]].concat();
+        std::fs::write(&path, bytes).unwrap();
+        assert_eq!(fragments(&path, &read_moov(&path).unwrap()), None);
     }
 
     /// A movie in fragments has as many `trex` as tracks for the audio demuxer.

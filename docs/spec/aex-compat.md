@@ -467,21 +467,27 @@ AEGP 不是效果，而是"插件版的脚本"：注册菜单命令、创建面�
 
 ### 3.16 全表：AE 给插件的每一样，BAE 有没有、和 AE 量过没有
 
-[`aex-interface.tsv`](aex-interface.tsv) 列出接口里的每一样：每个 suite 每个版本的每个函数、每个回调、命令、参数类型和标志、`out_flags`、事件、传来传去的结构里的每个字段。表里只有 AE 的名字，SDK 不换就不变；BAE 有没有、比过没有，用下面的脚本现算。2026-12-23 上午的条数（suite 只算最新版本）：
+[`plugin-interface.tsv`](../reference/ae/plugin-interface.tsv) 是总表：接口里的每一样（suite 的每个函数、回调、命令、参数类型和标志、`out_flags`、事件、传来传去的结构里的每个字段）一行，写明 BAE 怎么回应（做了、一半、和 AE 不同、假装成功、没做、AE 自己也不给）、代码在哪、有没有测试、和 AE 26.2.1 比过没有。[`aex-interface.tsv`](aex-interface.tsv) 只有 AE 的名字，分到每个版本，SDK 不换就不变。
 
-| | 和 AE 量过一样 | 有，没量过 | 没有 |
-|---|---|---|---|
-| suite 函数 | 31 | 438 | 548 |
-| 命令 | 4 | 18 | 7 |
-| 参数类型和标志 | 0 | 37 | 3 |
-| `out_flags`、`out_flags2` | 0 | 41 | 14 |
-| 事件 | 0 | 7 | 9 |
-| 回调 | 12 | 78 | 6 |
-| 结构字段 | 12 | 215 | 86 |
-| 其余 | 1 | 56 | 13 |
-| 合计 | 60 | 890 | 686 |
+2026-12-27 的条数（1697 条，和 AE 26.2.1 比过的 387 条）：
 
-- `crates/bae-aex-runner/gen/interface.py` 生成这张表，另写一份带“BAE 有没有”（`yes`、`no`；`no suite` 是整个 suite 都不给）和“结果写在哪”两列的到 `target/aex-interface-bae.tsv`，用法写在文件头上。加函数、改函数都不用动表。
+| 类 | 做了 | 一半 | 和 AE 不同 | 假装成功 | 没做 | AE 也不给 |
+|---|---|---|---|---|---|---|
+| suite 函数（最新版本） | 496 | 120 | 7 | 26 | 349 | 68 |
+| 命令 | 21 | 4 | | | 4 | |
+| 参数类型和标志 | 39 | 1 | | 1 | 2 | |
+| `out_flags`、`out_flags2`、`in_flags` | 46 | | | 7 | 5 | |
+| 事件 | 8 | | | | 8 | |
+| 回调 | 136 | 2 | 1 | | 1 | |
+| 结构字段 | 235 | | | | 78 | |
+| 其余 | 20 | 4 | | | 8 | |
+| 合计 | 1001 | 131 | 8 | 34 | 455 | 68 |
+
+- 改了函数，就改 `gen/answers.tsv` 里它那一行（回应不完整的才要写），再按 `gen/table.py` 文件头上的三步重做总表。
+- 用户发来日志时，`gen/from_log.py <日志>` 把里面“要了没有的”对到总表上：是哪个插件、要的是哪一样、现在是什么状态。
+- **考官。**`examples/examiner` 是自己写的一个插件，把接口里问得到的都问一遍，答案一行一条写进文件；`tools/aex-examiner/run.py` 让它在 AE 里（macOS，不开窗口）和 BAE 里各问一次，场景是同一个脚本 `scene.js`。AE 26.2.1 的答案存在 `tests/examiner/ae-26.2.1.tsv`，以后只重跑 BAE：`run.py bae` 问脚本里和画帧时的，`run.py used` 问“用户改了参数”时的（那时插件能跑脚本、能改工程），`run.py diff` 说哪里不一样。看过、决定不改的写在 `known.tsv`，每条一句原因，`diff` 单独数。
+- 考官量出来、文档里没有的几条规矩：画帧时改工程一律答“工程现在不许改”（`A_Err_CONST_PROJECT_MODIFICATION`），用户在点插件时才许改，改完当场读得到；`SEQUENCE_SETUP` 时已经问得到合成和里面的图层；问别的时间的镜头、图层、蒙版、文字，答的是那个时间的；同一个图层永远是同一个句柄；没有合成打开时，时间写成空的字。
+- `crates/bae-aex-runner/gen/interface.py` 生成 `aex-interface.tsv`，另写一份带“BAE 有没有”（`yes`、`no`；`no suite` 是整个 suite 都不给）和“结果写在哪”两列的到 `target/aex-interface-bae.tsv`，用法写在文件头上。加函数、改函数都不用动表。
 - 量过的手工记在 `gen/measured.tsv`：量一条记一条，按字母顺序放，写明 AE 的规则在哪里。测试 `what_was_compared_is_there` 会查名字对不对、BAE 是不是真有。
 - 字段、标志、命令的“有”只看代码里用没用到这个名字，偏宽；以探针插件量的为准。
 - AE（26.2.1）只给它有的 suite 和版本：用自己的探针插件问遍接口里的每个名字和第 1 到 40 版，AE 给的写在 `crates/bae-aex-runner/src/ae_suites.rs`，BAE 照这张表给，多一个少一个都不行（测试 `suites_are_given_as_ae_gives_them`）。不给时的错误码是 `S!Fd`。表里有而 BAE 还没有函数的 suite 也给：插件拿得到，只有真的调用那个函数时才得到“没有这个回调”，日志里有函数名。Premiere 才有的几个（`PF Utility Suite`、`PF Source Settings Suite`、`PF Transition Suite`、`PF Background Frame Suite`）和 `PF Pixel Format Suite`、`PF Cache On Load Suite` 在 AE 里不给，BAE 也不给。

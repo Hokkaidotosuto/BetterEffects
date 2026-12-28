@@ -162,6 +162,8 @@ fn run(scans: mpsc::Receiver<Scan>, complete: mpsc::Sender<Batch>) {
         let mut next = Stamps::new();
         let mut files = Vec::new();
         let mut layered = Vec::<(PathBuf, AssetFile, Vec<Source>)>::new();
+        // Illustrator and PDF files: read once for all their layers.
+        let mut drawings = HashMap::<PathBuf, Probed>::new();
         for source in scan.sources {
             // The file it was imported from, not a copy of it in the project.
             let mut location = assets.locator().locate_source(&source.file);
@@ -218,6 +220,12 @@ fn run(scans: mpsc::Receiver<Scan>, complete: mpsc::Sender<Batch>) {
                 continue;
             }
             let mut probed = Probed::default();
+            if let Some(known) = drawings.get(path) {
+                probed.files.clone_from(&known.files);
+                probed.art_layers.clone_from(&known.art_layers);
+                files.push(Updated { source, probed });
+                continue;
+            }
             super::probe_file(
                 path,
                 None,
@@ -230,6 +238,9 @@ fn run(scans: mpsc::Receiver<Scan>, complete: mpsc::Sender<Batch>) {
                 &mut HashSet::new(),
                 &mut probed,
             );
+            if super::is_vector(path) {
+                drawings.insert(path.to_owned(), probed.clone());
+            }
             files.push(Updated { source, probed });
         }
         sequences = next;
@@ -434,7 +445,10 @@ pub(crate) fn on_focus(ctx: &egui::Context, cx: &mut PanelContext<'_>) {
         files.retain(|f| as_it_was(&f.source));
         let mut reloads = Vec::new();
         for mut result in files {
-            if let Some(file) = result.probed.files.pop() {
+            if let Some(mut file) = result.probed.files.pop() {
+                if let Some(view) = cx.stage.prim(&result.source.item) {
+                    bae_import::stay_layer(&view, &mut file, &mut result.probed);
+                }
                 reloads.push(bae_motion::ReloadItem {
                     item: result.source.item,
                     file,

@@ -1942,6 +1942,7 @@ fn own_control(
     }
     let own = state.own.entry((effect.clone(), param.id)).or_default();
     super::plugin_ui::show(ui, cx, own, control);
+    own.inform(session);
 }
 
 /// AE 26's effect popup: a dark well from the value column toward the panel's

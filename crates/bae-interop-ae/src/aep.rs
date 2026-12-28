@@ -25,6 +25,7 @@
 use bae_model::ColdSort as _;
 use std::collections::{HashMap, HashSet};
 
+use bae_model::art_layer::ArtLayer;
 use bae_model::gradient::{GradientColors, MIDPOINT_RANGE};
 use bae_model::{
     AttrSpec, BezierPath, Ease, Expression, FrameRate, Interpolation, Keyframe, KeyframeFlags,
@@ -417,6 +418,8 @@ struct Footage {
     /// (a group's two records count), its name, and whether it keeps the
     /// canvas's size (else its own, cropped).
     psd_layer: Option<(u32, String, bool)>,
+    /// One layer of an Illustrator or PDF file.
+    art_layer: Option<ArtLayer>,
     /// AE's record of a source BAE has none for ([`KEPT_SOURCE`]).
     kept: Option<Value>,
     /// Interpret Footage: the alpha where it is not what AE takes such a file
@@ -598,6 +601,7 @@ fn footage(item: &Chunk<'_>) -> Option<Footage> {
             fps: None,
             audio: false,
             psd_layer: None,
+            art_layer: None,
             kept: None,
             alpha: None,
             inverted: false,
@@ -624,6 +628,25 @@ fn footage(item: &Chunk<'_>) -> Option<Footage> {
         .and_then(|o| {
             let index = u32::try_from(o.i32(14)?).ok()?;
             Some((index, o.cstr(344, 256), sspc.u8(199) == Some(1)))
+        });
+    // One layer of an Illustrator or PDF file (AE 26.2.1, tests/aep/art_layers): its
+    // place at `sspc` 192 (-1: the whole file), its name at 68 of the importer's options,
+    // how many the file has at 48. One of its own size (`sspc` 199) shows what is within
+    // the sides at 16 (16.16), and of a file with more pages than one the second.
+    let art_layer = opti
+        .as_ref()
+        .filter(|o| o.0.get(..4) == Some(b"TEXT"))
+        .and_then(|o| {
+            let own_size = sspc.u8(199) == Some(0);
+            let side = |at| o.i32(at).map(|v| f64::from(v) / 65536.0);
+            let area = || Some([side(16)?, side(20)?, side(24)?, side(28)?]);
+            Some(ArtLayer {
+                index: u32::try_from(sspc.i32(192)?).ok()?,
+                name: o.cstr(68, 514),
+                of: o.u32(48),
+                area: own_size.then(area).flatten(),
+                page: u32::from(own_size),
+            })
         });
     // No source tag and no file: a placeholder (its name is in `opti`).
     let placeholder = kind.iter().all(|b| *b == 0) && file.is_none();
@@ -668,6 +691,7 @@ fn footage(item: &Chunk<'_>) -> Option<Footage> {
         file_fps: fps.filter(|_| shown.is_some()),
         audio: sspc.f64(160).is_some_and(|rate| rate > 0.0),
         psd_layer,
+        art_layer,
         kept,
     })
 }
@@ -721,9 +745,10 @@ fn footage_name(item: &Chunk<'_>, f: &Footage) -> String {
         .and_then(|f| f.path.rsplit(['/', '\\']).next())
         .filter(|n| !n.is_empty())
         .unwrap_or("Footage");
-    // One layer of a PSD: "layer/file.psd", as AE names it.
-    match &f.psd_layer {
-        Some((_, layer, _)) if !layer.is_empty() => format!("{layer}/{file}"),
+    // One layer of a file: "layer/file.psd", as AE names it.
+    let of_psd = f.psd_layer.as_ref().map(|(_, layer, _)| layer);
+    match of_psd.or(f.art_layer.as_ref().map(|l| &l.name)) {
+        Some(layer) if !layer.is_empty() => format!("{layer}/{file}"),
         _ => file.to_owned(),
     }
 }
@@ -1130,6 +1155,9 @@ impl<'a> Reader<'a> {
                             if !name.is_empty() {
                                 set(&mut t.spec, "psd:layer_name", Value::String(name.clone()));
                             }
+                        }
+                        for (k, v) in f.art_layer.iter().flat_map(ArtLayer::attributes) {
+                            set(&mut t.spec, k, v);
                         }
                         if let Some((first, pattern)) = sequence {
                             set(

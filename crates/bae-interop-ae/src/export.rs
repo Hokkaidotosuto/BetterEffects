@@ -382,6 +382,12 @@ fn shared_setting(prim_type: &str, attr: &str) -> bool {
         "psd:layer",
         "psd:canvas",
         "psd:layer_name",
+        // And one of an Illustrator or PDF file (`bae_model::art_layer`).
+        "ai:layer",
+        "ai:layer_name",
+        "ai:layer_count",
+        "ai:layer_area",
+        "ai:page",
     ];
     const COMP: &[&str] = &[
         "name",

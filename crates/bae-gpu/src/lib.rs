@@ -25,6 +25,8 @@
 pub mod caps;
 pub mod channels;
 mod context;
+#[cfg(any(windows, test))]
+mod display;
 pub mod draws;
 pub mod external;
 mod module;
