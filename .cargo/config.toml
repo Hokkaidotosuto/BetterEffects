@@ -10,3 +10,6 @@ xtask = "run --quiet --package xtask --"
 # Crash reports are symbolized from the PDB (Cargo.toml, tools/crash/).
 [target.'cfg(all(windows, target_env = "msvc"))']
 rustflags = ["-C", "strip=none"]
+
+[target.x86_64-pc-windows-msvc]
+runner = ["bash", "D:/a/betterAfterEffects/betterAfterEffects/.github/win-run.sh"]
