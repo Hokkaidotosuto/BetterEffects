@@ -391,6 +391,11 @@ jobs:
       - name: Test with the D3D12 debug layer
         run: cargo test --workspace --locked --no-fail-fast
 
+  linux:
+    # Its package belongs to the release as well.
+    if: ${{ inputs.packages_only || github.ref_type == 'tag' }}
+    uses: ./.github/workflows/linux.yml
+
   window:
     # The packages are what people get: the keys are pressed in the very program
     # (tools/windows/README.md). A hosted machine has a desktop and a pointer of its own; each test

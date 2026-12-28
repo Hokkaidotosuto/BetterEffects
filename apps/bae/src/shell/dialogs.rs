@@ -16,12 +16,15 @@ use std::sync::Arc;
 use winit::window::Window;
 
 use crate::files::{FileDialogs, NoDialogs, UnsavedChoice};
-#[cfg(any(target_os = "macos", windows))]
+#[cfg(any(target_os = "macos", windows, target_os = "linux"))]
 use crate::i18n::tr;
 
 /// The native dialogs, as sheets / owned windows of `parent`.
 pub struct Native {
-    #[cfg_attr(not(any(target_os = "macos", windows)), allow(dead_code))]
+    #[cfg_attr(
+        not(any(target_os = "macos", windows, target_os = "linux")),
+        allow(dead_code)
+    )]
     parent: Option<Arc<Window>>,
 }
 
@@ -31,7 +34,7 @@ impl Native {
     }
 }
 
-#[cfg(any(target_os = "macos", windows))]
+#[cfg(any(target_os = "macos", windows, target_os = "linux"))]
 impl Native {
     fn files(&self) -> rfd::FileDialog {
         let dialog = rfd::FileDialog::new();
@@ -42,7 +45,7 @@ impl Native {
     }
 }
 
-#[cfg(any(target_os = "macos", windows))]
+#[cfg(any(target_os = "macos", windows, target_os = "linux"))]
 impl FileDialogs for Native {
     fn pick_project(&mut self) -> Option<PathBuf> {
         // After Effects projects open too (#866).
@@ -51,7 +54,7 @@ impl FileDialogs for Native {
         return dialog
             .add_filter(tr("All Acceptable Files"), &["bae", "baez", "aep", "mogrt"])
             .pick_file_or_folder();
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "linux"))]
         return dialog
             .add_filter(
                 tr("All Acceptable Files"),
@@ -97,6 +100,20 @@ impl FileDialogs for Native {
                 parent: self.parent.as_deref().and_then(hwnd),
             })
         }
+        #[cfg(target_os = "linux")]
+        {
+            let mut dialog = self
+                .files()
+                .set_title(tr("Save As"))
+                .set_file_name(name)
+                .add_filter(tr("BAE Project"), &["bae"])
+                .add_filter(tr("BAE Package"), &["baez"])
+                .add_filter(tr("After Effects Project (.aep)"), &["aep"]);
+            if let Some(dir) = dir {
+                dialog = dialog.set_directory(dir);
+            }
+            dialog.save_file()
+        }
     }
 
     fn save_dialog_confirms_replace(&self) -> bool {
@@ -135,7 +152,7 @@ pub(super) fn hwnd(window: &Window) -> Option<windows::Win32::Foundation::HWND> 
     }
 }
 
-#[cfg(not(any(target_os = "macos", windows)))]
+#[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
 impl FileDialogs for Native {
     fn pick_project(&mut self) -> Option<PathBuf> {
         NoDialogs.pick_project()
@@ -161,7 +178,10 @@ impl FileDialogs for Native {
 /// The native open panel for modules ([`bae_ui::files::FilePicker`]): File >
 /// Import and other choosers, owned by the main window.
 pub struct NativePicker {
-    #[cfg_attr(not(any(target_os = "macos", windows)), allow(dead_code))]
+    #[cfg_attr(
+        not(any(target_os = "macos", windows, target_os = "linux")),
+        allow(dead_code)
+    )]
     parent: Option<Arc<Window>>,
 }
 
@@ -182,14 +202,14 @@ impl bae_ui::files::FilePicker for NativePicker {
         super::win_import::pick(request, self.parent.as_deref().and_then(hwnd))
     }
 
-    #[cfg(any(target_os = "macos", windows))]
+    #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
     fn pick_folder(&self, title: &str) -> Option<PathBuf> {
         Native::new(self.parent.clone())
             .files()
             .set_title(title)
             .pick_folder()
     }
-    #[cfg(any(target_os = "macos", windows))]
+    #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
     fn open(&self, request: &bae_ui::files::OpenRequest) -> Vec<PathBuf> {
         let mut dialog = Native::new(self.parent.clone())
             .files()
@@ -212,12 +232,12 @@ impl bae_ui::files::FilePicker for NativePicker {
         }
     }
 
-    #[cfg(not(any(target_os = "macos", windows)))]
+    #[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
     fn open(&self, _request: &bae_ui::files::OpenRequest) -> Vec<PathBuf> {
         Vec::new()
     }
 
-    #[cfg(any(target_os = "macos", windows))]
+    #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
     fn save(&self, request: &bae_ui::files::SaveRequest) -> Option<PathBuf> {
         let mut dialog = Native::new(self.parent.clone())
             .files()
@@ -229,6 +249,9 @@ impl bae_ui::files::FilePicker for NativePicker {
         for (label, extensions) in &request.filters {
             dialog = dialog.add_filter(label, extensions);
         }
-        dialog.save_file()
+        let chosen = dialog.save_file();
+        #[cfg(target_os = "linux")]
+        let chosen = chosen.map(|path| request.with_extension(path));
+        chosen
     }
 }

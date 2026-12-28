@@ -11,6 +11,7 @@
 | `package / macOS arm64`、`package / Windows x64` | `.github/workflows/ci.yml` | 手动运行并选择 `packages_only`，或推送 `v*` 标签（标签打在全量通过的提交上，不再跑一遍测试）。生成 DMG 与 Windows ZIP |
 | `window / paste_keys`、`window / press_keys`、`window / use_mouse` | `.github/workflows/ci.yml` | 出安装包的那两种运行，安装包编好以后。拿包里的 `bae.exe` 开真窗口，真的按键、真的用鼠标（`tools/windows/README.md`）：粘贴，最常用的 25 个快捷键，最常用的 23 件鼠标操作。三台机器同时跑，约 10 分钟 |
 | `window-full / us`、`window-full / pinyin` | `.github/workflows/window-full.yml` | 只有手动运行，大版本前跑一次。填出安装包那次运行的编号，按全部快捷键：美式键盘在时间轴和合成面板各一遍，微软拼音开着一遍，约 40 分钟 |
+| `linux / package / Linux x64`、`linux / start / ubuntu-…` | `.github/workflows/linux.yml` | 出安装包的那两种运行里，和 Windows、macOS 的包一起。PR 只有改到 Linux 自己的文件时才单独跑（文件清单在 `linux.yml` 开头），不是合并的条件。包在最老的 Ubuntu 上编，再到三个版本的 Ubuntu 上照用户的做法安装、开窗口、开菜单、退出（`tools/linux/start_check.sh`） |
 
 - 快检查每次都会出结论：没有改到任何 crate 的 PR（纯文档等）也会跑这个 job，只是跳过编译，结论是 success，不会是 skipped。
 - 合并脚本以 PR 当前 head 的最新快检查为准，只有 success 才进入合并队列。新推送或 update-branch 会触发新的快检查，取代上一次运行。

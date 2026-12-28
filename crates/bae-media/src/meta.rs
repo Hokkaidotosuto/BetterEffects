@@ -318,6 +318,24 @@ pub struct ColorInfo {
 }
 
 impl ColorInfo {
+    /// The matrix of a movie written from R'G'B' frames in these colours: it
+    /// follows the primaries where the tags leave it open.
+    #[cfg(any(target_vendor = "apple", target_os = "linux"))]
+    pub(crate) fn movie_matrix(&self) -> MatrixCoefficients {
+        match self.matrix {
+            MatrixCoefficients::Identity | MatrixCoefficients::Unspecified => {
+                match self.primaries {
+                    ColorPrimaries::Bt2020 => MatrixCoefficients::Bt2020Ncl,
+                    ColorPrimaries::Bt601Pal | ColorPrimaries::Bt601Ntsc => {
+                        MatrixCoefficients::Bt601
+                    }
+                    _ => MatrixCoefficients::Bt709,
+                }
+            }
+            other => other,
+        }
+    }
+
     /// sRGB-tagged RGB.
     pub fn srgb() -> Self {
         ColorInfo {

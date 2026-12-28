@@ -646,7 +646,7 @@ fn run(
         ExportFormat::QuickTimeH264 | ExportFormat::QuickTimeHevc => !cfg!(windows),
         _ => format.is_quicktime(),
     };
-    if needs_avfoundation && !cfg!(target_os = "macos") {
+    if needs_avfoundation && !cfg!(any(target_os = "macos", target_os = "linux")) {
         anyhow::bail!("{} export needs macOS", format.name());
     }
     let out_pattern = m.get_one::<PathBuf>("out").cloned().unwrap_or_else(|| {

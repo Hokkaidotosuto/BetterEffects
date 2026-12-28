@@ -41,8 +41,13 @@ impl DecoderDialog {
             failed: false,
         }
     }
-    #[cfg(all(windows, target_arch = "x86_64"))]
-    fn download(&mut self, ctx: &egui::Context) {
+    /// Runs `install` on a thread of its own.
+    #[cfg(any(all(windows, target_arch = "x86_64"), target_os = "linux"))]
+    fn install(
+        &mut self,
+        ctx: &egui::Context,
+        install: impl FnOnce() -> std::io::Result<()> + Send + 'static,
+    ) {
         let done = Arc::new(OnceLock::new());
         let result = done.clone();
         let ctx = ctx.clone();
@@ -50,7 +55,7 @@ impl DecoderDialog {
         if std::thread::Builder::new()
             .name("bae-decoder-download".into())
             .spawn(move || {
-                let ok = match component::install() {
+                let ok = match install() {
                     Ok(()) => true,
                     Err(error) => {
                         tracing::warn!("Could not install the decoder: {error}");
@@ -65,6 +70,35 @@ impl DecoderDialog {
             self.installing = Some(done);
         } else {
             self.failed = true;
+        }
+    }
+    /// Linux: download it, or take the archive a browser downloaded.
+    #[cfg(target_os = "linux")]
+    fn ways(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, cx: &PanelContext<'_>) {
+        let size = component::download_size().to_string();
+        ui.label(
+            tr("BAE downloads the LGPL build of FFmpeg 8.1 from BtbN on GitHub ({size} MB), checks it and imports again.")
+                .replace("{size}", &size),
+        );
+        if dialog::pill(ui, tr("Download decoder component"), true, true).clicked() {
+            self.install(ctx, component::install);
+        }
+        ui.add_space(8.0);
+        ui.label(tr(
+            "Without a connection: download this file elsewhere, then choose it.",
+        ));
+        let address = component::download_url();
+        ui.add(egui::Label::new(&address).wrap().selectable(true));
+        if dialog::pill(ui, tr("Choose downloaded file…"), false, true).clicked() {
+            let request = bae_ui::files::OpenRequest {
+                title: tr("Choose downloaded file…").to_owned(),
+                filters: vec![("tar.xz".into(), vec!["xz".into()])],
+                ..Default::default()
+            };
+            let chosen = bae_ui::files::SharedFilePicker::open(cx.resources, &request);
+            if let Some(file) = chosen.into_iter().next() {
+                self.install(ctx, move || component::install_from(&file));
+            }
         }
     }
     fn retry(&self, cx: &mut PanelContext<'_>) {
@@ -96,7 +130,9 @@ impl DecoderDialog {
                     "BAE could not install the decoder. Check the network or install it offline.",
                 ));
             }
-            if let Some(path) = component::directory() {
+            if !cfg!(target_os = "linux")
+                && let Some(path) = component::directory()
+            {
                 ui.label(tr("For offline installation, place the FFmpeg 8.1 shared libraries in this folder, then retry."));
                 let folder = if cfg!(windows) { "bin" } else { "lib" };
                 ui.add(
@@ -111,8 +147,14 @@ impl DecoderDialog {
             } else {
                 ui.label(tr("Download the Windows x64 LGPL shared build from BtbN (82 MB). BAE will retry the import automatically."));
                 if dialog::pill(ui, tr("Download decoder component"), true, true).clicked() {
-                    self.download(ctx);
+                    self.install(ctx, component::install);
                 }
+            }
+            #[cfg(target_os = "linux")]
+            if busy {
+                ui.label(tr("Installing the decoder component…"));
+            } else {
+                self.ways(ui, ctx, cx);
             }
             dialog::buttons_labeled(ui, !busy, tr("Retry"), tr("Skip unavailable files"))
         });

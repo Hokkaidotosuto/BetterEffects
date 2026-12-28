@@ -1,0 +1,92 @@
+# The Linux package (x86_64): built, installed as a user does and tried in a window.
+#
+# ci.yml runs it with the other packages (a version tag, or a manual run with `packages_only`).
+# On a pull request only where something of Linux' own was changed: the other checks do not
+# wait for it (docs/spec/ci.md).
+name: Linux package
+
+on:
+  workflow_call:
+  workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - .github/workflows/linux.yml
+      - assets/linux/**
+      - tools/linux/**
+      - crates/bae-media/src/linux_ffmpeg.rs
+      - apps/bae/src/shell/plain_menu.rs
+
+concurrency:
+  group: linux-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  package:
+    name: package / Linux x64
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    # The oldest Ubuntu GitHub has: what is built with its glibc runs on everything newer.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust toolchain (rust-toolchain.toml)
+        run: rustup toolchain install || rustup show
+      - name: What BAE is built with
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libasound2-dev libxkbcommon-dev libwayland-dev libfontconfig1-dev pkg-config
+      - uses: Swatinem/rust-cache@v2.9.3
+        with:
+          shared-key: linux-package
+          save-if: ${{ github.event_name != 'pull_request' }}
+      - name: Release size budget
+        run: cargo xtask size --json size-report.json
+      - name: Package
+        run: cargo xtask dist --no-build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bae-x86_64-unknown-linux-gnu
+          path: |
+            target/dist/BAE-*-linux.tar.gz
+            size-report.json
+          if-no-files-found: error
+          retention-days: 14
+
+  start:
+    # What people get, on what they have.
+    name: start / ${{ matrix.os }}
+    needs: package
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04, ubuntu-26.04]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: bae-x86_64-unknown-linux-gnu
+          path: package
+      - name: A screen, a graphics driver, a font
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q xvfb xdotool imagemagick mesa-vulkan-drivers libvulkan1 \
+            libxkbcommon-x11-0 fonts-noto-cjk desktop-file-utils shared-mime-info
+      - name: Install and start it
+        run: tools/linux/start_check.sh "$(find package -name 'BAE-*-linux.tar.gz')" out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-start-${{ matrix.os }}
+          path: out
+          if-no-files-found: warn
+          retention-days: 14

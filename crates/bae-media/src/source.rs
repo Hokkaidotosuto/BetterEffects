@@ -103,6 +103,10 @@ pub enum MediaError {
         "HEVC decoding is unsupported. Check that Windows HEVC Video Extensions are installed."
     )]
     HevcDecoderUnavailable,
+    /// The movie cannot be written on this computer: why, and what to do about
+    /// it (English; the UI has it in the user's language).
+    #[error("{0}")]
+    NoEncoder(&'static str),
     /// The operation was cancelled (render queue).
     #[error("cancelled")]
     Canceled,

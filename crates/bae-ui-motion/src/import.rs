@@ -813,6 +813,16 @@ pub(crate) const ZH: &[(&str, &str)] = &[
         "For offline installation, place the FFmpeg 8.1 shared libraries in this folder, then retry.",
         "离线安装时，请将 FFmpeg 8.1 动态库放入下方目录，再点“重试”。",
     ),
+    ("Installing the decoder component…", "正在安装解码组件…"),
+    (
+        "BAE downloads the LGPL build of FFmpeg 8.1 from BtbN on GitHub ({size} MB), checks it and imports again.",
+        "BAE 会从 GitHub 上的 BtbN 下载 FFmpeg 8.1 的 LGPL 版（{size} MB），校验后自动重新导入。",
+    ),
+    (
+        "Without a connection: download this file elsewhere, then choose it.",
+        "不能联网时：在别处下载这个文件，再选中它。",
+    ),
+    ("Choose downloaded file…", "选择下载好的文件…"),
     ("Retry", "重试"),
     ("Skip unavailable files", "跳过无法读取的文件"),
     ("Relink Assets", "批量重新链接素材"),

@@ -1,7 +1,7 @@
 //! One persistent decoder per active playhead. Queue decoder-owned images,
 //! not RGB copies. A seek invalidates both the queue and the in-flight read.
 use super::reader::{Image, Reader};
-use crate::{FrameRate, MediaError, library::READ_AHEAD_SKIP};
+use crate::{FrameRate, MediaError, VideoInfo, library::READ_AHEAD_SKIP};
 use parking_lot::{Condvar, Mutex};
 use std::{
     collections::VecDeque,
@@ -55,19 +55,26 @@ struct Decoder {
     reader: Reader,
     next: Option<i64>,
     rate: FrameRate,
+    /// Pictures are counted from here on: how much longer the first one is shown (writers put
+    /// the sound encoder's delay there), in seconds.
+    wait: f64,
 }
 impl Decoder {
     fn advance(&mut self, index: i64) -> Result<(), MediaError> {
         let frame_seconds = self.rate.den as f64 / self.rate.num as f64;
         let next = self.next.take();
         if next != Some(index) {
-            self.reader.seek(index as f64 * frame_seconds)?;
+            self.reader.seek(index as f64 * frame_seconds + self.wait)?;
         }
         while self.reader.next()? {
             if next == Some(index)
                 || self
                     .reader
                     .seconds()
+                    .map(|pts| match pts >= 0.0 {
+                        true => (pts - self.wait).max(0.0),
+                        false => pts,
+                    })
                     .is_none_or(|pts| (pts / frame_seconds).round() >= index as f64)
             {
                 self.next = index.checked_add(1);
@@ -130,7 +137,7 @@ impl Decoder {
 }
 
 impl Queue {
-    pub fn new(reader: Reader, rate: FrameRate, count: Option<u64>) -> Self {
+    pub fn new(reader: Reader, video: &VideoInfo, wait: f64) -> Self {
         let cancel = reader.cancel.clone();
         Self {
             shared: Arc::new(Shared {
@@ -148,9 +155,10 @@ impl Queue {
             decoder: Some(Decoder {
                 reader,
                 next: Some(0),
-                rate,
+                rate: video.frame_rate.unwrap(),
+                wait,
             }),
-            count,
+            count: video.frame_count,
         }
     }
     pub fn cancel(&self) -> Arc<AtomicBool> {

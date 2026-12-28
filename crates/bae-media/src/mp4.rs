@@ -299,7 +299,7 @@ fn is_sound(trak: &[u8]) -> bool {
 
 /// Presentation start and duration of the first video track, in MF's 100 ns units. The
 /// presentation descriptor describes the whole movie, including longer audio.
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 pub(crate) fn video_range(moov: &[u8]) -> Option<(i64, i64)> {
     let scale = mvhd_timescale(find(moov, b"mvhd")?)?;
     let track = video_track(moov)?;
@@ -319,7 +319,6 @@ pub(crate) fn video_range(moov: &[u8]) -> Option<(i64, i64)> {
 
 /// The samples of a track of a movie in fragments, whose header has the length of the first
 /// fragment alone, or none.
-#[cfg_attr(target_os = "linux", allow(dead_code))]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Fragments {
     pub samples: u64,
@@ -330,7 +329,6 @@ pub(crate) struct Fragments {
     pub scale: u32,
 }
 
-#[cfg(any(windows, target_vendor = "apple", test))]
 impl Fragments {
     /// Pictures in a second, without the wait on the first (After Effects 26.2.1).
     pub fn rate(&self) -> f64 {
@@ -345,7 +343,6 @@ impl Fragments {
 }
 
 /// [`Fragments`] of the first video track; `None` for a movie that is not in any.
-#[cfg(any(windows, target_vendor = "apple", test))]
 pub(crate) fn fragments(path: &Path, moov: &[u8]) -> Option<Fragments> {
     find(moov, b"mvex")?;
     fragments_of(path, moov, video_track(moov)?)
@@ -499,7 +496,10 @@ fn video_track(moov: &[u8]) -> Option<&[u8]> {
 
 /// The bytes of every sample of the first video track, in decode order
 /// (`stsz`).
-#[cfg(any(windows, all(test, target_vendor = "apple")))]
+#[cfg(any(
+    windows,
+    all(test, any(target_vendor = "apple", feature = "movie-tests"))
+))]
 pub(crate) fn video_sample_sizes(moov: &[u8]) -> Option<Vec<u32>> {
     let stsz = find_path(video_track(moov)?, &[b"mdia", b"minf", b"stbl", b"stsz"])?;
     // Version and flags, one size for all samples (or 0), the count, then
@@ -667,7 +667,7 @@ pub(crate) fn hevc_layout(moov: &[u8]) -> Option<(u8, u8)> {
 /// without an edit list). `None` when the edit list cuts the media into
 /// several pieces or changes its rate (no single offset maps media time to
 /// presentation time).
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "linux", test))]
 fn media_start(trak: &[u8]) -> Option<i64> {
     let Some(elst) = find_path(trak, &[b"edts", b"elst"]) else {
         return Some(0);
@@ -697,7 +697,7 @@ fn media_start(trak: &[u8]) -> Option<i64> {
 
 /// Per-sample values of a run-length table (`stts`, `ctts`: entry count,
 /// then sample count / value pairs) and the number of samples it covers.
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "linux", test))]
 fn runs(table: &[u8]) -> Option<(u64, impl Iterator<Item = u32> + '_)> {
     let count = be_u32(table, 4)? as usize;
     let entries = table.get(8..count.checked_mul(8)?.checked_add(8)?)?;
@@ -719,7 +719,8 @@ fn runs(table: &[u8]) -> Option<(u64, impl Iterator<Item = u32> + '_)> {
 }
 
 /// One sample of a track, in the track's media timescale.
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "linux", test))]
+#[cfg_attr(target_os = "linux", allow(dead_code))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct TableSample {
     decode: i64,
@@ -732,7 +733,7 @@ struct TableSample {
 /// (durations), `ctts` (composition offsets, read as signed like every
 /// muxer writes them) and `stss` (sync samples; all samples are sync
 /// samples without one). `None` when the tables disagree.
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "linux", test))]
 fn sample_table(stbl: &[u8]) -> Option<impl Iterator<Item = TableSample> + '_> {
     let (count, durations) = runs(find(stbl, b"stts")?)?;
     let offsets = match find(stbl, b"ctts") {
@@ -786,7 +787,8 @@ fn sample_table(stbl: &[u8]) -> Option<impl Iterator<Item = TableSample> + '_> {
 
 /// Decode and presentation time of a video sample, in Media Foundation's
 /// 100 ns units from the first frame shown (as [`video_range`]'s start).
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "linux", test))]
+#[cfg_attr(target_os = "linux", allow(dead_code))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct SampleTime {
     pub decode: i64,
@@ -798,7 +800,7 @@ pub(crate) struct SampleTime {
 /// The samples of the first video track in decode order. `None` for
 /// fragmented movies, edit lists that are not a plain offset
 /// ([`media_start`]) and inconsistent tables.
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "linux", test))]
 pub(crate) fn video_samples(moov: &[u8]) -> Option<impl Iterator<Item = SampleTime> + '_> {
     if find(moov, b"mvex").is_some() {
         return None;
