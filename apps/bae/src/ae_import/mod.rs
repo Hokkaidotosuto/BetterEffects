@@ -4,7 +4,6 @@
 mod window;
 pub(crate) mod workspaces;
 
-use std::collections::BTreeMap;
 use std::io;
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -20,7 +19,7 @@ use bae_ui::workbench::{ShortcutsInUse, Workbench};
 use bae_ui_motion::catalog::shortcuts as ae_shortcuts;
 use bae_ui_motion::render_queue::ae_templates::{self, AeTemplates};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 use crate::i18n::tr;
 pub use window::{Answer, CHOOSE_FOLDER, Window};
@@ -59,33 +58,40 @@ pub fn contents(ae: &AfterEffects) -> Contents {
     let used = workspaces.iter().find(|(_, whose)| *whose == Whose::InUse);
     let panels = used.map(|(w, _)| w.script_panels()).unwrap_or_default();
     let place = ae.place(&values);
-    let unread = unread.into_iter().map(|(f, e)| (f, e.to_string()));
-    let mut unread: Vec<_> = unread.collect();
-    let shortcuts = ae.shortcuts(&values).unwrap_or_else(|error| {
-        unread.push((ae.folder.join("aeks"), error.to_string()));
-        None
-    });
+    let mut unread: Vec<_> = (unread.into_iter())
+        .map(|(file, error)| (file, error.to_string()))
+        .collect();
+    let shortcuts = match ae.shortcuts(&values) {
+        Ok(shortcuts) => shortcuts.filter(|(_, changed)| !changed.is_empty()),
+        Err(error) => {
+            unread.push((ae.folder.join("aeks"), error.to_string()));
+            None
+        }
+    };
+    let mut recent = Vec::new();
+    for (path, at) in values.recent_projects() {
+        let path = PathBuf::from(path);
+        if path.is_file() {
+            recent.push((path, at));
+        }
+    }
     let mut contents = Contents {
         place,
         panels,
         workspaces,
-        shortcuts: shortcuts.filter(|(_, changed)| !changed.is_empty()),
+        shortcuts,
         unread,
+        recent,
+        templates: AeTemplates::read(&values),
         ..Contents::default()
     };
-    contents.templates = AeTemplates::read(&values);
-    let recent = values.recent_projects().into_iter();
-    let recent = recent.map(|(path, at)| (PathBuf::from(path), at));
-    contents.recent = recent.filter(|(path, _)| path.is_file()).collect();
     contents.values = values;
     if ae.here {
         contents.open = bae_aex::ae_is_open();
         contents.plug_ins = bae_aex::ae_plugin_count();
-        let scripts = bae_aex::ae_script_folders();
-        let count = scripts
-            .iter()
-            .map(|f| bae_ui_motion::scripts::count_scripts(f));
-        contents.scripts = count.sum();
+        for folder in bae_aex::ae_script_folders() {
+            contents.scripts += bae_ui_motion::scripts::count_scripts(&folder);
+        }
     }
     contents
 }
@@ -97,6 +103,34 @@ pub struct Done {
     pub moved: Vec<(Kind, String)>,
     /// What was not, and why.
     pub left: Vec<(String, String)>,
+}
+
+impl Done {
+    #[inline(never)]
+    fn moved(&mut self, kind: Kind, said: String) {
+        self.moved.push((kind, said));
+    }
+
+    /// `what` was not taken over, and `why`: texts of the interface.
+    #[inline(never)]
+    fn left(&mut self, what: String, why: &str) {
+        self.left.push((what, why.to_owned()));
+    }
+}
+
+/// `text` in the user's language, with the values `with` in place of the names in it.
+#[inline(never)]
+pub fn filled(text: &'static str, with: &[(&str, &str)]) -> String {
+    let mut said = tr(text).to_owned();
+    for (name, value) in with {
+        said = said.replace(*name, value);
+    }
+    said
+}
+
+/// [`filled`] with a number for `{n}`.
+pub fn counted(text: &'static str, n: usize) -> String {
+    filled(text, &[("{n}", &n.to_string())])
 }
 
 /// The kinds of things an After Effects has for BAE.
@@ -124,27 +158,24 @@ pub fn run(
     let (Some(ae), Some(contents)) = (window.after_effects(), window.contents()) else {
         return done;
     };
+    let now = SystemTime::now().duration_since(UNIX_EPOCH);
     let mut import = Import {
         from: ae.name.clone(),
-        at: SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |d| d.as_secs()),
+        at: now.map_or(0, |d| d.as_secs()),
         ..Import::default()
     };
-    let preferences: Vec<_> = window.chosen_preferences().collect();
+    let preferences = window.chosen_preferences();
     if !preferences.is_empty() {
-        let said = tr("{n} changed").replace("{n}", &preferences.len().to_string());
+        let said = counted("{n} changed", preferences.len());
         match take_preferences(store, preferences, &mut import) {
             Ok(()) => {
-                done.moved.push((Kind::Preferences, said));
+                done.moved(Kind::Preferences, said);
                 left_out(&contents.values, &mut done);
             }
-            Err(error) => done
-                .left
-                .push((tr("Preferences").to_owned(), error.to_string())),
+            Err(error) => done.left(tr("Preferences").to_owned(), &error.to_string()),
         }
     }
-    let chosen: Vec<_> = window.chosen_workspaces().collect();
+    let chosen = window.chosen_workspaces();
     let uses = chosen.iter().any(|(_, whose)| *whose == Whose::InUse);
     if !chosen.is_empty() {
         take_workspaces(&chosen, &ae.name, workbench, &mut import, &mut done);
@@ -165,26 +196,18 @@ pub fn run(
     {
         match crate::recent::add(dirs, &contents.recent) {
             Ok(added) => {
-                let said = tr("{n} added").replace("{n}", &added.len().to_string());
-                done.moved.push((Kind::Recent, said));
+                done.moved(Kind::Recent, counted("{n} added", added.len()));
                 import.recent = added;
             }
-            Err(error) => {
-                let what = tr("Recent Projects").to_owned();
-                done.left.push((what, error.to_string()));
-            }
+            Err(error) => done.left(tr("Recent Projects").to_owned(), &error.to_string()),
         }
     }
-    let something = import
-        != Import {
-            from: ae.name.clone(),
-            at: import.at,
-            ..Import::default()
-        };
-    if something && let Some(Err(error)) = records.map(|r| r.add(import)) {
+    if import.changed_something()
+        && let Some(Err(error)) = records.map(|r| r.add(&import))
+    {
         tracing::warn!("the import is not written down: {error}");
         let what = tr("The way back to before the import").to_owned();
-        done.left.push((what, error.to_string()));
+        done.left(what, &error.to_string());
     }
     workbench.save_soon();
     done
@@ -192,17 +215,13 @@ pub fn run(
 
 /// What of AE's preferences BAE does not take over.
 fn left_out(values: &Values, done: &mut Done) {
-    let mut left = |what: &str, why: &str| {
-        done.left.push((tr(what).to_owned(), tr(why).to_owned()));
-    };
     let fonts = values.text("General Section", "Font Panel Favorites");
     if fonts.is_some_and(|f| !f.is_empty()) {
-        left("Favorite fonts", "BAE's font menu has no favorites yet.");
+        let why = tr("BAE's font menu has no favorites yet.");
+        done.left(tr("Favorite fonts").to_owned(), why);
     }
-    left(
-        "What scripts and plug-ins keep for themselves",
-        "Licenses can be in it, so it is not read.",
-    );
+    let what = tr("What scripts and plug-ins keep for themselves").to_owned();
+    done.left(what, tr("Licenses can be in it, so it is not read."));
 }
 
 /// Makes `chosen` workspaces of the user's and goes to the one in use in AE, or the first.
@@ -214,41 +233,45 @@ fn take_workspaces(
     done: &mut Done,
 ) {
     let before = workbench.active_workspace().to_owned();
-    let (mut made, mut names, mut left_out) = (Vec::new(), Vec::new(), Vec::new());
-    let mut front = 0;
+    let (mut made, mut left_out) = (Vec::new(), Vec::new());
+    let mut front: Option<(String, String)> = None;
     let size = Some(workbench.panels_size()).filter(|s| s.min_elem() > 0.0);
-    for (at, (workspace, whose)) in chosen.iter().enumerate() {
+    for (workspace, whose) in chosen {
         let known = |id: &str| workbench.has_panel(id);
         let layout = workspace.layout(&known, &mut left_out, size.map(Into::into));
         let taken = |title: &str| {
             let mut there = workbench.workspaces();
             there.any(|(_, w)| w.title == title || tr(&w.title) == title)
         };
-        let named = if taken(&workspace.name) {
-            format!("{} ({from})", workspace.name)
-        } else {
-            workspace.name.clone()
-        };
-        let mut title = named.clone();
-        let mut n = 2;
-        while taken(&title) {
-            title = format!("{named} {n}");
-            n += 1;
+        let mut title = workspace.name.clone();
+        if taken(&title) {
+            title = format!("{title} ({from})");
+            let named = title.clone();
+            let mut n = 2;
+            while taken(&title) {
+                title = format!("{named} {n}");
+                n += 1;
+            }
         }
-        made.push(workbench.add_workspace(&title, AE_KEYMAP.to_owned(), layout));
-        names.push(title);
-        if *whose == Whose::InUse {
-            front = at;
+        let id = workbench.add_workspace(&title, AE_KEYMAP.to_owned(), layout);
+        if front.is_none() || *whose == Whose::InUse {
+            front = Some((id.clone(), title));
         }
+        made.push(id);
     }
-    workbench.switch_workspace(&made[front]);
-    let said = tr("{n}; “{name}” is in front").replace("{n}", &made.len().to_string());
-    done.moved
-        .push((Kind::Workspaces, said.replace("{name}", &names[front])));
-    let why = tr("BAE does not have this panel; its place went to the others.");
+    if let Some((id, title)) = front {
+        workbench.switch_workspace(&id);
+        let count = made.len().to_string();
+        let said = filled(
+            "{n}; “{name}” is in front",
+            &[("{n}", &count), ("{name}", &title)],
+        );
+        done.moved(Kind::Workspaces, said);
+    }
     for panel in left_out {
-        let what = tr("Workspaces: the panel “{panel}”").replace("{panel}", &panel);
-        done.left.push((what, why.to_owned()));
+        let what = filled("Workspaces: the panel “{panel}”", &[("{panel}", &panel)]);
+        let why = tr("BAE does not have this panel; its place went to the others.");
+        done.left(what, why);
     }
     import.workspaces = Some(Workspaces { before, made });
 }
@@ -262,16 +285,15 @@ fn take_templates(
 ) {
     match templates.add(resources) {
         Ok(added) => {
-            let names = added.render.iter().chain(&added.outputs);
-            let names: Vec<_> = names.map(String::as_str).collect();
-            done.moved.push((Kind::Templates, names.join(", ")));
+            let names = [&added.render[..], &added.outputs[..]].concat();
+            done.moved(Kind::Templates, names.join(", "));
             import.templates = added;
         }
-        Err(error) => done.left.push((tr("Render Templates").to_owned(), error)),
+        Err(error) => done.left(tr("Render Templates").to_owned(), &error),
     }
     for (name, why) in &templates.left {
-        let what = tr("The render template “{name}”").replace("{name}", name);
-        done.left.push((what, tr(why).to_owned()));
+        let what = filled("The render template “{name}”", &[("{name}", name)]);
+        done.left(what, tr(why));
     }
 }
 
@@ -295,28 +317,26 @@ fn take_shortcuts(
     let (changes, moved, left) = shortcut_changes(changed, workbench);
     for not_moved in left {
         let (command, why) = said(&not_moved, workbench);
-        let what = tr("Shortcut: {command}").replace("{command}", &command);
-        done.left.push((what, why.to_owned()));
+        let what = filled("Shortcut: {command}", &[("{command}", &command)]);
+        done.left(what, why);
     }
     if changes.is_empty() {
         return;
     }
     let before = workbench.shortcuts_in_use(AE_KEYMAP);
     // (AE calls the first one it makes "Custom", as BAE does.)
-    let name = tr("{name} (After Effects)").replace("{name}", name);
+    let name = filled("{name} (After Effects)", &[("{name}", name)]);
     match workbench.add_shortcuts(AE_KEYMAP, &name, changes) {
         Ok(file) => {
             let after = workbench.shortcuts_in_use(AE_KEYMAP);
             import.shortcuts = Some(Shortcuts { before, after });
-            let said = tr("{n} commands, as “{name}”").replace("{n}", &moved.to_string());
             let name = file.strip_suffix(".txt").unwrap_or(&file);
-            done.moved
-                .push((Kind::Shortcuts, said.replace("{name}", name)));
+            let moved = moved.to_string();
+            let with = [("{n}", &*moved), ("{name}", name)];
+            let said = filled("{n} commands, as “{name}”", &with);
+            done.moved(Kind::Shortcuts, said);
         }
-        Err(error) => {
-            let what = tr("Keyboard Shortcuts").to_owned();
-            done.left.push((what, error.to_string()));
-        }
+        Err(error) => done.left(tr("Keyboard Shortcuts").to_owned(), &error.to_string()),
     }
 }
 
@@ -364,11 +384,10 @@ fn take_script_panels(
     let mut placed = Vec::new();
     for panel in panels {
         if !workbench.has_panel(&panel.panel) {
-            let what = tr("The script panel “{panel}”").replace("{panel}", &panel.script);
-            let why = tr("BAE does not find this script.").to_owned();
+            let what = filled("The script panel “{panel}”", &[("{panel}", &panel.script)]);
             // (The workspace has said so of a panel.)
             done.left.retain(|(said, _)| !said.contains(&panel.script));
-            done.left.push((what, why));
+            done.left(what, tr("BAE does not find this script."));
             continue;
         }
         let id = bae_ui::PanelId::new(&*panel.panel);
@@ -381,8 +400,12 @@ fn take_script_panels(
         placed.push(&*panel.script);
     }
     if !placed.is_empty() {
-        let said = tr("{panels}: where they were").replace("{panels}", &placed.join(", "));
-        done.moved.push((Kind::ScriptPanels, said));
+        let placed = placed.join(", ");
+        let with = [("{panels}", &*placed)];
+        done.moved(
+            Kind::ScriptPanels,
+            filled("{panels}: where they were", &with),
+        );
     }
 }
 
@@ -425,47 +448,42 @@ pub fn put_back(
     Ok(stays)
 }
 
-/// What one import changed.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+/// What one import changed. Written down as JSON by hand: derived, each of these types would
+/// be compiled for reading and for writing.
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Import {
     /// `After Effects 2026 (26.2)`.
     pub from: String,
     /// Seconds since 1970.
     pub at: u64,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub preferences: BTreeMap<String, Changed>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub preferences: Vec<Changed>,
     pub shortcuts: Option<Shortcuts>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub workspaces: Option<Workspaces>,
-    #[serde(default, skip_serializing_if = "ae_templates::Added::is_empty")]
     pub templates: ae_templates::Added,
     /// Projects added to the recent ones.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub recent: Vec<PathBuf>,
     /// Panels that were opened, and the workspace they were opened in.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub panels: Vec<String>,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub panels_in: String,
 }
 
 /// A preference before and after.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Changed {
+    pub key: String,
     /// `null`: BAE chose it itself.
     pub before: Value,
     pub after: Value,
 }
 
 /// The keyboard shortcuts before and after.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Shortcuts {
     pub before: ShortcutsInUse,
     pub after: ShortcutsInUse,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Workspaces {
     /// The one that was in front.
     pub before: String,
@@ -473,10 +491,107 @@ pub struct Workspaces {
     pub made: Vec<String>,
 }
 
+fn list(texts: &[String]) -> Value {
+    let mut list = Vec::new();
+    for text in texts {
+        list.push(Value::String(text.clone()));
+    }
+    Value::Array(list)
+}
+
+fn texts(list: &Value) -> Vec<String> {
+    let mut texts = Vec::new();
+    for text in list.as_array().into_iter().flatten() {
+        texts.extend(text.as_str().map(str::to_owned));
+    }
+    texts
+}
+
+impl Import {
+    fn changed_something(&self) -> bool {
+        !(self.preferences.is_empty()
+            && self.shortcuts.is_none()
+            && self.workspaces.is_none()
+            && self.templates.is_empty()
+            && self.recent.is_empty()
+            && self.panels.is_empty())
+    }
+
+    fn to_json(&self) -> Value {
+        let mut preferences = Vec::new();
+        for Changed { key, before, after } in &self.preferences {
+            let key = Value::String(key.clone());
+            preferences.push(Value::Array(vec![key, before.clone(), after.clone()]));
+        }
+        let shortcuts = self.shortcuts.as_ref();
+        let shortcuts = shortcuts.map(|s| vec![s.before.to_json(), s.after.to_json()]);
+        let workspaces = self.workspaces.as_ref();
+        let workspaces = workspaces.map(|w| vec![Value::String(w.before.clone()), list(&w.made)]);
+        let mut recent = Vec::new();
+        for path in &self.recent {
+            recent.push(path.to_string_lossy().into_owned());
+        }
+        let mut json = Map::new();
+        for (key, value) in [
+            ("from", Value::String(self.from.clone())),
+            ("at", self.at.into()),
+            ("preferences", Value::Array(preferences)),
+            ("shortcuts", shortcuts.map_or(Value::Null, Value::Array)),
+            ("workspaces", workspaces.map_or(Value::Null, Value::Array)),
+            ("render_templates", list(&self.templates.render)),
+            ("output_templates", list(&self.templates.outputs)),
+            ("recent", list(&recent)),
+            ("panels", list(&self.panels)),
+            ("panels_in", Value::String(self.panels_in.clone())),
+        ] {
+            json.insert(key.to_owned(), value);
+        }
+        Value::Object(json)
+    }
+
+    /// `None`: it is not one, or not whole.
+    fn of_json(json: &Value) -> Option<Self> {
+        let mut import = Import {
+            from: json["from"].as_str()?.to_owned(),
+            at: json["at"].as_u64()?,
+            templates: ae_templates::Added {
+                render: texts(&json["render_templates"]),
+                outputs: texts(&json["output_templates"]),
+            },
+            panels: texts(&json["panels"]),
+            panels_in: json["panels_in"].as_str()?.to_owned(),
+            ..Import::default()
+        };
+        for changed in json["preferences"].as_array()? {
+            import.preferences.push(Changed {
+                key: changed[0].as_str()?.to_owned(),
+                before: changed[1].clone(),
+                after: changed[2].clone(),
+            });
+        }
+        if let Value::Array(both) = &json["shortcuts"] {
+            import.shortcuts = Some(Shortcuts {
+                before: ShortcutsInUse::of_json(both.first()?)?,
+                after: ShortcutsInUse::of_json(both.get(1)?)?,
+            });
+        }
+        if let Value::Array(both) = &json["workspaces"] {
+            import.workspaces = Some(Workspaces {
+                before: both.first()?.as_str()?.to_owned(),
+                made: texts(both.get(1)?),
+            });
+        }
+        for path in texts(&json["recent"]) {
+            import.recent.push(path.into());
+        }
+        Some(import)
+    }
+}
+
 /// Every import that has not been put back, the last one last.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(transparent)]
-struct Imports(Vec<Import>);
+struct Imports(Value);
 
 impl VersionedSettings for Imports {
     const KIND: &'static str = "bae-ae-import";
@@ -492,29 +607,41 @@ impl Records {
         Records(SettingsFile::new(dirs.state_file("ae-import.json")))
     }
 
-    /// The last import, which is the one to be put back.
-    pub fn last(&self) -> Option<Import> {
-        self.0.load().value.0.pop()
+    fn all(&self) -> Vec<Value> {
+        match self.0.load().value.0 {
+            Value::Array(all) => all,
+            _ => Vec::new(),
+        }
     }
 
-    pub fn add(&self, import: Import) -> io::Result<()> {
-        let mut all = self.0.load().value;
-        all.0.push(import);
-        self.0.save(&all)
+    /// The last import, which is the one to be put back.
+    pub fn last(&self) -> Option<Import> {
+        let last = self.all().pop()?;
+        let import = Import::of_json(&last);
+        if import.is_none() {
+            tracing::warn!("the last import from After Effects is not whole in its record");
+        }
+        import
+    }
+
+    pub fn add(&self, import: &Import) -> io::Result<()> {
+        let mut all = self.all();
+        all.push(import.to_json());
+        self.0.save(&Imports(Value::Array(all)))
     }
 
     /// Takes the last one away: it has been put back.
     pub fn remove_last(&self) -> io::Result<()> {
-        let mut all = self.0.load().value;
-        all.0.pop();
-        self.0.save(&all)
+        let mut all = self.all();
+        all.pop();
+        self.0.save(&Imports(Value::Array(all)))
     }
 }
 
 /// Changes the preferences `values`, by key; what that changed is put into `import`.
 pub fn take_preferences(
     store: &PrefsStore,
-    values: impl IntoIterator<Item = (&'static str, Value)>,
+    values: Vec<(&'static str, Value)>,
     import: &mut Import,
 ) -> io::Result<()> {
     let before = store.current();
@@ -528,8 +655,8 @@ pub fn take_preferences(
         if old.get(key) != Some(after) {
             let before = old.get(key).cloned().unwrap_or(Value::Null);
             let after = after.clone();
-            let changed = Changed { before, after };
-            import.preferences.insert(key.clone(), changed);
+            let key = key.clone();
+            import.preferences.push(Changed { key, before, after });
         }
     }
     store.set(prefs)
@@ -539,7 +666,8 @@ pub fn take_preferences(
 pub fn put_back_preferences(store: &PrefsStore, import: &Import) -> io::Result<Vec<String>> {
     let mut values = store.current().to_json();
     let mut kept = Vec::new();
-    for (key, changed) in &import.preferences {
+    for changed in &import.preferences {
+        let key = &changed.key;
         let now = values.get(key).unwrap_or(&Value::Null);
         if *now == changed.before {
             // (Putting it back did not come to its end before.)
@@ -559,22 +687,24 @@ pub fn put_back_preferences(store: &PrefsStore, import: &Import) -> io::Result<V
 /// made since: the workspaces imported and changed after it.
 pub fn lost_by_put_back(workbench: &Workbench, records: &Records) -> Option<String> {
     let made = records.last()?.workspaces?.made;
-    let there = workbench.workspaces();
-    let there: Vec<_> = there
-        .filter(|(id, _)| made.iter().any(|m| m == id))
-        .collect();
-    let changed = there
-        .iter()
-        .filter(|(id, _)| workbench.is_workspace_changed(id));
-    let changed: Vec<_> = changed.map(|(_, w)| &*w.title).collect();
+    let (mut there, mut changed) = (0, Vec::new());
+    for (id, workspace) in workbench.workspaces() {
+        if made.iter().any(|m| m == id) {
+            there += 1;
+            if workbench.is_workspace_changed(id) {
+                changed.push(&*workspace.title);
+            }
+        }
+    }
     if changed.is_empty() {
         return None;
     }
-    let said = tr(
+    let (there, changed) = (there.to_string(), changed.join(tr(", ")));
+    let with = [("{n}", &*there), ("{names}", &*changed)];
+    Some(filled(
         "Put Back deletes the {n} workspaces that were imported, also what you changed in them since: {names}.",
-    );
-    let said = said.replace("{n}", &there.len().to_string());
-    Some(said.replace("{names}", &changed.join(tr(", "))))
+        &with,
+    ))
 }
 
 /// Takes the workspaces made away again and goes back to the one that was in front.
@@ -609,7 +739,7 @@ mod tests {
         mine.set("previews.idle_delay_before_caching", 3);
         store.set(mine.clone()).unwrap();
         let mut import = Import::default();
-        let values = [
+        let values = vec![
             ("project.auto_save_interval_minutes", Value::from(20)),
             ("previews.idle_delay_before_caching", 8.into()),
             // (Its two colors come with it.)
@@ -626,12 +756,13 @@ mod tests {
         assert_eq!(now.int("project.auto_save_interval_minutes"), 20);
         assert_eq!(now.str("grids_guides.transparency_grid_color_1"), "#333333");
         assert_eq!(now.explicit_disk_limit_gb(), Some(22));
-        assert!(!import.preferences.contains_key("appearance.show_tool_tips"));
+        let mut changed = import.preferences.iter();
+        assert!(changed.all(|c| c.key != "appearance.show_tool_tips"));
         assert_eq!(import.preferences.len(), 6);
 
         // It is the same after BAE was closed.
-        let text = serde_json::to_string(&import).unwrap();
-        let import: Import = serde_json::from_str(&text).unwrap();
+        let text = import.to_json().to_string();
+        let import = Import::of_json(&serde_json::from_str(&text).unwrap()).unwrap();
         // What the user has changed since stays.
         let mut since = (*store.current()).clone();
         since.set("project.auto_save_interval_minutes", 10);
@@ -652,16 +783,58 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let records = Records::new(&AppDirs::under_root(root.path().to_owned()));
         assert_eq!(records.last(), None);
+        let in_use = |preset: Option<&str>, keys: &[&str]| {
+            let mut changes = KeymapOverrides::default();
+            for key in keys {
+                changes.bind(bae_ui::Binding::new(key, "comp.new"));
+            }
+            ShortcutsInUse {
+                preset: preset.map(str::to_owned),
+                changes,
+            }
+        };
+        // Everything there is in one of them.
         let import = |from: &str| Import {
             from: from.into(),
-            ..Import::default()
+            at: 1_798_329_600,
+            preferences: vec![Changed {
+                key: "disk.max_disk_cache_size_gb".into(),
+                before: Value::Null,
+                after: 22.into(),
+            }],
+            shortcuts: Some(Shortcuts {
+                before: in_use(None, &[]),
+                after: in_use(Some("我的.txt"), &["F5", "Shift+F6"]),
+            }),
+            workspaces: Some(Workspaces {
+                before: "motion".into(),
+                made: vec!["user:1".into(), "user:2".into()],
+            }),
+            templates: ae_templates::Added {
+                render: vec!["Review".into()],
+                outputs: vec!["ProRes".into(), "PNG".into()],
+            },
+            recent: vec!["/镜头/a.aep".into()],
+            panels: vec!["scriptui.a".into()],
+            panels_in: "motion".into(),
         };
-        records.add(import("one")).unwrap();
-        records.add(import("two")).unwrap();
+        records.add(&import("one")).unwrap();
+        records.add(&import("two")).unwrap();
         assert_eq!(records.last(), Some(import("two")));
         records.remove_last().unwrap();
         assert_eq!(records.last(), Some(import("one")));
         records.remove_last().unwrap();
         assert_eq!(records.last(), None);
+
+        // One that is not whole is none; a file that is none is put aside.
+        let mut half = import("half").to_json();
+        half["workspaces"] = Value::Array(vec!["motion".into()]);
+        assert_eq!(Import::of_json(&half), None);
+        let file = records.0.path().to_owned();
+        std::fs::write(&file, "{ not json").unwrap();
+        assert_eq!(records.last(), None);
+        assert!(file.with_extension("json.corrupt").exists());
+        records.add(&import("three")).unwrap();
+        assert_eq!(records.last(), Some(import("three")));
     }
 }

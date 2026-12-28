@@ -4,10 +4,10 @@
 //! panels that write files or reach the network in After Effects also do in BAE.
 //! Nothing here writes a file of After Effects.
 
-use std::cmp::Reverse;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use bae_model::ColdSort as _;
 use bae_prefs::ae::{MEDIA_CACHE, Place, Shortcut, Values, shortcuts};
 
 const SCRIPTING: [&str; 4] = [
@@ -46,23 +46,25 @@ pub fn on_this_computer() -> Vec<AfterEffects> {
 }
 
 fn all_in(adobe: &Path) -> Vec<AfterEffects> {
-    // (`After Effects` and `After Effects (Beta)`.)
-    let programs = folders(adobe).into_iter().filter_map(|folder| {
-        let name = folder.file_name()?.to_str()?;
-        let beta = name.strip_prefix("After Effects")?.contains("Beta");
-        Some((folder, beta))
-    });
-    let versions = programs.flat_map(|(folder, beta)| {
-        let versions = folders(&folder).into_iter();
-        versions.filter_map(move |version| {
+    let mut all = Vec::new();
+    for program in folders(adobe) {
+        // (`After Effects` and `After Effects (Beta)`.)
+        let Some(more) = name(&program).strip_prefix("After Effects") else {
+            continue;
+        };
+        for version in folders(&program) {
             // (Its folders are named for their versions, copies somebody made are not.)
-            numbers(version.file_name()?.to_str()?)?;
-            settings(&version, beta, true)
-        })
-    });
-    let mut all: Vec<_> = versions.collect();
-    all.sort_by_key(|ae| Reverse(numbers(&ae.version)));
+            if numbers(name(&version)).is_some() {
+                all.extend(settings(&version, more.contains("Beta"), true));
+            }
+        }
+    }
+    newest_first(&mut all);
     all
+}
+
+fn newest_first(all: &mut [AfterEffects]) {
+    all.cold_sort_by(|a, b| numbers(&b.version).cmp(&numbers(&a.version)));
 }
 
 /// The settings in `chosen`, a folder copied from another computer: that of a version, one
@@ -70,49 +72,65 @@ fn all_in(adobe: &Path) -> Vec<AfterEffects> {
 pub fn in_folder(chosen: &Path) -> Vec<AfterEffects> {
     let mut level = vec![chosen.to_owned()];
     for _ in 0..4 {
-        let found = level.iter().filter_map(|f| settings(f, false, false));
-        let mut found: Vec<_> = found.collect();
+        let (mut found, mut below) = (Vec::new(), Vec::new());
+        for folder in &level {
+            found.extend(settings(folder, false, false));
+            below.extend(folders(folder));
+        }
         if !found.is_empty() {
-            found.sort_by_key(|ae| Reverse(numbers(&ae.version)));
+            newest_first(&mut found);
             return found;
         }
-        level = level.iter().flat_map(|f| folders(f)).collect();
+        level = below;
     }
-    let has_workspaces = |folder: &PathBuf| {
-        let mut files = std::fs::read_dir(folder).into_iter().flatten().flatten();
-        files.any(|f| f.file_name().to_string_lossy().starts_with("UserWorkspace"))
-    };
-    let mut there = vec![chosen.to_owned()];
-    there.extend(folders(chosen));
-    let only = AfterEffects {
-        name: chosen
-            .file_name()
-            .unwrap_or_default()
-            .to_string_lossy()
-            .into(),
-        version: String::new(),
-        folder: chosen.to_owned(),
-        here: false,
-        files: Vec::new(),
-    };
-    there
-        .iter()
-        .any(has_workspaces)
-        .then_some(only)
-        .into_iter()
-        .collect()
+    let mut there = folders(chosen);
+    there.push(chosen.to_owned());
+    for folder in there {
+        if entries(&folder)
+            .iter()
+            .any(|f| name(f).starts_with("UserWorkspace"))
+        {
+            return vec![AfterEffects {
+                name: name(chosen).to_owned(),
+                version: String::new(),
+                folder: chosen.to_owned(),
+                here: false,
+                files: Vec::new(),
+            }];
+        }
+    }
+    Vec::new()
+}
+
+/// What is in `folder`: nothing if it cannot be read.
+pub fn entries(folder: &Path) -> Vec<PathBuf> {
+    let mut all = Vec::new();
+    if let Ok(entries) = std::fs::read_dir(folder) {
+        for entry in entries {
+            all.extend(entry.ok().map(|e| e.path()));
+        }
+    }
+    all
+}
+
+/// The name of a file or folder; none if it is not Unicode.
+pub fn name(path: &Path) -> &str {
+    path.file_name().and_then(|n| n.to_str()).unwrap_or("")
 }
 
 fn folders(of: &Path) -> Vec<PathBuf> {
-    let there = std::fs::read_dir(of).into_iter().flatten().flatten();
-    let mut there: Vec<_> = there.map(|f| f.path()).filter(|p| p.is_dir()).collect();
-    there.sort();
+    let mut there = entries(of);
+    there.retain(|p| p.is_dir());
+    there.cold_sort();
     there
 }
 
 fn numbers(version: &str) -> Option<Vec<u32>> {
-    let numbers = version.split('.').map(str::parse);
-    numbers.collect::<Result<_, _>>().ok()
+    let mut numbers = Vec::new();
+    for number in version.split('.') {
+        numbers.push(number.parse().ok()?);
+    }
+    Some(numbers)
 }
 
 /// The preferences files in `folder`: the main one, `Adobe After Effects 26.2 Prefs.txt`,
@@ -121,37 +139,50 @@ fn numbers(version: &str) -> Option<Vec<u32>> {
 /// the one written last counts.
 fn settings(folder: &Path, beta: bool, here: bool) -> Option<AfterEffects> {
     const BEGINS: &str = "Adobe After Effects ";
-    let entries = std::fs::read_dir(folder).into_iter().flatten().flatten();
-    let all: Vec<(String, PathBuf)> = entries
-        .filter_map(|entry| {
-            let name = entry.file_name().to_str()?.strip_suffix(".txt")?.to_owned();
-            name.starts_with(BEGINS).then(|| (name, entry.path()))
-        })
-        .collect();
+    let stem = |file: &Path| {
+        let stem = name(file).strip_suffix(".txt");
+        stem.filter(|s| s.starts_with(BEGINS)).map(str::to_owned)
+    };
+    let mut all: Vec<(String, PathBuf)> = Vec::new();
+    for file in entries(folder) {
+        all.extend(stem(&file).map(|stem| (stem, file)));
+    }
     let is_part = |name: &str, of: &str| {
         let more = name.strip_prefix(of);
         more.is_some_and(|more| more.starts_with('-'))
     };
-    let (main, _) = all
-        .iter()
-        .filter(|(name, _)| !all.iter().any(|(of, _)| is_part(name, of)))
-        .max_by_key(|(_, path)| path.metadata().and_then(|m| m.modified()).ok())?;
+    let mut last = None;
+    let mut main = None;
+    for (name, path) in &all {
+        if all.iter().any(|(of, _)| is_part(name, of)) {
+            continue;
+        }
+        let written = path.metadata().and_then(|m| m.modified()).ok();
+        if main.is_none() || written >= last {
+            (main, last) = (Some(name.clone()), written);
+        }
+    }
+    let main = main?;
     let version = main.strip_prefix(BEGINS)?.split(' ').next()?;
     let major = *numbers(version)?.first()?;
-    let set = all
-        .iter()
-        .filter(|(name, _)| name == main || is_part(name, main));
+    let called = match (beta, major) {
+        (true, _) => "(Beta)".to_owned(),
+        (_, 22..) => (2000 + major).to_string(),
+        (_, 17..=21) => (2003 + major).to_string(),
+        _ => "CC".to_owned(),
+    };
+    let mut files = Vec::new();
+    for (name, path) in &all {
+        if *name == main || is_part(name, &main) {
+            files.push(path.clone());
+        }
+    }
     Some(AfterEffects {
-        name: match (beta, major) {
-            (true, _) => format!("After Effects (Beta) ({version})"),
-            (_, 22..) => format!("After Effects {} ({version})", 2000 + major),
-            (_, 17..=21) => format!("After Effects {} ({version})", 2003 + major),
-            _ => format!("After Effects CC ({version})"),
-        },
+        name: format!("After Effects {called} ({version})"),
         version: version.to_owned(),
         folder: folder.to_owned(),
         here,
-        files: set.map(|(_, path)| path.clone()).collect(),
+        files,
     })
 }
 
@@ -211,11 +242,11 @@ impl AfterEffects {
         if own(name) {
             return Ok(None);
         }
-        let files = std::fs::read_dir(&folder)?.flatten();
-        let mut names = files.filter_map(|f| f.file_name().into_string().ok());
-        let default = names.find(|n| own(n)).ok_or(io::ErrorKind::NotFound)?;
-        let read = |name: &str| std::fs::read(folder.join(name));
-        let changed = shortcuts(&read(name)?, &read(&default)?);
+        _ = std::fs::read_dir(&folder)?;
+        let files = entries(&folder);
+        let default = files.iter().find(|f| own(self::name(f)));
+        let default = default.ok_or(io::ErrorKind::NotFound)?;
+        let changed = shortcuts(&std::fs::read(folder.join(name))?, &std::fs::read(default)?);
         let name = name.strip_suffix(".txt").unwrap_or(name);
         Ok(Some((name.to_owned(), changed)))
     }

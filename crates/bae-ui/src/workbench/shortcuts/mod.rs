@@ -313,11 +313,29 @@ pub(super) struct ShortcutEditor {
 }
 
 /// What the user has of a keymap.
-#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct ShortcutsInUse {
     /// The preset's file name; `None`: BAE's own shortcuts.
     pub preset: Option<String>,
     pub changes: KeymapOverrides,
+}
+
+impl ShortcutsInUse {
+    /// To be written down: the preset's name, and the changes as a preset's file has them.
+    pub fn to_json(&self) -> serde_json::Value {
+        use serde_json::Value;
+        let file = presets::PresetFile::new("", self.changes.clone());
+        let preset = self.preset.clone().map_or(Value::Null, Value::String);
+        Value::Array(vec![preset, Value::String(file.text().unwrap_or_default())])
+    }
+
+    /// Of what [`Self::to_json`] gave.
+    pub fn of_json(json: &serde_json::Value) -> Option<Self> {
+        Some(Self {
+            preset: json[0].as_str().map(str::to_owned),
+            changes: presets::PresetFile::read(json[1].as_str()?)?.changes,
+        })
+    }
 }
 
 impl Workbench {

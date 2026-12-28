@@ -7,6 +7,8 @@
 
 use std::path::Path;
 
+use bae_host::ae_prefs::{entries, name};
+use bae_model::ColdSort as _;
 use bae_ui::dock::{Axis, FloatingFrame, Frame, Layout, Node};
 use roxmltree::Node as Xml;
 
@@ -134,9 +136,22 @@ fn number(list: Xml<'_, '_>, key: &str) -> Option<f32> {
 }
 
 /// The parts of an array, after the note of their type.
-fn parts<'a, 'i>(list: Xml<'a, 'i>, key: &str) -> impl Iterator<Item = Xml<'a, 'i>> {
-    let array = value(list, key).into_iter().flat_map(|v| v.children());
-    array.filter(|c| c.is_element() && !c.has_tag_name("array.type"))
+fn parts<'a, 'i>(list: Xml<'a, 'i>, key: &str) -> Vec<Xml<'a, 'i>> {
+    let mut parts = Vec::new();
+    if let Some(array) = value(list, key) {
+        for part in array.children() {
+            if part.is_element() && !part.has_tag_name("array.type") {
+                parts.push(part);
+            }
+        }
+    }
+    parts
+}
+
+/// The first list in a file.
+fn list<'a, 'i>(file: &'a roxmltree::Document<'i>) -> Option<Xml<'a, 'i>> {
+    let mut parts = file.root_element().children();
+    parts.find(|c| c.has_tag_name("prop.list"))
 }
 
 /// `None`: nothing is there, or what is there is hidden.
@@ -156,24 +171,30 @@ fn area(list: Xml<'_, '_>, depth: usize) -> Option<Area> {
         };
     }
     let group = value(list, "Frame").filter(|g| is(*g, "Vis", true))?;
-    let panels = parts(group, "TabIDs").filter_map(|p| p.text());
-    let panels: Vec<_> = panels.map(str::to_owned).collect();
+    let (mut panels, mut open) = (Vec::new(), Vec::new());
+    for panel in parts(group, "TabIDs") {
+        panels.extend(panel.text().map(str::to_owned));
+    }
+    for one in parts(group, "StackedViewOpen") {
+        open.push(one.has_tag_name("true"));
+    }
     let flags = number(group, "StackedViewFlags").unwrap_or(0.) as u32;
-    let open = parts(group, "StackedViewOpen").map(|o| o.has_tag_name("true"));
     (!panels.is_empty()).then(|| {
         Area::Group(Group {
             front: number(group, "CurrTab").unwrap_or(0.) as usize,
             stacked: flags & 1 != 0,
             solo: flags & 2 != 0,
-            open: open.collect(),
+            open,
             panels,
         })
     })
 }
 
 fn window(list: Xml<'_, '_>) -> Option<Window> {
-    let numbers = parts(list, "SzPos").filter_map(|n| n.text()?.trim().parse().ok());
-    let numbers: Vec<f32> = numbers.collect();
+    let mut numbers: Vec<f32> = Vec::new();
+    for number in parts(list, "SzPos") {
+        numbers.extend(number.text().and_then(|n| n.trim().parse::<f32>().ok()));
+    }
     Some(Window {
         place: numbers.try_into().unwrap_or([0., 0., 1920., 1080.]),
         area: area(list, 0)?,
@@ -183,14 +204,18 @@ fn window(list: Xml<'_, '_>) -> Option<Window> {
 /// Reads a workspace file of AE's.
 pub fn read(text: &str) -> Option<AeWorkspace> {
     let file = roxmltree::Document::parse(text).ok()?;
-    let root = file.root_element().children();
-    let mut lists = root.filter(|c| c.has_tag_name("prop.list"));
-    let list = lists.next()?;
-    let mut windows = (0..64).map_while(|n| value(list, &format!("TopLevelFrame-{n}")));
+    let list = list(&file)?;
+    let mut floating = Vec::new();
+    for n in 1..64 {
+        let Some(own) = value(list, &format!("TopLevelFrame-{n}")) else {
+            break;
+        };
+        floating.extend(window(own));
+    }
     Some(AeWorkspace {
         name: value(list, "UserName")?.text()?.trim().to_owned(),
-        main: window(windows.next()?)?,
-        floating: windows.filter_map(window).collect(),
+        main: window(value(list, "TopLevelFrame-0")?)?,
+        floating,
     })
 }
 
@@ -392,21 +417,20 @@ pub enum Whose {
 /// user's own, then what the user changed of AE's.
 pub fn all_in(folder: &Path, in_use: Option<&str>) -> Vec<(AeWorkspace, Whose)> {
     let of_ae = built_in(folder);
-    let there = |of: &Path| std::fs::read_dir(of).into_iter().flatten().flatten();
-    // (The folder itself: somebody can have copied only these files.)
-    let folders = there(folder).map(|f| f.path()).filter(|p| p.is_dir());
-    let mut files: Vec<_> = folders
-        .chain([folder.to_owned()])
-        .flat_map(|f| there(&f))
-        .map(|f| f.path())
-        .filter(|p| {
-            let name = p.file_name().unwrap_or_default().to_string_lossy();
-            name.starts_with("UserWorkspace") && name.ends_with(".xml")
-        })
-        .map(|p| (std::fs::metadata(&p).and_then(|m| m.modified()).ok(), p))
-        .collect();
+    // (The folder itself too: somebody can have copied only these files.)
+    let mut folders = entries(folder);
+    folders.push(folder.to_owned());
+    let mut files = Vec::new();
+    for folder in folders {
+        for file in entries(&folder) {
+            if name(&file).starts_with("UserWorkspace") && name(&file).ends_with(".xml") {
+                let written = std::fs::metadata(&file).and_then(|m| m.modified()).ok();
+                files.push((written, file));
+            }
+        }
+    }
     // One as it was made and as it is now are two files: the later one.
-    files.sort_by(|a, b| b.cmp(a));
+    files.cold_sort_by(|a, b| b.cmp(a));
     let mut found: Vec<(AeWorkspace, Whose)> = Vec::new();
     for (_, file) in files {
         if let Some(workspace) = std::fs::read_to_string(file).ok().and_then(|t| read(&t))
@@ -422,22 +446,23 @@ pub fn all_in(folder: &Path, in_use: Option<&str>) -> Vec<(AeWorkspace, Whose)> 
             found.push((workspace, whose));
         }
     }
-    found.sort_by(|(a, whose_a), (b, whose_b)| (whose_a, &a.name).cmp(&(whose_b, &b.name)));
+    found.cold_sort_by(|(a, whose_a), (b, whose_b)| (whose_a, &a.name).cmp(&(whose_b, &b.name)));
     found
 }
 
 /// The names of AE's own workspaces, in the language it runs in.
 fn built_in(version: &Path) -> Vec<String> {
     let mut names = Vec::new();
-    for file in std::fs::read_dir(version).into_iter().flatten().flatten() {
-        let name = file.file_name().to_string_lossy().into_owned();
-        if name.starts_with("Workspaces") && name.ends_with(".xml") {
-            let text = std::fs::read_to_string(file.path()).unwrap_or_default();
-            if let Ok(xml) = roxmltree::Document::parse(&text) {
-                let root = xml.root_element().children();
-                let list = root.filter(|c| c.has_tag_name("prop.list"));
-                let own = list.flat_map(|l| parts(l, "BuiltIns").collect::<Vec<_>>());
-                names.extend(own.filter_map(|n| n.text().map(str::to_owned)));
+    for file in entries(version) {
+        if !(name(&file).starts_with("Workspaces") && name(&file).ends_with(".xml")) {
+            continue;
+        }
+        let text = std::fs::read_to_string(&file).unwrap_or_default();
+        if let Ok(xml) = roxmltree::Document::parse(&text)
+            && let Some(list) = list(&xml)
+        {
+            for own in parts(list, "BuiltIns") {
+                names.extend(own.text().map(str::to_owned));
             }
         }
     }

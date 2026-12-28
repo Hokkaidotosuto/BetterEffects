@@ -5,7 +5,6 @@ use std::collections::BTreeMap;
 
 use bae_app::Resources;
 use bae_prefs::ae::{OutputTemplate, RenderTemplate, TemplateSpan, Values};
-use serde::{Deserialize, Serialize};
 
 use super::templates::{Library, Output, Render, Store, is_built_in};
 use super::*;
@@ -20,8 +19,7 @@ pub struct AeTemplates {
 }
 
 /// The names of templates that were added.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Added {
     pub render: Vec<String>,
     pub outputs: Vec<String>,
@@ -75,12 +73,12 @@ impl AeTemplates {
         let mut library = library(&store)?;
         let mut added = Added::default();
         for (name, settings) in &self.render {
-            let name = free(name, |n| library.render.contains_key(n));
+            let name = free(name, &|n| library.render.contains_key(n));
             library.render.insert(name.clone(), settings.clone());
             added.render.push(name);
         }
         for (name, settings) in &self.outputs {
-            let name = free(name, |n| library.outputs.contains_key(n));
+            let name = free(name, &|n| library.outputs.contains_key(n));
             library.outputs.insert(name.clone(), settings.clone());
             added.outputs.push(name);
         }
@@ -115,10 +113,14 @@ fn library(store: &Store) -> Result<Library, String> {
     Ok((*library).clone())
 }
 
-fn free(name: &str, taken: impl Fn(&str) -> bool) -> String {
-    let more = (2..).map(|n| format!("{name} {n}"));
-    let mut names = std::iter::once(name.to_owned()).chain(more);
-    names.find(|n| !taken(n)).unwrap_or_default()
+fn free(name: &str, taken: &dyn Fn(&str) -> bool) -> String {
+    let mut free = name.to_owned();
+    let mut n = 2;
+    while taken(&free) {
+        free = format!("{name} {n}");
+        n += 1;
+    }
+    free
 }
 
 fn render(t: &RenderTemplate) -> Result<Render, &'static str> {

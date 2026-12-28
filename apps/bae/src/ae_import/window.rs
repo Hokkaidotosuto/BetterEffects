@@ -3,7 +3,7 @@
 //! right as in Preferences. After the import it says what was done and what was not.
 
 use std::path::Path;
-use std::sync::mpsc::{Receiver, channel};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use bae_host::ae_prefs::{self, AfterEffects};
 use bae_prefs::ae::{Doubt, Offer};
@@ -18,7 +18,7 @@ use bae_ui_motion::catalog::shortcuts as ae_shortcuts;
 use egui::{Align2, Rect, RichText, Sense, Ui, UiBuilder, Vec2, pos2, vec2};
 
 use super::workspaces::{AeWorkspace, Whose};
-use super::{Contents, Done, Kind, contents};
+use super::{Contents, Done, Kind, contents, counted, filled};
 use crate::i18n::tr;
 use bae_ui::settings::text;
 
@@ -70,7 +70,8 @@ pub struct Window {
     all: Vec<AfterEffects>,
     at: usize,
     found: Option<Found>,
-    reading: Option<Receiver<Contents>>,
+    /// What is being read comes here.
+    reading: Option<Arc<Mutex<Option<Contents>>>>,
     shown: Kind,
     done: Option<Done>,
     /// What the last import was from, if it can be put back.
@@ -108,11 +109,13 @@ impl Window {
         let Some(ae) = self.all.get(self.at).cloned() else {
             return;
         };
-        let (tell, told) = channel();
+        let told = Arc::new(Mutex::new(None));
+        let tell = told.clone();
         let ctx = self.repaint.clone();
         let thread = std::thread::Builder::new().name("bae-ae-import".into());
         let started = thread.spawn(move || {
-            _ = tell.send(contents(&ae));
+            let contents = contents(&ae);
+            *tell.lock().unwrap_or_else(PoisonError::into_inner) = Some(contents);
             ctx.request_repaint();
         });
         match started {
@@ -124,7 +127,18 @@ impl Window {
     /// Waits for what is being read (tests).
     #[cfg(test)]
     pub fn wait(&mut self) {
-        if let Some(contents) = self.reading.take().and_then(|r| r.recv().ok()) {
+        while self.reading.is_some() {
+            self.take_read();
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+    }
+
+    /// Takes what was read, once it is there.
+    fn take_read(&mut self) {
+        let read = self.reading.as_ref();
+        let read = read.and_then(|r| r.lock().unwrap_or_else(PoisonError::into_inner).take());
+        if let Some(contents) = read {
+            self.reading = None;
             self.take(contents);
         }
     }
@@ -174,23 +188,34 @@ impl Window {
         self.found.as_ref().map(|f| &f.contents)
     }
 
-    pub fn chosen_preferences(&self) -> impl Iterator<Item = (&'static str, serde_json::Value)> {
-        let found = self.found.iter().filter_map(|f| f.preferences.as_ref());
-        let chosen = found.flat_map(|(picks, _)| picks.iter().filter(|p| p.on));
-        chosen.map(|p| (p.of.pref.key, p.of.value.clone()))
+    pub fn chosen_preferences(&self) -> Vec<(&'static str, serde_json::Value)> {
+        let mut chosen = Vec::new();
+        for pick in self.preferences() {
+            if pick.on {
+                chosen.push((pick.of.pref.key, pick.of.value.clone()));
+            }
+        }
+        chosen
     }
 
-    pub fn chosen_workspaces(&self) -> impl Iterator<Item = &(AeWorkspace, Whose)> {
-        let found = self.found.iter();
-        found.flat_map(|f| {
-            let chosen = f.workspaces.iter().filter(|p| p.on);
-            chosen.map(|p| &f.contents.workspaces[p.of])
-        })
+    fn preferences(&self) -> &[Pick<Offer>] {
+        let found = self.found.as_ref().and_then(|f| f.preferences.as_ref());
+        found.map_or(&[], |(picks, _)| picks)
+    }
+
+    pub fn chosen_workspaces(&self) -> Vec<&(AeWorkspace, Whose)> {
+        let mut chosen = Vec::new();
+        if let Some(found) = &self.found {
+            for pick in found.workspaces.iter().filter(|p| p.on) {
+                chosen.push(&found.contents.workspaces[pick.of]);
+            }
+        }
+        chosen
     }
 
     pub fn is_chosen(&self, kind: Kind) -> bool {
         match (&self.found, kind) {
-            (_, Kind::Preferences) => self.chosen_preferences().next().is_some(),
+            (_, Kind::Preferences) => self.preferences().iter().any(|p| p.on),
             (Some(f), Kind::Workspaces) => f.workspaces.iter().any(|p| p.on),
             (Some(f), Kind::ScriptPanels) => f.panels,
             (Some(f), Kind::Shortcuts) => f.shortcuts,
@@ -224,10 +249,7 @@ impl Window {
         workbench: &Workbench,
         store: &PrefsStore,
     ) -> Option<Answer> {
-        if let Some(contents) = self.reading.as_ref().and_then(|r| r.try_recv().ok()) {
-            self.reading = None;
-            self.take(contents);
-        }
+        self.take_read();
         let mine = store.current();
         if let Some(found) = &mut self.found {
             found.compare(&mine);
@@ -246,12 +268,6 @@ impl Window {
         let room = ui.ctx().content_rect().height() - dialog::TITLE_BAR_H - 2.0 * dialog::MARGIN;
         let size = vec2(SIZE.x, SIZE.y.min(room - 24.0).max(260.0));
         let (all, _) = ui.allocate_exact_size(size, Sense::hover());
-        let part = |ui: &mut Ui, min: egui::Pos2, max: egui::Pos2| {
-            let rect = Rect::from_min_max(min, max);
-            let mut child = ui.new_child(UiBuilder::new().max_rect(rect));
-            child.set_clip_rect(rect.expand(1.0).intersect(ui.clip_rect()));
-            child
-        };
         let can_import = [
             Kind::Preferences,
             Kind::Shortcuts,
@@ -331,8 +347,8 @@ impl Window {
                 if dialog::button(ui, tr("Put Back"), 0.0).clicked() {
                     answer = Some(Answer::PutBack);
                 }
-                let last = tr("Goes back to how BAE was before the import from {name}.");
-                let last = last.replace("{name}", &from);
+                let last = "Goes back to how BAE was before the import from {name}.";
+                let last = filled(last, &[("{name}", &from)]);
                 ui.label(RichText::new(last).color(color::TEXT_DIM));
             });
         }
@@ -344,7 +360,7 @@ impl Window {
         let mut choose = false;
         if self.done.is_some() {
             let name = self.after_effects().map_or("", |ae| &ae.name);
-            let said = tr("Imported from {name}").replace("{name}", name);
+            let said = filled("Imported from {name}", &[("{name}", name)]);
             ui.label(RichText::new(said).color(color::TEXT_STRONG));
             if self.last.is_some() {
                 let more = tr("It can be put back later too: open this window again.");
@@ -407,12 +423,12 @@ impl Window {
                 let used = chosen().find(|p| all[p.of].1 == Whose::InUse);
                 let front = used.or_else(|| chosen().next()).map(|p| &all[p.of].0.name);
                 let said = match front {
-                    Some(_) => tr("{on} of {n}, then “{name}” in front"),
-                    None => tr("{on} of {n}"),
+                    Some(_) => "{on} of {n}, then “{name}” in front",
+                    None => "{on} of {n}",
                 };
-                said.replace("{on}", &on.to_string())
-                    .replace("{n}", &n.to_string())
-                    .replace("{name}", front.map_or("", |f| f))
+                let (on, n) = (on.to_string(), n.to_string());
+                let front = front.map_or("", |f| f);
+                filled(said, &[("{on}", &on), ("{n}", &n), ("{name}", front)])
             }
         };
         let panels: Vec<_> = contents
@@ -422,15 +438,17 @@ impl Window {
             .collect();
         let panels = match panels.len() {
             0 => tr("None were open").to_owned(),
-            n => tr("{n} open: {panels}")
-                .replace("{n}", &n.to_string())
-                .replace("{panels}", &panels.join(tr(", "))),
+            n => {
+                let (n, panels) = (n.to_string(), panels.join(tr(", ")));
+                let with = [("{n}", &*n), ("{panels}", &*panels)];
+                filled("{n} open: {panels}", &with)
+            }
         };
         let templates = match contents.templates.names().concat() {
             none if none.is_empty() => tr("Only After Effects' own").to_owned(),
             names => names.join(tr(", ")),
         };
-        let recent = tr("{n} .aep").replace("{n}", &contents.recent.len().to_string());
+        let recent = counted("{n} .aep", contents.recent.len());
         let here = self.after_effects().is_some_and(|ae| ae.here);
         let picks = found.preferences.as_ref();
         let picks = picks.map_or(&[][..], |(picks, _)| &picks[..]);
@@ -438,23 +456,26 @@ impl Window {
         let preferences = match (changed, picks.len() - changed) {
             (0, 0) => tr("The same as BAE's").to_owned(),
             (0, _) => tr("You changed none").to_owned(),
-            (n, 0) => tr("You changed {n}").replace("{n}", &n.to_string()),
-            (n, others) => tr("You changed {n}; {others} defaults are different")
-                .replace("{n}", &n.to_string())
-                .replace("{others}", &others.to_string()),
+            (n, 0) => counted("You changed {n}", n),
+            (n, others) => {
+                let (n, others) = (n.to_string(), others.to_string());
+                let with = [("{n}", &*n), ("{others}", &*others)];
+                filled("You changed {n}; {others} defaults are different", &with)
+            }
         };
         let any = picks.iter().any(|p| p.on);
         let shortcuts = match &contents.shortcuts {
             None => tr("AE's own, none were changed").to_owned(),
-            Some((name, changed)) => tr("“{name}”, {n} commands changed")
-                .replace("{name}", name)
-                .replace("{n}", &changed.len().to_string()),
+            Some((name, changed)) => {
+                let n = changed.len().to_string();
+                let with = [("{name}", &**name), ("{n}", &*n)];
+                filled("“{name}”, {n} commands changed", &with)
+            }
         };
         let counts = [
-            ("{n}, from After Effects' folders", contents.plug_ins),
-            ("{n}, in File ▸ Scripts and Window", contents.scripts),
+            counted("{n}, from After Effects' folders", contents.plug_ins),
+            counted("{n}, in File ▸ Scripts and Window", contents.scripts),
         ];
-        let counts = counts.map(|(said, n)| tr(said).replace("{n}", &n.to_string()));
         let marks = [
             Mark::check(picks.is_empty(), any),
             Mark::check(contents.shortcuts.is_none(), found.shortcuts),
@@ -516,7 +537,7 @@ impl Window {
             Mark::Check(mut on) => {
                 let mut check =
                     ui.new_child(UiBuilder::new().max_rect(square.translate(vec2(2.0, 0.0))));
-                let name = tr("Import: {name}").replace("{name}", title);
+                let name = filled("Import: {name}", &[("{name}", title)]);
                 let clicked = widgets::checkbox(&mut check, &mut on, "");
                 let clicked = clicked.labeled_toggle(egui::WidgetType::Checkbox, &name, on);
                 if clicked.changed() || clicked.clicked() {
@@ -607,8 +628,8 @@ impl Window {
         };
         for (file, why) in &found.contents.unread {
             let name = file.file_name().unwrap_or_default().to_string_lossy();
-            let said = tr("{file} could not be read: {why}");
-            note(ui, &said.replace("{file}", &name).replace("{why}", why));
+            let with = [("{file}", &*name), ("{why}", why.as_str())];
+            note(ui, &filled("{file} could not be read: {why}", &with));
         }
         match self.shown {
             Kind::Preferences => preferences_page(ui, found, mine),
@@ -656,6 +677,15 @@ impl Window {
             }
         }
     }
+}
+
+/// A part of the window from `min` to `max`: nothing is drawn beside it.
+#[inline(never)]
+fn part(ui: &mut Ui, min: egui::Pos2, max: egui::Pos2) -> Ui {
+    let rect = Rect::from_min_max(min, max);
+    let mut part = ui.new_child(UiBuilder::new().max_rect(rect));
+    part.set_clip_rect(rect.expand(1.0).intersect(ui.clip_rect()));
+    part
 }
 
 impl Found {
@@ -781,9 +811,9 @@ fn workspaces_page(ui: &mut Ui, found: &mut Found, workbench: &Workbench) {
         }
     }
     if !missing.is_empty() {
-        let text = tr("BAE does not have these panels, their places go to the others: {panels}.");
+        let text = "BAE does not have these panels, their places go to the others: {panels}.";
         let names: Vec<_> = missing.iter().map(|p| script_name(p)).collect();
-        note(ui, &text.replace("{panels}", &names.join(tr(", "))));
+        note(ui, &filled(text, &[("{panels}", &names.join(tr(", ")))]));
     }
 }
 
@@ -794,7 +824,7 @@ pub fn name_of(p: &Pref) -> String {
         ("labels.label_name_", "Label {n}: Name"),
     ] {
         if let Some(n) = p.key.strip_prefix(of) {
-            return tr(name).replace("{n}", n);
+            return filled(name, &[("{n}", n)]);
         }
     }
     let label = match p.label {
@@ -843,65 +873,66 @@ fn preferences_page(ui: &mut Ui, found: &mut Found, mine: &Preferences) {
     let Some((picks, same)) = &mut found.preferences else {
         return;
     };
-    let mut group = |title: &str, more: Option<&str>, of: &dyn Fn(Option<Doubt>) -> bool| {
-        let count = picks.iter().filter(|p| of(p.of.doubt)).count();
-        if count == 0 {
-            return;
-        }
-        dialog::group(ui, &tr(title).replace("{n}", &count.to_string()), |ui| {
-            dialog::line(ui, 20.0, |ui| {
-                let width = ui.available_width();
-                ui.add_space(22.0);
-                let dim = color::TEXT_DIM;
-                cell(ui, tr("Setting"), width * 0.54 - 28.0, dim);
-                cell(ui, tr("In BAE Now"), width * 0.23 - 6.0, dim);
-                cell(ui, tr("After the Import"), width * 0.23 - 6.0, dim);
-            });
-            let mut page = "";
-            for pick in picks.iter_mut().filter(|p| of(p.of.doubt)) {
-                let p = pick.of.pref;
-                let on = schema::place_of(p.key).map_or("Not in the Dialog", |(page, _)| page);
-                if on != page {
-                    page = on;
-                    let title = RichText::new(match schema::place_of(p.key) {
-                        Some(_) => text(page),
-                        None => tr(page),
-                    });
-                    ui.label(title.color(color::TEXT_DIM));
-                }
+    let mut group =
+        |title: &'static str, more: Option<&str>, of: &dyn Fn(Option<Doubt>) -> bool| {
+            let count = picks.iter().filter(|p| of(p.of.doubt)).count();
+            if count == 0 {
+                return;
+            }
+            dialog::group(ui, &counted(title, count), |ui| {
                 dialog::line(ui, 20.0, |ui| {
                     let width = ui.available_width();
-                    let name = name_of(p);
-                    let room = width * 0.54 - 6.0;
-                    ui.allocate_ui(vec2(room, 20.0), |ui| {
-                        ui.set_min_width(room);
-                        ui.set_max_width(room);
-                        let checked = widgets::checkbox(ui, &mut pick.on, &name);
-                        checked.on_hover_text(&name);
-                    });
-                    let now = match p.key {
-                        keys::DISK_LIMIT_GB if mine.explicit_disk_limit_gb().is_none() => {
-                            tr("Automatic").to_owned()
-                        }
-                        _ => shown(p, mine.get(p.key)),
-                    };
-                    let room = width * 0.23 - 6.0;
-                    value_cell(ui, p, &now, room, color::TEXT);
-                    value_cell(
-                        ui,
-                        p,
-                        &shown(p, Some(&pick.of.value)),
-                        room,
-                        color::TEXT_STRONG,
-                    );
+                    ui.add_space(22.0);
+                    let dim = color::TEXT_DIM;
+                    cell(ui, tr("Setting"), width * 0.54 - 28.0, dim);
+                    cell(ui, tr("In BAE Now"), width * 0.23 - 6.0, dim);
+                    cell(ui, tr("After the Import"), width * 0.23 - 6.0, dim);
                 });
-            }
-            if let Some(more) = more {
-                ui.label(RichText::new(tr(more)).color(color::TEXT_DIM));
-            }
-        });
-        ui.add_space(8.0);
-    };
+                let mut page = "";
+                for pick in picks.iter_mut().filter(|p| of(p.of.doubt)) {
+                    let p = pick.of.pref;
+                    let on = schema::place_of(p.key).map_or("Not in the Dialog", |(page, _)| page);
+                    if on != page {
+                        page = on;
+                        let title = RichText::new(match schema::place_of(p.key) {
+                            Some(_) => text(page),
+                            None => tr(page),
+                        });
+                        ui.label(title.color(color::TEXT_DIM));
+                    }
+                    dialog::line(ui, 20.0, |ui| {
+                        let width = ui.available_width();
+                        let name = name_of(p);
+                        let room = width * 0.54 - 6.0;
+                        ui.allocate_ui(vec2(room, 20.0), |ui| {
+                            ui.set_min_width(room);
+                            ui.set_max_width(room);
+                            let checked = widgets::checkbox(ui, &mut pick.on, &name);
+                            checked.on_hover_text(&name);
+                        });
+                        let now = match p.key {
+                            keys::DISK_LIMIT_GB if mine.explicit_disk_limit_gb().is_none() => {
+                                tr("Automatic").to_owned()
+                            }
+                            _ => shown(p, mine.get(p.key)),
+                        };
+                        let room = width * 0.23 - 6.0;
+                        value_cell(ui, p, &now, room, color::TEXT);
+                        value_cell(
+                            ui,
+                            p,
+                            &shown(p, Some(&pick.of.value)),
+                            room,
+                            color::TEXT_STRONG,
+                        );
+                    });
+                }
+                if let Some(more) = more {
+                    ui.label(RichText::new(tr(more)).color(color::TEXT_DIM));
+                }
+            });
+            ui.add_space(8.0);
+        };
     group("Changed by You in After Effects ({n})", None, &|d| {
         d.is_none()
     });
@@ -916,7 +947,7 @@ fn preferences_page(ui: &mut Ui, found: &mut Found, mine: &Preferences) {
         &|d| matches!(d, Some(Doubt::OtherComputer | Doubt::NoFolder)),
     );
     if !same.is_empty() {
-        let title = tr("The Same in Both ({n})").replace("{n}", &same.len().to_string());
+        let title = counted("The Same in Both ({n})", same.len());
         dialog::group(ui, &title, |ui| listed(ui, "same", &same.join(tr(", "))));
         ui.add_space(8.0);
     }

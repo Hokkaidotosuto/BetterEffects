@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{OnceLock, mpsc};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use bae_model::ColdSort as _;
 use serde::{Deserialize, Serialize};
 
 /// How many projects the list keeps.
@@ -85,22 +86,22 @@ pub fn note_aside(
 
 /// Adds `more` to the list, each where its time puts it; the paths that were not there.
 pub fn add(dirs: &bae_platform::AppDirs, more: &[(PathBuf, u64)]) -> std::io::Result<Vec<PathBuf>> {
-    let list = read(&file(dirs));
-    let new = more
-        .iter()
-        .filter(|(path, _)| list.iter().all(|r| r.path != *path));
-    let new: Vec<_> = new.cloned().collect();
-    let mut list = list;
-    list.extend(
-        new.iter()
-            .cloned()
-            .map(|(path, opened)| RecentProject { path, opened }),
-    );
-    list.sort_by_key(|r| std::cmp::Reverse(r.opened));
+    let mut list = read(&file(dirs));
+    let mut new = Vec::new();
+    for (path, opened) in more {
+        if list.iter().all(|r| r.path != *path) {
+            new.push(path.clone());
+            list.push(RecentProject {
+                path: path.clone(),
+                opened: *opened,
+            });
+        }
+    }
+    list.cold_sort_by(|a, b| b.opened.cmp(&a.opened));
     list.truncate(KEPT);
     write(dirs, &list)?;
-    let kept = |path: &PathBuf| list.iter().any(|r| r.path == *path);
-    Ok(new.into_iter().map(|(path, _)| path).filter(kept).collect())
+    new.retain(|path| list.iter().any(|r| r.path == *path));
+    Ok(new)
 }
 
 /// Takes `paths` off the list.

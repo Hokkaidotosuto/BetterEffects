@@ -4,7 +4,6 @@
 //! keys are in the schema ([`Pref::ae`]).
 
 use std::borrow::Cow;
-use std::collections::HashMap;
 
 use serde_json::Value;
 
@@ -19,14 +18,15 @@ const THEME: &str = "Expression Editor Theme (v9) - ";
 
 /// The values in After Effects' preferences files, by section and key, as bytes.
 /// Sections of plug-ins and scripts are not kept: licenses may be in them.
+/// Those of one key are one after the other as they were read: the last one counts.
 #[derive(Clone, Default)]
-pub struct Values(HashMap<(String, String), Vec<u8>>);
+pub struct Values(Vec<(String, String, Vec<u8>)>);
 
 impl Values {
     /// Adds what `file`, the contents of a preferences file, says.
     pub fn add(&mut self, file: &[u8]) {
         parse(file, &is_ours, &mut |section, key, value| {
-            self.0.insert((section.to_owned(), key), value);
+            self.0.push((section.to_owned(), key, value));
         });
     }
 
@@ -44,8 +44,8 @@ impl Values {
     }
 
     pub fn set(&mut self, section: &str, key: &str, value: impl Into<Vec<u8>>) {
-        let at = (section.to_owned(), key.to_owned());
-        self.0.insert(at, value.into());
+        self.0
+            .push((section.to_owned(), key.to_owned(), value.into()));
     }
 
     pub fn is_empty(&self) -> bool {
@@ -53,9 +53,9 @@ impl Values {
     }
 
     fn bytes(&self, section: &str, key: &str) -> Option<&[u8]> {
-        self.0
-            .get(&(section.to_owned(), key.to_owned()))
-            .map(Vec::as_slice)
+        let mut all = self.0.iter().rev();
+        let (_, _, value) = all.find(|(s, k, _)| k == key && s == section)?;
+        Some(value)
     }
 
     pub fn text(&self, section: &str, key: &str) -> Option<&str> {
@@ -140,18 +140,30 @@ pub struct Shortcut {
 /// the user's anew in its own way (modifiers in another order, a shortcut twice), which
 /// is no change.
 pub fn shortcuts(own: &[u8], default: &[u8]) -> Vec<Shortcut> {
-    let mut before = HashMap::new();
+    let mut before: Vec<(String, String, Vec<String>)> = Vec::new();
     parse(default, &|_| true, &mut |context, command, keys| {
-        before.insert((context.to_owned(), command), chords(&keys));
+        before.push((context.to_owned(), command, chords(&keys)));
     });
     let mut changed = Vec::new();
+    // (Both have the commands in the same order: where the last one was is looked first.)
+    let mut next = 0;
     parse(own, &|_| true, &mut |context, command, keys| {
-        let at = (context.to_owned(), command);
-        let keys = chords(&keys);
-        let Some(before) = before.get(&at).filter(|before| **before != keys) else {
-            return;
+        let (done, rest) = before.split_at(next.min(before.len()));
+        let is = |(c, k, _): &(String, String, Vec<String>)| *k == command && *c == context;
+        let at = match rest.iter().position(is) {
+            Some(at) => at + done.len(),
+            None => match done.iter().position(is) {
+                Some(at) => at,
+                None => return,
+            },
         };
-        let (context, command) = at;
+        next = at + 1;
+        let before = &before[at].2;
+        let keys = chords(&keys);
+        if *before == keys {
+            return;
+        }
+        let context = context.to_owned();
         // It is in two contexts with one shortcut: AE takes it from both.
         let dropped = command == "CompTimeZoomWorkArea" && keys.is_empty();
         if !(dropped && before.iter().all(|k| k.ends_with("+;"))) {
@@ -167,21 +179,32 @@ pub fn shortcuts(own: &[u8], default: &[u8]) -> Vec<Shortcut> {
 
 /// The shortcuts in `(Cmd+K)(Shift+Option+F5)`, sorted, the modifiers in AE's order.
 fn chords(keys: &[u8]) -> Vec<String> {
+    const ORDER: [&str; 6] = ["Cmd", "Ctrl", "Alt", "Option", "Shift", "macControl"];
     let keys = String::from_utf8_lossy(keys);
     let keys = keys.strip_prefix('(').and_then(|k| k.strip_suffix(')'));
-    let keys = keys.unwrap_or_default().split(")(");
-    let chord = |chord: &str| {
-        let mut parts: Vec<&str> = chord.split('+').collect();
-        let key = parts.pop()?;
-        let order = ["Cmd", "Ctrl", "Alt", "Option", "Shift", "macControl"];
-        parts.sort_by_key(|p| order.iter().position(|o| o == p));
-        parts.push(key);
-        (!key.is_empty()).then(|| parts.join("+"))
-    };
-    let mut keys: Vec<String> = keys.filter_map(chord).collect();
-    keys.sort_unstable();
-    keys.dedup();
-    keys
+    let mut all: Vec<String> = Vec::new();
+    for chord in keys.unwrap_or_default().split(")(") {
+        let (modifiers, key) = chord.rsplit_once('+').unwrap_or(("", chord));
+        if key.is_empty() {
+            continue;
+        }
+        let mut sorted = String::new();
+        // (A word that is none of them stays before them.)
+        for at in 0..=ORDER.len() {
+            for modifier in modifiers.split('+').filter(|_| !modifiers.is_empty()) {
+                let place = ORDER.iter().position(|o| *o == modifier);
+                if place.map_or(0, |place| place + 1) == at {
+                    sorted.push_str(modifier);
+                    sorted.push('+');
+                }
+            }
+        }
+        sorted.push_str(key);
+        if let Err(at) = all.binary_search(&sorted) {
+            all.insert(at, sorted);
+        }
+    }
+    all
 }
 
 /// A Render Settings template of AE's; choices by AE's numbers (`getSettings` of a render
@@ -421,6 +444,118 @@ fn timecode(seconds: f64) -> String {
     format!("{hours}:{minutes:02}:{seconds:02}:{frames:02}")
 }
 
+/// How AE keeps a preference where that is not what its kind says.
+#[derive(Clone, Copy)]
+enum How {
+    /// The opposite.
+    Not,
+    /// Negative is off.
+    Positive,
+    /// Negative while it is off: a count of files, and of KB.
+    Count,
+    Megabytes,
+    /// Milliseconds.
+    Seconds,
+    /// The lowest resolution's denominator; the slider goes the other way.
+    Resolution,
+    ColorTheme,
+    SaveLocation,
+    /// A folder or file, with the key that says whether it is used.
+    If(&'static str),
+    /// The second choice is AE's 0, the first its 1.
+    Second,
+    DurationMode,
+    Duration,
+    MotionPathMode,
+    MotionPathKeyframes,
+    MotionPathTime,
+    /// AE counts the menu's lines, those between the choices too.
+    Line(&'static [u8]),
+    TransparencyColor,
+    AutoReload,
+    Folding,
+    Theme,
+    /// AE's own name for it, in its language: BAE has it in the user's.
+    Named(&'static str),
+    Digits,
+    /// Does not go from one program to the other.
+    Never,
+}
+
+const HOW: &[(&str, How)] = &[
+    ("composition.pen_shortcut_toggles_mask_feather", How::Not),
+    ("appearance.use_system_color_picker", How::Not),
+    ("appearance.disable_thumbnails_in_project_panel", How::Not),
+    (
+        "scripting_expressions.show_scripts_progress_dialog",
+        How::Not,
+    ),
+    ("export.segment_sequences_enabled", How::Positive),
+    ("export.segment_video_only_movies_enabled", How::Positive),
+    ("export.segment_sequences_files", How::Count),
+    ("export.segment_video_only_movies_mb", How::Megabytes),
+    ("previews.idle_delay_before_caching", How::Seconds),
+    ("previews.adaptive_resolution_priority", How::Resolution),
+    (keys::COLOR_THEME, How::ColorTheme),
+    (keys::AUTO_SAVE_LOCATION, How::SaveLocation),
+    (keys::AUTO_SAVE_FOLDER, How::If("Save To Custom Location")),
+    ("project.project_template", How::If("Enabled")),
+    // (The layer panel is AE's 1 and BAE's first.)
+    ("composition.double_click_footage_layer", How::Second),
+    ("composition.double_click_comp_layer", How::Second),
+    ("import.indeterminate_media_ntsc", How::Second),
+    ("previews.magnification_type", How::Second),
+    (
+        "composition.synthetic_layers_duration_mode",
+        How::DurationMode,
+    ),
+    ("import.still_footage_duration_mode", How::DurationMode),
+    (
+        "composition.synthetic_layers_duration_timecode",
+        How::Duration,
+    ),
+    ("import.still_footage_duration_timecode", How::Duration),
+    ("audio.audio_block_duration", How::Duration),
+    (keys::MOTION_PATH_MODE, How::MotionPathMode),
+    (
+        "appearance.motion_path_max_keyframes",
+        How::MotionPathKeyframes,
+    ),
+    ("appearance.motion_path_time_window", How::MotionPathTime),
+    (
+        keys::TRANSPARENCY_PRESET,
+        How::Line(&[0, 2, 3, 4, 6, 7, 8, 9, 10]),
+    ),
+    (
+        "import.interpret_unlabeled_alpha_as",
+        How::Line(&[1, 3, 5, 6, 7, 8]),
+    ),
+    (
+        "import.drag_import_multiple_items_as",
+        How::Line(&[1, 2, 3]),
+    ),
+    (keys::TRANSPARENCY_FIRST, How::TransparencyColor),
+    (keys::TRANSPARENCY_SECOND, How::TransparencyColor),
+    ("import.auto_reload_mode", How::AutoReload),
+    ("scripting_expressions.expr_folding", How::Folding),
+    (keys::EXPR_THEME, How::Theme),
+    ("project.new_project_solids_folder", How::Named("Solids")),
+    ("type.recent_fonts_count", How::Digits),
+    ("audio.audio_device_class", How::Never),
+    ("audio.audio_map_left", How::Never),
+    ("audio.audio_map_right", How::Never),
+];
+
+/// A value of AE's on its way to JSON: each kind of it is made at one place.
+enum Is<'a> {
+    On(bool),
+    Number(f64),
+    Whole(i64),
+    Text(Cow<'a, str>),
+    /// Which of the choices.
+    Choice(usize),
+}
+
 /// What AE has for BAE's preference `p`; `None`: nothing, or nothing to take over
 /// (a name AE gave in its own language, a duration that is not used).
 fn value_of(p: &Pref, v: &Values) -> Option<Value> {
@@ -428,135 +563,114 @@ fn value_of(p: &Pref, v: &Values) -> Option<Value> {
         return own_theme(v).and_then(|theme| color.of(v, theme));
     }
     let (section, key) = p.ae.split_once('/')?;
+    let mut how = HOW
+        .iter()
+        .find(|(key, _)| *key == p.key)
+        .map(|(_, how)| *how);
+    if let Some(index) = p.key.strip_prefix("labels.label_name_") {
+        how = Some(How::Named(LABEL_NAMES[index.parse::<usize>().ok()?]));
+    }
     let number = || v.number(section, key);
+    let on = |key| v.on(section, key);
     let text = || v.text(section, key).filter(|t| !t.is_empty());
-    Some(match p.key {
-        // AE has the opposite.
-        "composition.pen_shortcut_toggles_mask_feather"
-        | "appearance.use_system_color_picker"
-        | "appearance.disable_thumbnails_in_project_panel"
-        | "scripting_expressions.show_scripts_progress_dialog" => (!v.on(section, key)?).into(),
-        // Negative: off. A count of files, and of KB.
-        "export.segment_sequences_enabled" | "export.segment_video_only_movies_enabled" => {
-            (number()? > 0.0).into()
-        }
-        "export.segment_sequences_files" => number()?.abs().into(),
-        "export.segment_video_only_movies_mb" => (number()?.abs() / 1024.0).into(),
-        // Milliseconds.
-        "previews.idle_delay_before_caching" => (number()? / 1000.0).into(),
-        // AE: the lowest resolution's denominator; the slider goes the other way.
-        "previews.adaptive_resolution_priority" => (16.0 - number()?.clamp(1.0, 16.0)).into(),
-        keys::COLOR_THEME => match number()? {
+    let is = match how {
+        Some(How::Never) => return None,
+        Some(How::Not) => Is::On(!on(key)?),
+        Some(How::Positive) => Is::On(number()? > 0.0),
+        Some(How::Count) => Is::Number(number()?.abs()),
+        Some(How::Megabytes) => Is::Number(number()?.abs() / 1024.0),
+        Some(How::Seconds) => Is::Number(number()? / 1000.0),
+        Some(How::Resolution) => Is::Number(16.0 - number()?.clamp(1.0, 16.0)),
+        Some(How::ColorTheme) => Is::Text(Cow::Borrowed(match number()? {
             dark if dark < 0.2 => "darkest",
             dark if dark < 0.6 => "dark",
             _ => "light",
-        }
-        .into(),
-        keys::AUTO_SAVE_LOCATION => match v.on(section, key)? {
+        })),
+        Some(How::SaveLocation) => Is::Text(Cow::Borrowed(match on(key)? {
             true => keys::CUSTOM_LOCATION,
             false => "next_to_project",
+        })),
+        Some(How::If(used)) => {
+            if on(used) != Some(true) {
+                return None;
+            }
+            Is::Text(Cow::Borrowed(text()?))
         }
-        .into(),
-        keys::AUTO_SAVE_FOLDER => {
-            let used = v.on(section, "Save To Custom Location");
-            used.filter(|on| *on).and_then(|_| text())?.into()
-        }
-        "project.project_template" => v
-            .on(section, "Enabled")
-            .filter(|on| *on)
-            .and_then(|_| text())?
-            .into(),
-        // The layer panel is AE's 1 and BAE's first; so with the others here.
-        "composition.double_click_footage_layer"
-        | "composition.double_click_comp_layer"
-        | "import.indeterminate_media_ntsc"
-        | "previews.magnification_type" => option(p, usize::from(!v.on(section, key)?))?,
-        "composition.synthetic_layers_duration_mode" | "import.still_footage_duration_mode" => {
-            let (_, of) = v.time(section, key)?;
-            option(p, usize::from(of != 0))?
-        }
-        "composition.synthetic_layers_duration_timecode"
-        | "import.still_footage_duration_timecode"
-        | "audio.audio_block_duration" => match v.time(section, key)? {
-            (_, 0) => return None,
-            (n, of) => timecode(n as f64 / of as f64).into(),
-        },
+        Some(How::Second) => Is::Choice(usize::from(!on(key)?)),
+        Some(How::DurationMode) => Is::Choice(usize::from(v.time(section, key)?.1 != 0)),
+        Some(How::Duration) => Is::Text(Cow::Owned(timecode(seconds(v.time(section, key)?)?))),
         // One pair of keys for all three: `0/0` none, `-1/0` all, `2/0` two keyframes
         // before (and after) this one, `15/2` 7.5 seconds before.
-        keys::MOTION_PATH_MODE => match v.time(section, key)? {
+        Some(How::MotionPathMode) => Is::Text(Cow::Borrowed(match v.time(section, key)? {
             (0, 0) => "no_motion_path",
             (n, 0) if n < 0 => "all_keyframes",
             (_, 0) => "max_keyframes",
             _ => "time_window",
-        }
-        .into(),
-        "appearance.motion_path_max_keyframes" | "appearance.motion_path_time_window" => {
-            let after = v.time(section, "Pref_COMP_PATH_DISPLAY_POST");
-            let count = p.key.ends_with("keyframes");
-            match (v.time(section, key)?, after?) {
-                ((before, 0), (after, 0)) if count && before > 0 => (before + after + 1).into(),
-                ((n, of), (m, m_of)) if !count && of != 0 && m_of != 0 => {
-                    timecode(n as f64 / of as f64 + m as f64 / m_of as f64).into()
+        })),
+        Some(how @ (How::MotionPathKeyframes | How::MotionPathTime)) => {
+            let before = v.time(section, key)?;
+            let after = v.time(section, "Pref_COMP_PATH_DISPLAY_POST")?;
+            match (how, before, after) {
+                (How::MotionPathKeyframes, (before, 0), (after, 0)) if before > 0 => {
+                    Is::Whole(before + after + 1)
+                }
+                (How::MotionPathTime, ..) => {
+                    Is::Text(Cow::Owned(timecode(seconds(before)? + seconds(after)?)))
                 }
                 _ => return None,
             }
         }
-        // AE counts the menu's lines, those between the choices too.
-        keys::TRANSPARENCY_PRESET => option(p, line(&[0, 2, 3, 4, 6, 7, 8, 9, 10], number()?)?)?,
-        "import.interpret_unlabeled_alpha_as" => option(p, line(&[1, 3, 5, 6, 7, 8], number()?)?)?,
-        "import.drag_import_multiple_items_as" => option(p, line(&[1, 2, 3], number()?)?)?,
+        Some(How::Line(lines)) => {
+            let at = number()?;
+            Is::Choice(lines.iter().position(|l| f64::from(*l) == at)?)
+        }
         // They come with the choice above unless it is Custom.
-        keys::TRANSPARENCY_FIRST | keys::TRANSPARENCY_SECOND => {
+        Some(How::TransparencyColor) => {
             let menu = "Pref_TRANSPARENCY_GRID_COLOR_POPUP_INDEX";
-            let custom = v.number(section, menu).is_none_or(|line| line == 0.0);
-            v.color(section, key).filter(|_| custom)?.into()
-        }
-        "import.auto_reload_mode" => {
-            let sequences = || v.on(section, "Image Sequence Footage");
-            match v.on(section, key)? {
-                false => option(p, 2)?,
-                true => option(p, usize::from(sequences() != Some(true)))?,
+            if v.number(section, menu).is_some_and(|line| line != 0.0) {
+                return None;
             }
+            Is::Text(Cow::Owned(v.color(section, key)?))
         }
-        "scripting_expressions.expr_folding" => match v.on(section, "Folding - Enable") {
-            Some(false) => option(p, 0)?,
-            _ => option(p, number()? as usize + 1)?,
-        },
-        keys::EXPR_THEME => theme(p, text()?).unwrap_or("custom").into(),
-        // AE's own name for it, in its language: BAE has it in the user's.
-        "project.new_project_solids_folder" => named(text()?, "Solids")?.into(),
-        _ if p.key.starts_with("labels.label_name_") => {
-            let index: usize = p.key.rsplit('_').next()?.parse().ok()?;
-            named(text()?, LABEL_NAMES[index])?.into()
-        }
-        // What does not go from one program to the other.
-        "audio.audio_device_class" | "audio.audio_map_left" | "audio.audio_map_right" => {
-            return None;
-        }
-        _ => match p.kind {
-            Kind::Bool => v.on(section, key)?.into(),
-            Kind::Choice { .. } if p.key == "type.recent_fonts_count" => {
-                format!("{}", number()?).into()
+        Some(How::AutoReload) => Is::Choice(match on(key)? {
+            false => 2,
+            true => usize::from(on("Image Sequence Footage") != Some(true)),
+        }),
+        Some(How::Folding) => Is::Choice(match on("Folding - Enable") {
+            Some(false) => 0,
+            _ => number()? as usize + 1,
+        }),
+        Some(How::Theme) => Is::Text(Cow::Borrowed(theme(p, text()?).unwrap_or("custom"))),
+        Some(How::Named(english)) => Is::Text(Cow::Borrowed(named(text()?, english)?)),
+        Some(How::Digits) => Is::Text(Cow::Owned(number()?.to_string())),
+        None => match p.kind {
+            Kind::Bool => Is::On(on(key)?),
+            Kind::Choice { .. } => Is::Choice(number()? as usize),
+            Kind::Color => Is::Text(Cow::Owned(v.color(section, key)?)),
+            Kind::Text | Kind::Path | Kind::Timecode | Kind::AudioOutput => {
+                Is::Text(Cow::Borrowed(text()?))
             }
-            Kind::Choice { .. } => option(p, number()? as usize)?,
-            Kind::Color => v.color(section, key)?.into(),
-            Kind::Text | Kind::Path | Kind::Timecode | Kind::AudioOutput => text()?.into(),
-            Kind::Label => (number()? as i64).into(),
-            Kind::Int { .. } | Kind::Float { .. } | Kind::Slider { .. } => number()?.into(),
+            Kind::Label => Is::Whole(number()? as i64),
+            Kind::Int { .. } | Kind::Float { .. } | Kind::Slider { .. } => Is::Number(number()?),
         },
+    };
+    Some(match is {
+        Is::On(on) => Value::Bool(on),
+        Is::Number(number) => number.into(),
+        Is::Whole(number) => number.into(),
+        Is::Text(text) => Value::String(text.into_owned()),
+        Is::Choice(index) => {
+            let Kind::Choice { options, .. } = p.kind else {
+                return None;
+            };
+            Value::String(options.get(index)?.value.to_owned())
+        }
     })
 }
 
-fn option(p: &Pref, index: usize) -> Option<Value> {
-    let Kind::Choice { options, .. } = p.kind else {
-        return None;
-    };
-    Some(options.get(index)?.value.into())
-}
-
-/// Which choice is on `at`, a line of AE's menu.
-fn line(lines: &[u8], at: f64) -> Option<usize> {
-    lines.iter().position(|l| f64::from(*l) == at)
+/// Of a time as [`Values::time`] gives it; `None`: it is none.
+fn seconds((n, of): (i64, i64)) -> Option<f64> {
+    (of != 0).then(|| n as f64 / of as f64)
 }
 
 /// `name`, unless it is what AE calls it itself (`english`).
@@ -586,29 +700,30 @@ fn own_theme(v: &Values) -> Option<String> {
 /// A color of a theme: AE's name for it, or the selection's opacity.
 struct ThemeColor(&'static str, bool);
 
+const THEME_COLORS: [(&str, &str); 13] = [
+    ("default", "Theme - Color - Default"),
+    ("background", "Theme - Color - Background"),
+    ("line_numbers", "Syntax Highlighting - Color - LineNumbers"),
+    ("keywords", "Syntax Highlighting - Color - Keyword"),
+    ("identifiers", "Syntax Highlighting - Color - Identifier"),
+    ("comments", "Syntax Highlighting - Color - Comment"),
+    ("numbers", "Syntax Highlighting - Color - Number"),
+    ("strings", "Syntax Highlighting - Color - String"),
+    ("operators", "Syntax Highlighting - Color - Operator"),
+    ("indent_guides", "Syntax Highlighting - Color - IndentGuide"),
+    ("correct_braces", "Syntax Highlighting - Color - BraceLight"),
+    ("incorrect_braces", "Syntax Highlighting - Color - BraceBad"),
+    ("selection", "Syntax Highlighting - Color - Selection Back"),
+];
+
 fn theme_color(key: &str) -> Option<ThemeColor> {
-    let highlighting = |name| ThemeColor(name, false);
-    if key == "scripting_expressions.expr_selection_alpha" {
-        let name = "Syntax Highlighting - Color - Selection Back";
-        return Some(ThemeColor(name, true));
-    }
-    let color = key.strip_prefix("scripting_expressions.expr_color_")?;
-    Some(highlighting(match color {
-        "default" => "Theme - Color - Default",
-        "background" => "Theme - Color - Background",
-        "line_numbers" => "Syntax Highlighting - Color - LineNumbers",
-        "keywords" => "Syntax Highlighting - Color - Keyword",
-        "identifiers" => "Syntax Highlighting - Color - Identifier",
-        "comments" => "Syntax Highlighting - Color - Comment",
-        "numbers" => "Syntax Highlighting - Color - Number",
-        "strings" => "Syntax Highlighting - Color - String",
-        "operators" => "Syntax Highlighting - Color - Operator",
-        "indent_guides" => "Syntax Highlighting - Color - IndentGuide",
-        "correct_braces" => "Syntax Highlighting - Color - BraceLight",
-        "incorrect_braces" => "Syntax Highlighting - Color - BraceBad",
-        "selection" => "Syntax Highlighting - Color - Selection Back",
-        _ => return None,
-    }))
+    let alpha = key == "scripting_expressions.expr_selection_alpha";
+    let color = match alpha {
+        true => "selection",
+        false => key.strip_prefix("scripting_expressions.expr_color_")?,
+    };
+    let (_, name) = THEME_COLORS.iter().find(|(c, _)| *c == color)?;
+    Some(ThemeColor(name, alpha))
 }
 
 impl ThemeColor {
