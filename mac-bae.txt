@@ -1,0 +1,95 @@
+   Compiling wgpu-hal v30.0.2 (/home/runner/work/betterAfterEffects/betterAfterEffects/vendor/wgpu-hal)
+   Compiling bae-platform v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-platform)
+   Compiling bae-render v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-render)
+   Compiling bae-script v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-script)
+   Compiling bae-ipc v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-ipc)
+   Compiling bae-effects v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-effects)
+   Compiling bae-actions v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-actions)
+   Compiling bae-catalog v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-catalog)
+   Compiling bae-ui-motion v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-ui-motion)
+   Compiling bae-shell v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-shell)
+   Compiling bae-cep v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-cep)
+   Compiling bae-agent v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-agent)
+   Compiling bae-prefs v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-prefs)
+   Compiling wgpu-core-deps-apple v30.0.2
+   Compiling wgpu-core v30.0.2 (/home/runner/work/betterAfterEffects/betterAfterEffects/vendor/wgpu-core)
+   Compiling bae-aex-host v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-aex-host)
+   Compiling bae-ui v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-ui)
+warning: missing documentation for a struct field
+   --> crates/bae-aex-host/src/ipc.rs:428:5
+    |
+428 |     pub comp: CompInfo,
+    |     ^^^^^^^^^^^^^^^^^^
+    |
+note: the lint level is defined here
+   --> crates/bae-aex-host/src/lib.rs:71:9
+    |
+ 71 | #![warn(missing_docs)]
+    |         ^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+   --> crates/bae-aex-host/src/ipc.rs:451:5
+    |
+451 |     pub name: String,
+    |     ^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+   --> crates/bae-aex-host/src/ipc.rs:454:5
+    |
+454 |     pub inverted: bool,
+    |     ^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+   --> crates/bae-aex-host/src/ipc.rs:455:5
+    |
+455 |     pub locked: bool,
+    |     ^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+   --> crates/bae-aex-host/src/ipc.rs:456:5
+    |
+456 |     pub roto_bezier: bool,
+    |     ^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+   --> crates/bae-aex-host/src/ipc.rs:461:5
+    |
+461 |     pub color: [f64; 3],
+    |     ^^^^^^^^^^^^^^^^^^^
+
+   Compiling bae-update v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-update)
+   Compiling wgpu v30.0.2
+warning: `bae-aex-host` (lib) generated 6 warnings
+   Compiling bae v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/apps/bae)
+   Compiling bae-gpu v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-gpu)
+   Compiling vello v0.12.0
+   Compiling bae-media v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-media)
+   Compiling egui-wgpu v0.36.2
+   Compiling bae-color v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-color)
+   Compiling bae-interop-ae v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-interop-ae)
+   Compiling bae-vector v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-vector)
+   Compiling bae-interop-ai v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-interop-ai)
+   Compiling bae-text v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-text)
+   Compiling bae-motion v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-motion)
+   Compiling bae-import v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-import)
+   Compiling bae-track v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-track)
+   Compiling bae-ui-collab v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-ui-collab)
+   Compiling bae-plugin v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-plugin)
+   Compiling bae-aex v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-aex)
+   Compiling bae-host v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-host)
+warning: unused import: `muda::AboutMetadata`
+  --> crates/bae-shell/../../apps/bae/src/shell/menu.rs:26:5
+   |
+26 | use muda::AboutMetadata;
+   |     ^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `bae-shell` (lib) generated 1 warning (run `cargo fix --lib -p bae-shell` to apply 1 suggestion)
+warning: invoking `"xcrun" "--sdk" "macosx" "--show-sdk-path"` to find MacOSX.sdk failed: No such file or directory (os error 2)
+  |
+  = note: the SDK is needed by the linker to know where to find symbols in system libraries and for embedding the SDK version in the final object file
+  = help: pass the path of an Xcode installation via the DEVELOPER_DIR environment variable, or an SDK with the SDKROOT environment variable
+
+warning: `bae` (bin "bae") generated 1 warning
+    Finished `dev` profile [unoptimized] target(s) in 1m 24s

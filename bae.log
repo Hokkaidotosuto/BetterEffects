@@ -1,0 +1,43 @@
+ALSA lib confmisc.c:855:(parse_card) [error.core] cannot find card '0'
+ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_card_inum returned error: No such file or directory
+ALSA lib confmisc.c:422:(snd_func_concat) [error.core] error evaluating strings
+ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_concat returned error: No such file or directory
+ALSA lib confmisc.c:1342:(snd_func_refer) [error.core] error evaluating name
+ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5734:(snd_config_expand) [error.core] Evaluate error: No such file or directory
+ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) [error.pcm] Unknown PCM default
+2026-12-28T03:30:51.368175Z  WARN bae_ui_motion::session: Audio output unavailable error=The requested audio device is not available. It may have been disconnected.
+2026-12-28T03:30:51.374970Z  WARN bae_aex_runner: refused a call from the plug-in (aegp.rs:2599, error 3) during GLOBAL_SETUP [BAE Examiner] pid=31131
+2026-12-28T03:30:51.377938Z  WARN bae_aex_runner: refused a call from the plug-in (aegp.rs:2987, error 3) during GLOBAL_SETUP [BAE Examiner] pid=31131
+2026-12-28T03:30:51.382161Z  WARN bae_aex_runner: refused a call from the plug-in (aegp.rs:2964, error 10) during GLOBAL_SETUP [BAE Examiner] pid=31131
+2026-12-28T03:30:51.385994Z  WARN bae_aex_runner: refused a call from the plug-in (aegp/times.rs:154, error 512) during GLOBAL_SETUP [BAE Examiner] pid=31131
+2026-12-28T03:30:51.411012Z  WARN bae_aex_runner: refused a call from the plug-in (aegp/times.rs:253, error 4358) during GLOBAL_SETUP [BAE Examiner] pid=31131
+2026-12-28T03:30:51.412548Z  WARN bae_aex_runner: refused a call from the plug-in (aegp/profiles.rs:94, error 3) during GLOBAL_SETUP [BAE Examiner] pid=31131
+2026-12-28T03:30:51.412767Z  WARN bae_aex_runner: refused a call from the plug-in (host.rs:5024, error 516) during GLOBAL_SETUP [BAE Examiner] pid=31131
+2026-12-28T03:30:51.429803Z  WARN bae_aex_runner: refused a call from the plug-in (aegp/markers.rs:53, error 3) during GLOBAL_SETUP [BAE Examiner] pid=31131
+2026-12-28T03:30:51.805475Z  WARN bae_aex_runner: refused a call from the plug-in (aegp.rs:2599, error 3) during GLOBAL_SETUP [BAE Examiner] pid=31462
+2026-12-28T03:30:51.808510Z  WARN bae_aex_runner: refused a call from the plug-in (aegp.rs:2987, error 3) during GLOBAL_SETUP [BAE Examiner] pid=31462
+2026-12-28T03:30:51.812944Z  WARN bae_aex_runner: refused a call from the plug-in (aegp.rs:2964, error 10) during GLOBAL_SETUP [BAE Examiner] pid=31462
+2026-12-28T03:30:51.816732Z  WARN bae_aex_runner: refused a call from the plug-in (aegp/times.rs:154, error 512) during GLOBAL_SETUP [BAE Examiner] pid=31462
+2026-12-28T03:30:51.843646Z  WARN bae_aex_runner: refused a call from the plug-in (aegp/times.rs:253, error 4358) during GLOBAL_SETUP [BAE Examiner] pid=31462
+2026-12-28T03:30:51.845380Z  WARN bae_aex_runner: refused a call from the plug-in (aegp/profiles.rs:94, error 3) during GLOBAL_SETUP [BAE Examiner] pid=31462
+2026-12-28T03:30:51.845612Z  WARN bae_aex_runner: refused a call from the plug-in (host.rs:5024, error 516) during GLOBAL_SETUP [BAE Examiner] pid=31462
+2026-12-28T03:30:51.863135Z  WARN bae_aex_runner: refused a call from the plug-in (aegp/markers.rs:53, error 3) during GLOBAL_SETUP [BAE Examiner] pid=31462
+2026-12-28T03:30:52.052917Z  WARN bae_aex_runner: refused a call from the plug-in (aegp/profiles.rs:237, error 1) during SEQUENCE_SETUP [BAE Examiner] pid=31462
+2026-12-28T03:30:52.108921Z  WARN bae_aex_runner: refused a call from the plug-in (aegp/lights.rs:25, error 3) during SEQUENCE_SETUP [BAE Examiner] pid=31462
+2026-12-28T03:30:52.133255Z  WARN bae_aex_runner: refused a call from the plug-in (aegp/layers.rs:1119, error 1) during SEQUENCE_SETUP [BAE Examiner] pid=31462
+2026-12-28T03:30:52.152537Z  WARN bae_aex_runner: refused a call from the plug-in (aegp/project.rs:58, error 3) during USER_CHANGED_PARAM [BAE Examiner] pid=31462
+2026-12-28T03:30:52.184626Z  WARN bae_aex_runner: callback not provided: PF AE App Suite #11 (PF_GetColorAtGlobalPoint) during USER_CHANGED_PARAM [BAE Examiner] pid=31462
+2026-12-28T03:30:52.266943Z  WARN bae_aex_runner: refused a call from the plug-in (aegp/idle.rs:54, error 1) during USER_CHANGED_PARAM [BAE Examiner] pid=31462
+2026-12-28T03:30:52.282704Z  WARN bae_aex_runner: refused a call from the plug-in (aegp/lights.rs:111, error 3) during USER_CHANGED_PARAM [BAE Examiner] pid=31462
+2026-12-28T03:30:52.319324Z  WARN bae_aex_runner: refused a call from the plug-in (aegp/layers.rs:1027, error 1) during USER_CHANGED_PARAM [BAE Examiner] pid=31462
+2026-12-28T03:30:52.323435Z  WARN bae_aex_runner: refused a call from the plug-in (aegp/layers.rs:1043, error 1) during USER_CHANGED_PARAM [BAE Examiner] pid=31462
+2026-12-28T03:30:52.331794Z  WARN bae_aex_runner: refused a call from the plug-in (aegp/layers.rs:1100, error 3) during USER_CHANGED_PARAM [BAE Examiner] pid=31462
+2026-12-28T03:30:52.332944Z  WARN bae_aex_runner: refused a call from the plug-in (aegp/script.rs:425, error 1) during USER_CHANGED_PARAM [BAE Examiner] pid=31462
+2026-12-28T03:30:54.855619Z  WARN bae_aex_runner: refused a call from the plug-in (aegp/project.rs:189, error 3) during USER_CHANGED_PARAM [BAE Examiner] pid=31462
+2026-12-28T03:30:55.901634Z  WARN bae_aex_runner: refused a call from the plug-in (aegp/items.rs:145, error 3) during USER_CHANGED_PARAM [BAE Examiner] pid=31462
+2026-12-28T03:30:55.902618Z  WARN bae_aex_runner: refused a call from the plug-in (aegp/items.rs:278, error 3) during USER_CHANGED_PARAM [BAE Examiner] pid=31462
+2026-12-28T03:30:55.917427Z  WARN bae_aex_runner: refused a call from the plug-in (aegp/library.rs:232, error 1) during USER_CHANGED_PARAM [BAE Examiner] pid=31462
+2026-12-28T03:30:55.918808Z  WARN bae_aex_runner: refused a call from the plug-in (aegp/footage.rs:95, error 3) during USER_CHANGED_PARAM [BAE Examiner] pid=31462
+2026-12-28T03:30:55.941410Z  WARN bae_aex_runner: refused a call from the plug-in (aegp/keys_idle.rs:527, error 7434) during USER_CHANGED_PARAM [BAE Examiner] pid=31462
+2026-12-28T03:30:56.340311Z  WARN bae_aex_runner: callback not provided: AEGP Render Options Suite #0 (AEGP_NewFromItem) during USER_CHANGED_PARAM [BAE Examiner] pid=31462

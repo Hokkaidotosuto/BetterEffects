@@ -1,0 +1,122 @@
+warning: large size difference between variants
+  --> crates/bae-aex-host/src/stay.rs:54:1
+   |
+54 | / enum Event {
+55 | |     Said(std::io::Result<Vec<u8>>),
+   | |     ------------------------------ the second-largest variant contains at least 24 bytes
+56 | |     Now(Now),
+   | |     -------- the largest variant contains at least 552 bytes
+57 | |     /// [`Resident`] is gone.
+58 | |     End,
+59 | | }
+   | |_^ the entire enum is at least 552 bytes
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#large_enum_variant
+   = note: `-W clippy::large-enum-variant` implied by `-W clippy::all`
+   = help: to override `-W clippy::all` add `#[allow(clippy::large_enum_variant)]`
+help: consider boxing the large fields or introducing indirection in some other way to reduce the total size of the enum
+   |
+56 -     Now(Now),
+56 +     Now(Box<Now>),
+   |
+
+warning: missing documentation for a struct field
+   --> crates/bae-aex-host/src/ipc.rs:428:5
+    |
+428 |     pub comp: CompInfo,
+    |     ^^^^^^^^^^^^^^^^^^
+    |
+note: the lint level is defined here
+   --> crates/bae-aex-host/src/lib.rs:71:9
+    |
+ 71 | #![warn(missing_docs)]
+    |         ^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+   --> crates/bae-aex-host/src/ipc.rs:451:5
+    |
+451 |     pub name: String,
+    |     ^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+   --> crates/bae-aex-host/src/ipc.rs:454:5
+    |
+454 |     pub inverted: bool,
+    |     ^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+   --> crates/bae-aex-host/src/ipc.rs:455:5
+    |
+455 |     pub locked: bool,
+    |     ^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+   --> crates/bae-aex-host/src/ipc.rs:456:5
+    |
+456 |     pub roto_bezier: bool,
+    |     ^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+   --> crates/bae-aex-host/src/ipc.rs:461:5
+    |
+461 |     pub color: [f64; 3],
+    |     ^^^^^^^^^^^^^^^^^^^
+
+warning: `bae-aex-host` (lib) generated 7 warnings
+warning: unsafe block missing a safety comment
+   --> crates/bae-aex-runner/src/aegp/dynamic.rs:426:21
+    |
+426 |         Ok(text) => unsafe { put(out, (text.trim() == "true").into()) },
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: consider adding a safety comment on the preceding line
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#undocumented_unsafe_blocks
+    = note: requested on the command line with `-W clippy::undocumented-unsafe-blocks`
+
+warning: unsafe block missing a safety comment
+   --> crates/bae-aex-runner/src/aegp/dynamic.rs:581:16
+    |
+581 |             if unsafe { node(h) }.is_some_and(|(e, ..)| e.match_name == *"ADBE Position") =>
+    |                ^^^^^^^^^^^^^^^^^^
+    |
+    = help: consider adding a safety comment on the preceding line
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#undocumented_unsafe_blocks
+
+warning: unsafe block missing a safety comment
+   --> crates/bae-aex-runner/src/aegp/layers.rs:585:5
+    |
+585 |     unsafe { give(related(layer, "copying a layer", copy), out) }
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: consider adding a safety comment on the preceding line
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#undocumented_unsafe_blocks
+
+warning: unsafe block missing a safety comment
+   --> crates/bae-aex-runner/src/aegp/masks.rs:332:17
+    |
+332 |         true => unsafe { mask(handle) }.and(drawn),
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: consider adding a safety comment on the preceding line
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#undocumented_unsafe_blocks
+
+warning: unsafe block missing a safety comment
+   --> crates/bae-aex-runner/src/aegp/masks.rs:333:18
+    |
+333 |         false => unsafe { now(handle) }.map(|(_, m)| get(&m)),
+    |                  ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: consider adding a safety comment on the preceding line
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#undocumented_unsafe_blocks
+
+warning: unsafe block missing a safety comment
+   --> crates/bae-aex-runner/src/aegp/masks.rs:512:21
+    |
+512 |         Ok(made) => unsafe { (made, node(m), fresh(out)) },
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: consider adding a safety comment on the preceding line
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#undocumented_unsafe_blocks
+
+warning: `bae-aex-runner` (lib) generated 6 warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.42s

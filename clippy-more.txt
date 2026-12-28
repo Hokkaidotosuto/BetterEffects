@@ -1,0 +1,79 @@
+    Checking wgpu-hal v30.0.2 (/home/runner/work/betterAfterEffects/betterAfterEffects/vendor/wgpu-hal)
+    Checking bae-platform v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-platform)
+   Compiling bae-render v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-render)
+    Checking bae-ipc v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-ipc)
+   Compiling bae-effects v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-effects)
+    Checking bae-actions v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-actions)
+    Checking bae-catalog v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-catalog)
+   Compiling bae-ui-motion v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-ui-motion)
+   Compiling bae-shell v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-shell)
+    Checking bae-cep v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-cep)
+    Checking bae-agent v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-agent)
+    Checking bae-prefs v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-prefs)
+    Checking bae-aex-host v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-aex-host)
+    Checking bae-ui v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-ui)
+    Checking bae-update v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-update)
+    Checking wgpu-core-deps-windows-linux-android v30.0.2
+    Checking wgpu-core v30.0.2 (/home/runner/work/betterAfterEffects/betterAfterEffects/vendor/wgpu-core)
+warning: missing documentation for a struct field
+   --> crates/bae-aex-host/src/ipc.rs:428:5
+    |
+428 |     pub comp: CompInfo,
+    |     ^^^^^^^^^^^^^^^^^^
+    |
+note: the lint level is defined here
+   --> crates/bae-aex-host/src/lib.rs:71:9
+    |
+ 71 | #![warn(missing_docs)]
+    |         ^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+   --> crates/bae-aex-host/src/ipc.rs:451:5
+    |
+451 |     pub name: String,
+    |     ^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+   --> crates/bae-aex-host/src/ipc.rs:454:5
+    |
+454 |     pub inverted: bool,
+    |     ^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+   --> crates/bae-aex-host/src/ipc.rs:455:5
+    |
+455 |     pub locked: bool,
+    |     ^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+   --> crates/bae-aex-host/src/ipc.rs:456:5
+    |
+456 |     pub roto_bezier: bool,
+    |     ^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+   --> crates/bae-aex-host/src/ipc.rs:461:5
+    |
+461 |     pub color: [f64; 3],
+    |     ^^^^^^^^^^^^^^^^^^^
+
+warning: `bae-aex-host` (lib) generated 6 warnings
+    Checking wgpu v30.0.2
+    Checking bae-gpu v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-gpu)
+    Checking vello v0.12.0
+    Checking egui-wgpu v0.36.2
+    Checking bae-media v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-media)
+    Checking bae-color v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-color)
+    Checking bae-interop-ae v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-interop-ae)
+    Checking bae-vector v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-vector)
+    Checking bae-text v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-text)
+    Checking bae-interop-ai v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-interop-ai)
+    Checking bae-motion v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-motion)
+    Checking bae-script v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-script)
+    Checking bae-import v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-import)
+    Checking bae-track v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-track)
+    Checking bae-ui-collab v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-ui-collab)
+    Checking bae-plugin v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-plugin)
+    Checking bae-aex v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-aex)
+    Checking bae-host v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-host)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 43.47s

@@ -1,0 +1,2 @@
+    Checking bae-platform v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-platform)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.70s

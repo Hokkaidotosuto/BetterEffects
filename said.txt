@@ -1,0 +1,274 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.75s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.65s
+clippy for aarch64-apple-darwin 0
+      6 warning: unsafe block missing a safety comment
+      6 warning: missing documentation for a struct field
+      1 warning: large size difference between variants
+      1 warning: `bae-aex-runner` (lib) generated 6 warnings
+      1 warning: `bae-aex-host` (lib) generated 7 warnings
+clippy for x86_64-pc-windows-gnu 0
+      6 warning: unsafe block missing a safety comment
+      6 warning: missing documentation for a struct field
+      1 warning: large size difference between variants
+      1 warning: `bae-aex-runner` (lib) generated 6 warnings
+      1 warning: `bae-aex-host` (lib) generated 7 warnings
+clippy 0
+      7 warning: unsafe block missing a safety comment
+      6 warning: missing documentation for a struct field
+      3 warning: unused variable: `memory`
+      3 warning: unused variable: `bytes`
+      2 warning: value assigned to `info` is never read
+      1 warning: variable `info` is assigned to, but never used
+      1 warning: unreachable expression
+      1 warning: this parameter is a mutable reference but is not used mutably
+      1 warning: large size difference between variants
+      1 warning: function `typed` is never used
+      1 warning: function `tick` is never used
+      1 warning: function `now` is never used
+      1 warning: function `leave` is never used
+      1 warning: function `in_front` is never used
+      1 warning: function `hand_over` is never used
+      1 warning: function `enter` is never used
+      1 warning: function `bae_in_front` is never used
+      1 warning: function `argument` is never used
+      1 warning: function `apply` is never used
+      1 warning: fields `label`, `outs`, and `real` are never read
+      1 warning: field `row` is never read
+      1 warning: enum `Next` is never used
+      1 warning: constant `RESTS_AFTER` is never used
+      1 warning: constant `REGISTERS` is never used
+      1 warning: constant `PIECE` is never used
+      1 warning: constant `IN_A_ROW` is never used
+      1 warning: constant `EVERY` is never used
+      1 warning: `bae-aex-runner` (lib) generated 33 warnings (run `cargo clippy --fix --lib -p bae-aex-runner -- --no-deps` to apply 6 suggestions)
+      1 warning: `bae-aex-runner` (lib test) generated 34 warnings (33 duplicates)
+      1 warning: `bae-aex-runner` (example "stays") generated 2 warnings
+      1 warning: `bae-aex-host` (lib) generated 7 warnings
+      1 warning: `bae-aex-host` (lib test) generated 7 warnings (7 duplicates)
+   Compiling examiner v0.0.0 (/home/runner/work/_temp/w)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.63s
+1
+Applied patch to 'crates/bae-render/src/error.rs' cleanly.
+{"log": ["Project.framesCountType: BAE has no such setting; the value is only kept for the script to read, the result is the same.", "Project.framesUseFeetFrames: BAE has no such setting; the value is only kept for the script to read, the result is the same.", "Project.feetFramesFilmType: BAE has no such setting; the value is only kept for the script to read, the result is the same."], "name": "script", "result": "change 1; change 2; change 3; change 4; change 5; change 6; change 7; change 8; change 9; change 10; change 11; change 12; change 20; change 21; change 22; change 23; change 24; change 25; change 26"}
+first 0 0 
+first 1 0 
+drop 0.5 0 
+moving 1 0 
+blurred 1 0 
+20225 answers; asked last: done
+   3752 GLOBAL_SETUP
+   2718 SEQUENCE_SETUP
+    461 SMART_PRE_RENDER 1 0.000
+    461 SMART_PRE_RENDER 1 1.000
+    337 SMART_PRE_RENDER 2 0.500
+    371 SMART_PRE_RENDER 3 1.000
+    327 SMART_PRE_RENDER 4 1.000
+    327 SMART_PRE_RENDER 5 1.000
+    690 SMART_RENDER 1 0.000
+    690 SMART_RENDER 1 1.000
+    416 SMART_RENDER 2 0.500
+    565 SMART_RENDER 3 1.000
+    326 SMART_RENDER 4 1.000
+    332 SMART_RENDER 5 1.000
+    581 USER_CHANGED_PARAM 1
+    596 USER_CHANGED_PARAM 10
+    581 USER_CHANGED_PARAM 11
+    581 USER_CHANGED_PARAM 12
+    571 USER_CHANGED_PARAM 2
+    645 USER_CHANGED_PARAM 20
+    572 USER_CHANGED_PARAM 21
+    572 USER_CHANGED_PARAM 22
+      1 USER_CHANGED_PARAM 23
+      1 USER_CHANGED_PARAM 24
+      1 USER_CHANGED_PARAM 26
+    571 USER_CHANGED_PARAM 3
+    571 USER_CHANGED_PARAM 4
+    447 USER_CHANGED_PARAM 5
+    447 USER_CHANGED_PARAM 6
+    571 USER_CHANGED_PARAM 7
+    571 USER_CHANGED_PARAM 8
+    572 USER_CHANGED_PARAM 9
+
+running 1 test
+19 changes
+test acceptance::aex_examiner::the_examiner_is_answered_while_the_user_works ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 474 filtered out; finished in 25.73s
+
+ 
+34825 answers; asked last: done
+   4824 GLOBAL_SETUP
+   3524 SEQUENCE_SETUP
+    461 SMART_PRE_RENDER 1 0.000
+    461 SMART_PRE_RENDER 1 1.000
+    337 SMART_PRE_RENDER 2 0.500
+    371 SMART_PRE_RENDER 3 1.000
+    327 SMART_PRE_RENDER 4 1.000
+    327 SMART_PRE_RENDER 5 1.000
+    690 SMART_RENDER 1 0.000
+    690 SMART_RENDER 1 1.000
+    416 SMART_RENDER 2 0.500
+    565 SMART_RENDER 3 1.000
+    326 SMART_RENDER 4 1.000
+    332 SMART_RENDER 5 1.000
+   1162 USER_CHANGED_PARAM 1
+   1192 USER_CHANGED_PARAM 10
+   1162 USER_CHANGED_PARAM 11
+   1162 USER_CHANGED_PARAM 12
+   1142 USER_CHANGED_PARAM 2
+   1445 USER_CHANGED_PARAM 20
+   1144 USER_CHANGED_PARAM 21
+   1334 USER_CHANGED_PARAM 22
+   1292 USER_CHANGED_PARAM 23
+     28 USER_CHANGED_PARAM 24
+     60 USER_CHANGED_PARAM 25
+   2551 USER_CHANGED_PARAM 26
+   1142 USER_CHANGED_PARAM 3
+   1142 USER_CHANGED_PARAM 4
+    894 USER_CHANGED_PARAM 5
+    894 USER_CHANGED_PARAM 6
+   1142 USER_CHANGED_PARAM 7
+   1142 USER_CHANGED_PARAM 8
+   1144 USER_CHANGED_PARAM 9
+test result: ok. 73 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 1.49s
+test result: ok. 89 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 7.42s
+test result: ok. 182 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.46s
+test result: ok. 8 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 9 passed; 0 failed; 1 ignored; 0 measured; 1016 filtered out; finished in 0.29s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.79s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.28s
+test it_is_called_while_bae_is_in_front ... FAILED
+thread 'it_is_called_while_bae_is_in_front' (43885) panicked at crates/bae-aex-runner/tests/stays.rs:104:9:
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.32s
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.27s
+== -p bae-ipc --lib
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+== -p bae-aex-runner --test give_up
+error: no test target named `give_up` in `bae-aex-runner` package
+help: available test targets:
+    idle
+    memory
+== -p bae-ui-motion --lib live_preview
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1025 filtered out; finished in 0.20s
+
+== -p bae-ui-motion --lib playback
+test result: ok. 63 passed; 0 failed; 7 ignored; 0 measured; 956 filtered out; finished in 10.73s
+
+== -p bae-platform --lib plain_temp
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 54 filtered out; finished in 0.00s
+
+== -p bae-render --test effect_failures
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+== -p bae-shell --lib i18n
+test i18n::tests::file_menu_and_dialog_strings_have_chinese ... FAILED
+
+failures:
+
+--
+thread 'i18n::tests::file_menu_and_dialog_strings_have_chinese' (44862) panicked at crates/bae-shell/../../apps/bae/src/i18n.rs:718:9:
+no Chinese for ["Report a Problem..."]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+--
+test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 469 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p bae-shell --lib`
+error: 1 target failed:
+    `-p bae-shell --lib`
+== -p bae-ui-motion --lib render_queue
+test result: ok. 66 passed; 0 failed; 0 ignored; 0 measured; 960 filtered out; finished in 1.47s
+
+clippy, the others 0
+      6 warning: missing documentation for a struct field
+      1 warning: `bae-aex-host` (lib) generated 6 warnings
+clippy of bae-platform for Windows 0
+for the Mac: build --bins --examples 0
+   |
+83 | const STRAIGHT: u32 = 1 << 30;
+   |       ^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `INWARDS` is never used
+  --> crates/bae-render/src/color_pass.rs:84:7
+   |
+84 | const INWARDS: u32 = 1 << 31;
+   |       ^^^^^^^
+
+warning: method `for_one_frame` is never used
+   --> crates/bae-render/src/source.rs:213:19
+    |
+158 | impl GpuImage {
+    | ------------- method in this implementation
+...
+213 |     pub(crate) fn for_one_frame(mut self) -> Self {
+    |                   ^^^^^^^^^^^^^
+
+warning: field `revision` is never read
+  --> crates/bae-render/src/source_sound.rs:59:16
+   |
+57 | pub struct CompSound {
+   |            --------- field in this struct
+58 |     /// The state of the document it was read in, by whoever read it.
+59 |     pub(crate) revision: u64,
+   |                ^^^^^^^^
+
+warning: `bae-render` (lib) generated 4 warnings
+warning: `bae-aex-runner` (example "offers_suite") generated 1 warning (1 duplicate)
+warning: `bae-aex-runner` (example "talks") generated 1 warning (1 duplicate)
+warning: `bae-aex-runner` (example "asks_for_suites") generated 1 warning (1 duplicate)
+warning: `bae-aex-runner` (example "takes_memory") generated 1 warning (1 duplicate)
+warning: `bae-aex-runner` (example "ends_at_start") generated 1 warning (1 duplicate)
+warning: `bae-aex-runner` (example "opens_windows") generated 1 warning (1 duplicate)
+warning: `bae-aex-runner` (example "stays") generated 1 warning (1 duplicate)
+warning: `bae-aex-runner` (example "examiner") generated 1 warning (1 duplicate)
+    Finished `dev` profile [unoptimized] target(s) in 37.29s
+for the Mac: test --no-run --lib --test stays --test idle --test suites 0
+warning: constant `INWARDS` is never used
+  --> crates/bae-render/src/color_pass.rs:84:7
+   |
+84 | const INWARDS: u32 = 1 << 31;
+   |       ^^^^^^^
+
+warning: method `for_one_frame` is never used
+   --> crates/bae-render/src/source.rs:213:19
+    |
+158 | impl GpuImage {
+    | ------------- method in this implementation
+...
+213 |     pub(crate) fn for_one_frame(mut self) -> Self {
+    |                   ^^^^^^^^^^^^^
+
+warning: field `revision` is never read
+  --> crates/bae-render/src/source_sound.rs:59:16
+   |
+57 | pub struct CompSound {
+   |            --------- field in this struct
+58 |     /// The state of the document it was read in, by whoever read it.
+59 |     pub(crate) revision: u64,
+   |                ^^^^^^^^
+
+warning: `bae-render` (lib) generated 4 warnings
+warning: invoking `"xcrun" "--sdk" "macosx" "--show-sdk-path"` to find MacOSX.sdk failed: No such file or directory (os error 2)
+  |
+  = note: the SDK is needed by the linker to know where to find symbols in system libraries and for embedding the SDK version in the final object file
+  = help: pass the path of an Xcode installation via the DEVELOPER_DIR environment variable, or an SDK with the SDKROOT environment variable
+
+warning: `bae-aex-runner` (bin "bae-aex-runner") generated 1 warning
+warning: `bae-aex-runner` (test "stays") generated 1 warning (1 duplicate)
+warning: `bae-aex-runner` (test "suites") generated 1 warning (1 duplicate)
+warning: `bae-aex-runner` (test "idle") generated 1 warning (1 duplicate)
+warning: `bae-aex-runner` (lib test) generated 1 warning (1 duplicate)
+    Finished `test` profile [unoptimized] target(s) in 7.74s
+  Executable unittests src/lib.rs (/private/tmp/pi-mac/target/aarch64-apple-darwin/debug/build/bae-aex-runner/a065d4f63fd4c72b/out/bae_aex_runner-a065d4f63fd4c72b)
+  Executable tests/idle.rs (/private/tmp/pi-mac/target/aarch64-apple-darwin/debug/build/bae-aex-runner/1d4cd748939db5dd/out/idle-1d4cd748939db5dd)
+  Executable tests/stays.rs (/private/tmp/pi-mac/target/aarch64-apple-darwin/debug/build/bae-aex-runner/9978ac1af4ee5828/out/stays-9978ac1af4ee5828)
+  Executable tests/suites.rs (/private/tmp/pi-mac/target/aarch64-apple-darwin/debug/build/bae-aex-runner/9a64057bc9dea5e2/out/suites-9a64057bc9dea5e2)
+-rw-r--r-- 1 runner runner 28521812 Dec 28 03:37 /home/runner/work/_temp/out/mac.tgz
+apps/bae/src/shell/mac_panels.m ['bae_dock_progress', 'bae_import_panel', 'bae_prepare_notifications', 'bae_render_notification', 'bae_system_shortcuts']
+apps/bae/src/file_association.m ['bae_aep_default', 'bae_aep_set_default']
+BAE for the Mac: 0
+-rwxr-xr-x 2 runner runner 172635904 Dec 28 03:39 /private/tmp/pi-mac/target/aarch64-apple-darwin/debug/bae
+-rw-r--r-- 1 runner runner 57551888 Dec 28 03:39 /home/runner/work/_temp/out/mac-bae.tgz.aa

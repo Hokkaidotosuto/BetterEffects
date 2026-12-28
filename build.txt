@@ -1,0 +1,459 @@
+   Compiling wgpu-hal v30.0.2 (/home/runner/work/betterAfterEffects/betterAfterEffects/vendor/wgpu-hal)
+warning: method `may_show` is never used
+   --> crates/bae-vector/src/scene.rs:205:19
+    |
+160 | impl DrawItem {
+    | ------------- method in this implementation
+...
+205 |     pub(crate) fn may_show(&self, transform: Affine, within: Rect) -> bool {
+    |                   ^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `bae-vector` (lib) generated 1 warning
+   Compiling bae-platform v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-platform)
+   Compiling bae-interop-ae v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-interop-ae)
+warning: method `shown_in` is never used
+   --> crates/bae-text/src/layout.rs:540:19
+    |
+404 | impl TextLayout {
+    | --------------- method in this implementation
+...
+540 |     pub(crate) fn shown_in(
+    |                   ^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `bae-text` (lib) generated 1 warning
+   Compiling bae-render v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-render)
+   Compiling bae-ipc v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-ipc)
+   Compiling bae-aex-host v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-aex-host)
+   Compiling wgpu-core-deps-windows-linux-android v30.0.2
+   Compiling wgpu-core v30.0.2 (/home/runner/work/betterAfterEffects/betterAfterEffects/vendor/wgpu-core)
+warning: missing documentation for a struct field
+   --> crates/bae-aex-host/src/ipc.rs:428:5
+    |
+428 |     pub comp: CompInfo,
+    |     ^^^^^^^^^^^^^^^^^^
+    |
+note: the lint level is defined here
+   --> crates/bae-aex-host/src/lib.rs:71:9
+    |
+ 71 | #![warn(missing_docs)]
+    |         ^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+   --> crates/bae-aex-host/src/ipc.rs:451:5
+    |
+451 |     pub name: String,
+    |     ^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+   --> crates/bae-aex-host/src/ipc.rs:454:5
+    |
+454 |     pub inverted: bool,
+    |     ^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+   --> crates/bae-aex-host/src/ipc.rs:455:5
+    |
+455 |     pub locked: bool,
+    |     ^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+   --> crates/bae-aex-host/src/ipc.rs:456:5
+    |
+456 |     pub roto_bezier: bool,
+    |     ^^^^^^^^^^^^^^^^^^^^^
+
+warning: missing documentation for a struct field
+   --> crates/bae-aex-host/src/ipc.rs:461:5
+    |
+461 |     pub color: [f64; 3],
+    |     ^^^^^^^^^^^^^^^^^^^
+
+warning: `bae-aex-host` (lib) generated 6 warnings
+   Compiling bae-interop-ai v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-interop-ai)
+   Compiling wgpu v30.0.2
+   Compiling bae-gpu v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-gpu)
+   Compiling bae-motion v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-motion)
+warning: constant `STRAIGHT` is never used
+  --> crates/bae-render/src/color_pass.rs:83:7
+   |
+83 | const STRAIGHT: u32 = 1 << 30;
+   |       ^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `INWARDS` is never used
+  --> crates/bae-render/src/color_pass.rs:84:7
+   |
+84 | const INWARDS: u32 = 1 << 31;
+   |       ^^^^^^^
+
+warning: method `for_one_frame` is never used
+   --> crates/bae-render/src/source.rs:213:19
+    |
+158 | impl GpuImage {
+    | ------------- method in this implementation
+...
+213 |     pub(crate) fn for_one_frame(mut self) -> Self {
+    |                   ^^^^^^^^^^^^^
+
+warning: field `revision` is never read
+  --> crates/bae-render/src/source_sound.rs:59:16
+   |
+57 | pub struct CompSound {
+   |            --------- field in this struct
+58 |     /// The state of the document it was read in, by whoever read it.
+59 |     pub(crate) revision: u64,
+   |                ^^^^^^^^
+
+   Compiling bae-script v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-script)
+warning: `bae-render` (lib) generated 4 warnings
+   Compiling bae-plugin v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-plugin)
+   Compiling bae-aex v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-aex)
+   Compiling bae-aex-runner v0.2.5 (/home/runner/work/betterAfterEffects/betterAfterEffects/crates/bae-aex-runner)
+warning: unreachable expression
+  --> crates/bae-aex-runner/src/gpu.rs:99:9
+   |
+86 | /         match self.backend {
+87 | |             #[cfg(target_os = "macos")]
+88 | |             Backend::Metal(ref m) => {
+89 | |                 info.devicePV = m.device_ptr();
+...  |
+98 | |         }
+   | |_________- any code following this expression is unreachable
+99 |           info
+   |           ^^^^ unreachable expression
+   |
+   = note: `#[warn(unreachable_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable `info` is assigned to, but never used
+  --> crates/bae-aex-runner/src/gpu.rs:83:13
+   |
+83 |         let mut info: ae::PF_GPUDeviceInfo = unsafe { std::mem::zeroed() };
+   |             ^^^^^^^^
+   |
+   = note: consider using `_info` instead
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `info` is never read
+  --> crates/bae-aex-runner/src/gpu.rs:84:9
+   |
+84 |         info.device_framework = self.framework();
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: maybe it is overwritten before being read?
+   = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `info` is never read
+  --> crates/bae-aex-runner/src/gpu.rs:85:9
+   |
+85 |         info.compatibleB = 1;
+   |         ^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: maybe it is overwritten before being read?
+
+warning: unused variable: `bytes`
+   --> crates/bae-aex-runner/src/gpu.rs:104:32
+    |
+104 |     pub(crate) fn alloc(&self, bytes: usize) -> Result<*mut c_void, String> {
+    |                                ^^^^^ help: if this is intentional, prefix it with an underscore: `_bytes`
+
+warning: unused variable: `memory`
+   --> crates/bae-aex-runner/src/gpu.rs:113:31
+    |
+113 |     pub(crate) fn free(&self, memory: *mut c_void) {
+    |                               ^^^^^^ help: if this is intentional, prefix it with an underscore: `_memory`
+
+warning: unused variable: `memory`
+   --> crates/bae-aex-runner/src/gpu.rs:123:32
+    |
+123 |     pub(crate) fn write(&self, memory: *mut c_void, bytes: &[u8]) -> Result<(), String> {
+    |                                ^^^^^^ help: if this is intentional, prefix it with an underscore: `_memory`
+
+warning: unused variable: `bytes`
+   --> crates/bae-aex-runner/src/gpu.rs:123:53
+    |
+123 |     pub(crate) fn write(&self, memory: *mut c_void, bytes: &[u8]) -> Result<(), String> {
+    |                                                     ^^^^^ help: if this is intentional, prefix it with an underscore: `_bytes`
+
+warning: unused variable: `memory`
+   --> crates/bae-aex-runner/src/gpu.rs:134:31
+    |
+134 |     pub(crate) fn read(&self, memory: *mut c_void, bytes: &mut [u8]) -> Result<(), String> {
+    |                               ^^^^^^ help: if this is intentional, prefix it with an underscore: `_memory`
+
+warning: unused variable: `bytes`
+   --> crates/bae-aex-runner/src/gpu.rs:134:52
+    |
+134 |     pub(crate) fn read(&self, memory: *mut c_void, bytes: &mut [u8]) -> Result<(), String> {
+    |                                                    ^^^^^ help: if this is intentional, prefix it with an underscore: `_bytes`
+
+warning: function `now` is never used
+  --> crates/bae-aex-runner/src/aegp/script.rs:96:15
+   |
+96 | pub(crate) fn now(active_comp: Option<CompInfo>, stamp: u64) {
+   |               ^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `PIECE` is never used
+  --> crates/bae-aex-runner/src/spy.rs:23:7
+   |
+23 | const PIECE: usize = 16;
+   |       ^^^^^
+
+warning: constant `IN_A_ROW` is never used
+  --> crates/bae-aex-runner/src/spy.rs:25:7
+   |
+25 | const IN_A_ROW: usize = 6;
+   |       ^^^^^^^^
+
+warning: fields `label`, `outs`, and `real` are never read
+  --> crates/bae-aex-runner/src/spy.rs:30:5
+   |
+28 | struct Function {
+   |        -------- fields in this struct
+29 |     /// The table it is from, its place there, its name.
+30 |     label: String,
+   |     ^^^^^
+31 |     outs: &'static [Out],
+   |     ^^^^
+32 |     real: usize,
+   |     ^^^^
+
+warning: field `row` is never read
+  --> crates/bae-aex-runner/src/spy.rs:40:5
+   |
+35 | struct Functions {
+   |        --------- field in this struct
+...
+40 |     row: (usize, usize),
+   |     ^^^
+
+warning: function `argument` is never used
+   --> crates/bae-aex-runner/src/spy.rs:168:11
+    |
+168 | unsafe fn argument(registers: *const usize, stack: *const usize, i: usize) -> usize {
+    |           ^^^^^^^^
+
+warning: function `enter` is never used
+   --> crates/bae-aex-runner/src/spy.rs:179:22
+    |
+179 | unsafe extern "C" fn enter(id: usize, registers: *const usize, stack: *const usize) -> usize {
+    |                      ^^^^^
+
+warning: function `leave` is never used
+   --> crates/bae-aex-runner/src/spy.rs:208:22
+    |
+208 | unsafe extern "C" fn leave(id: usize, registers: *const usize, stack: *const usize, value: usize) {
+    |                      ^^^^^
+
+warning: constant `REGISTERS` is never used
+   --> crates/bae-aex-runner/src/spy.rs:408:22
+    |
+408 |     pub(super) const REGISTERS: usize = 6;
+    |                      ^^^^^^^^^
+
+warning: constant `EVERY` is never used
+  --> crates/bae-aex-runner/src/stay.rs:31:7
+   |
+31 | const EVERY: Duration = Duration::from_millis(33);
+   |       ^^^^^
+
+warning: constant `RESTS_AFTER` is never used
+  --> crates/bae-aex-runner/src/stay.rs:35:7
+   |
+35 | const RESTS_AFTER: Duration = Duration::from_secs(1);
+   |       ^^^^^^^^^^^
+
+warning: function `bae_in_front` is never used
+  --> crates/bae-aex-runner/src/stay.rs:48:4
+   |
+48 | fn bae_in_front() -> bool {
+   |    ^^^^^^^^^^^^
+
+warning: enum `Next` is never used
+   --> crates/bae-aex-runner/src/stay.rs:121:6
+    |
+121 | enum Next {
+    |      ^^^^
+
+warning: function `tick` is never used
+   --> crates/bae-aex-runner/src/stay.rs:128:4
+    |
+128 | fn tick() -> Next {
+    |    ^^^^
+
+warning: function `in_front` is never used
+   --> crates/bae-aex-runner/src/stay.rs:174:19
+    |
+174 |     pub(super) fn in_front() -> bool {
+    |                   ^^^^^^^^
+
+warning: function `hand_over` is never used
+   --> crates/bae-aex-runner/src/stay.rs:177:19
+    |
+177 |     pub(super) fn hand_over() {}
+    |                   ^^^^^^^^^
+
+warning: `bae-aex-runner` (lib test) generated 26 warnings (run `cargo fix --lib -p bae-aex-runner --tests` to apply 6 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 40.81s
+     Running unittests src/lib.rs (target/debug/build/bae-aex-runner/a33a1702e2d59e73/out/bae_aex_runner-a33a1702e2d59e73)
+bae-aex-runner: suite AEGP Artisan Util Suite v1
+bae-aex-runner: suite AEGP Artisan Util Suite v2
+bae-aex-runner: suite AEGP Camera Suite v1
+bae-aex-runner: suite AEGP Camera Suite v2
+bae-aex-runner: suite AEGP Canvas Suite v9
+bae-aex-runner: suite AEGP Canvas Suite v10
+bae-aex-runner: suite AEGP Canvas Suite v11
+bae-aex-runner: suite AEGP Canvas Suite v13
+bae-aex-runner: suite AEGP Canvas Suite v14
+bae-aex-runner: suite AEGP Collection Suite v1
+bae-aex-runner: suite AEGP Collection Suite v2
+bae-aex-runner: suite AEGP Command Suite v1
+bae-aex-runner: suite AEGP Comp Suite v4
+bae-aex-runner: suite AEGP Comp Suite v6
+bae-aex-runner: suite AEGP Comp Suite v7
+bae-aex-runner: suite AEGP Comp Suite v9
+bae-aex-runner: suite AEGP Comp Suite v11
+bae-aex-runner: suite AEGP Comp Suite v14
+bae-aex-runner: suite AEGP Comp Suite v15
+bae-aex-runner: suite AEGP Comp Suite v18
+bae-aex-runner: suite AEGP Comp Suite v19
+bae-aex-runner: suite AEGP Comp Suite v21
+bae-aex-runner: suite AEGP Comp Suite v25
+bae-aex-runner: suite AEGP Comp Suite v26
+bae-aex-runner: suite AEGP Composite Suite v4
+bae-aex-runner: suite AEGP Compute Cache v1
+bae-aex-runner: suite AEGP Dynamic Stream Suite v1
+bae-aex-runner: suite AEGP Dynamic Stream Suite v2
+bae-aex-runner: suite AEGP Dynamic Stream Suite v3
+bae-aex-runner: suite AEGP Dynamic Stream Suite v5
+bae-aex-runner: suite AEGP Effect Suite v1
+bae-aex-runner: suite AEGP Effect Suite v2
+bae-aex-runner: suite AEGP Effect Suite v3
+bae-aex-runner: suite AEGP Effect Suite v4
+bae-aex-runner: suite AEGP Effect Suite v5
+bae-aex-runner: suite AEGP File Import Manager Suite v3
+bae-aex-runner: suite AEGP File Import Manager Suite v4
+bae-aex-runner: suite AEGP Footage Suite v11
+bae-aex-runner: suite AEGP Hash Suite v1
+bae-aex-runner: suite AEGP IO In Suite v5
+bae-aex-runner: suite AEGP IO In Suite v6
+bae-aex-runner: suite AEGP IO In Suite v7
+bae-aex-runner: suite AEGP IO In Suite v8
+bae-aex-runner: suite AEGP IO Out Suite v7
+bae-aex-runner: suite AEGP IO Out Suite v8
+bae-aex-runner: suite AEGP IO Out Suite v9
+bae-aex-runner: suite AEGP Item Suite v3
+bae-aex-runner: suite AEGP Item Suite v4
+bae-aex-runner: suite AEGP Item Suite v5
+bae-aex-runner: suite AEGP Item Suite v6
+bae-aex-runner: suite AEGP Item Suite v7
+bae-aex-runner: suite AEGP Item Suite v10
+bae-aex-runner: suite AEGP Item Suite v11
+bae-aex-runner: suite AEGP Item Suite v13
+bae-aex-runner: suite AEGP Item Suite v14
+bae-aex-runner: suite AEGP Item View Suite v1
+bae-aex-runner: suite AEGP Item View Suite v2
+bae-aex-runner: suite AEGP Iterate Suite v1
+bae-aex-runner: suite AEGP Iterate Suite v2
+bae-aex-runner: suite AEGP Keyframe Suite v1
+bae-aex-runner: suite AEGP Keyframe Suite v2
+bae-aex-runner: suite AEGP Keyframe Suite v3
+bae-aex-runner: suite AEGP Keyframe Suite v4
+bae-aex-runner: suite AEGP Keyframe Suite v5
+bae-aex-runner: suite AEGP Layer Mask Suite v2
+bae-aex-runner: suite AEGP Layer Mask Suite v3
+bae-aex-runner: suite AEGP Layer Mask Suite v4
+bae-aex-runner: suite AEGP Layer Mask Suite v5
+bae-aex-runner: suite AEGP Layer Mask Suite v6
+bae-aex-runner: suite AEGP Layer Mask Suite v7
+bae-aex-runner: suite AEGP Layer Render Options Suite v1
+bae-aex-runner: suite AEGP Layer Render Options Suite v2
+bae-aex-runner: suite AEGP Layer Suite v5
+bae-aex-runner: suite AEGP Layer Suite v7
+bae-aex-runner: suite AEGP Layer Suite v8
+bae-aex-runner: suite AEGP Layer Suite v10
+bae-aex-runner: suite AEGP Layer Suite v11
+bae-aex-runner: suite AEGP Layer Suite v12
+bae-aex-runner: suite AEGP Layer Suite v13
+bae-aex-runner: suite AEGP Layer Suite v14
+bae-aex-runner: suite AEGP Layer Suite v15
+bae-aex-runner: suite AEGP Light Suite v1
+bae-aex-runner: suite AEGP Light Suite v2
+bae-aex-runner: suite AEGP Light Suite v3
+bae-aex-runner: suite AEGP Marker Suite v1
+bae-aex-runner: suite AEGP Marker Suite v2
+bae-aex-runner: suite AEGP Marker Suite v3
+bae-aex-runner: suite AEGP Mask Outline Suite v2
+bae-aex-runner: suite AEGP Mask Outline Suite v3
+bae-aex-runner: suite AEGP Mask Outline Suite v5
+bae-aex-runner: suite AEGP Math Suite v1
+bae-aex-runner: suite AEGP Memory Suite v1
+bae-aex-runner: suite AEGP Output Module Suite v4
+bae-aex-runner: suite AEGP PF Interface Suite v1
+bae-aex-runner: suite AEGP Persistent Data Suite v3
+bae-aex-runner: suite AEGP Persistent Data Suite v4
+bae-aex-runner: suite AEGP Proj Suite v8
+bae-aex-runner: suite AEGP Proj Suite v9
+bae-aex-runner: suite AEGP QueryXform Suite v1
+bae-aex-runner: suite AEGP QueryXform Suite v4
+bae-aex-runner: suite AEGP Register Suite v6
+bae-aex-runner: suite AEGP Register Suite v7
+bae-aex-runner: suite AEGP Register Suite v8
+bae-aex-runner: suite AEGP Render Asyc Manager Suite v1
+bae-aex-runner: suite AEGP Render Options Suite v1
+bae-aex-runner: suite AEGP Render Options Suite v2
+bae-aex-runner: suite AEGP Render Options Suite v3
+bae-aex-runner: suite AEGP Render Options Suite v4
+bae-aex-runner: suite AEGP Render Queue Item Suite v1
+bae-aex-runner: suite AEGP Render Queue Item Suite v3
+bae-aex-runner: suite AEGP Render Queue Item Suite v4
+bae-aex-runner: suite AEGP Render Queue Item Suite v5
+bae-aex-runner: suite AEGP Render Queue Suite v1
+bae-aex-runner: suite AEGP Render Suite v1
+bae-aex-runner: suite AEGP Render Suite v2
+bae-aex-runner: suite AEGP Render Suite v3
+bae-aex-runner: suite AEGP Render Suite v5
+bae-aex-runner: suite AEGP Render Suite v8
+bae-aex-runner: suite AEGP RenderQueue Monitor Suite v1
+bae-aex-runner: suite AEGP Sound Data Suite v1
+bae-aex-runner: suite AEGP Stream Suite v4
+bae-aex-runner: suite AEGP Stream Suite v7
+bae-aex-runner: suite AEGP Stream Suite v8
+bae-aex-runner: suite AEGP Stream Suite v9
+bae-aex-runner: suite AEGP Stream Suite v10
+bae-aex-runner: suite AEGP Stream Suite v11
+bae-aex-runner: suite AEGP Text Document Suite v1
+bae-aex-runner: suite AEGP Text Layer Suite v1
+bae-aex-runner: suite AEGP Text Layer Suite v2
+bae-aex-runner: suite AEGP Tracker Suite v1
+bae-aex-runner: suite AEGP Tracker Utility Suite v1
+bae-aex-runner: suite AEGP Utility Suite v3
+bae-aex-runner: suite AEGP Utility Suite v5
+bae-aex-runner: suite AEGP Utility Suite v7
+bae-aex-runner: suite AEGP Utility Suite v10
+bae-aex-runner: suite AEGP Utility Suite v11
+bae-aex-runner: suite AEGP Utility Suite v13
+bae-aex-runner: suite AEGP World Suite v1
+bae-aex-runner: suite AEGP World Suite v2
+bae-aex-runner: suite AEGP World Suite v3
+bae-aex-runner: suite PF AE Adv App Suite v1
+bae-aex-runner: suite PF AE Adv App Suite v2
+bae-aex-runner: suite PF AE Adv Time Suite v1
+bae-aex-runner: suite PF AE Adv Time Suite v2
+bae-aex-runner: suite PF AE Adv Time Suite v3
+bae-aex-runner: suite PF AE Adv Time Suite v4
+bae-aex-runner: suite PF AE App Suite v1
+bae-aex-runner: suite PF AE App Suite v6
+bae-aex-runner: suite PF AE App Suite v7
+bae-aex-runner: suite PF Color Settings Suite v1
+bae-aex-runner: suite PF Color Settings Suite v3
+bae-aex-runner: suite PF Color Settings Suite v4
+bae-aex-runner: suite PF Color Settings Suite v5
+bae-aex-runner: suite PF Color Settings Suite v6
+bae-aex-runner: suite PF Color Settings Suite v7
