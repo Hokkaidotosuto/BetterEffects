@@ -32,7 +32,7 @@ const CONTAINERS: [Role; 5] = [
     Role::Unknown,
 ];
 
-fn find_pane<'t>(node: AccessKitNode<'t>, panel: &str) -> Option<AccessKitNode<'t>> {
+pub(super) fn find_pane<'t>(node: AccessKitNode<'t>, panel: &str) -> Option<AccessKitNode<'t>> {
     let id = format!("panel:{panel}");
     if node.role() == Role::Pane && node.author_id() == Some(id.as_str()) {
         return Some(node);
@@ -40,7 +40,7 @@ fn find_pane<'t>(node: AccessKitNode<'t>, panel: &str) -> Option<AccessKitNode<'
     node.children().find_map(|c| find_pane(c, panel))
 }
 
-fn widgets<'t>(node: AccessKitNode<'t>, out: &mut Vec<AccessKitNode<'t>>) {
+pub(super) fn widgets<'t>(node: AccessKitNode<'t>, out: &mut Vec<AccessKitNode<'t>>) {
     for c in node.children() {
         if !CONTAINERS.contains(&c.role()) && c.bounding_box().is_some() {
             out.push(c);
@@ -54,7 +54,7 @@ fn widgets<'t>(node: AccessKitNode<'t>, out: &mut Vec<AccessKitNode<'t>>) {
 
 /// A node's bounds in logical points (accesskit has them in physical pixels:
 /// `ppp` times larger on a Retina display).
-fn rect_of(node: &AccessKitNode<'_>, ppp: f32) -> Rect {
+pub(super) fn rect_of(node: &AccessKitNode<'_>, ppp: f32) -> Rect {
     let b = node.bounding_box().expect("bounds");
     Rect::from_min_max(
         egui::pos2(b.x0 as f32 / ppp, b.y0 as f32 / ppp),

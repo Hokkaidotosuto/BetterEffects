@@ -385,12 +385,13 @@ fn title_bar(ui: &Ui, id: Id, bar: Rect, title: &str, close_button: bool) -> (Ve
         TITLE_BG,
     );
     let font = theme::bold(ui.ctx(), TITLE_SIZE).unwrap_or(FontId::proportional(TITLE_SIZE));
-    p.with_clip_rect(bar.shrink2(vec2(MARGIN, 0.0))).text(
+    widgets::clipped_text(
+        p,
         pos2(bar.left() + MARGIN + 1.0, bar.center().y),
-        Align2::LEFT_CENTER,
         title,
         font,
         TITLE_INK,
+        bar.width() - 2.0 * MARGIN,
     );
     let mut close = false;
     if close_button {
@@ -1246,12 +1247,13 @@ pub fn dropdown_sized(
     if ui.is_rect_visible(rect) {
         let p = widgets::unfaded(ui);
         let ink = well(&p, rect, ui.is_enabled(), resp.hovered(), open);
-        p.with_clip_rect(rect.with_max_x(rect.right() - 24.0)).text(
+        widgets::clipped_text(
+            &p,
             pos2(rect.left() + 8.0, rect.center().y),
-            Align2::LEFT_CENTER,
             current,
             theme::body(),
             ink,
+            rect.width() - 32.0,
         );
         let c = pos2(rect.right() - 14.5, rect.center().y);
         chevron(&p, c, ink);

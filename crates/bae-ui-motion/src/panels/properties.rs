@@ -25,8 +25,8 @@ use egui::{Color32, Rect, Sense, Stroke, Ui, pos2, vec2};
 use serde_json::json;
 
 use super::{
-    PROP_LINK, PROP_NAME, PROP_ROW_H, PROP_STOPWATCH, PROP_TITLE, PROP_VALUE, prop_row,
-    prop_section, prop_section_sized, selected_layer,
+    PROP_LINK, PROP_NAME, PROP_ROW_H, PROP_STOPWATCH, PROP_TITLE, PROP_VALUE, prop_columns,
+    prop_row, prop_section, prop_section_sized, selected_layer,
 };
 use crate::actions::{self, ids};
 use crate::common::{self, EvalCache};
@@ -409,6 +409,7 @@ impl PropertiesPanel {
         let attr = if gradient { "colors" } else { "color" };
         let label = tr(label);
         let left = ui.max_rect().left();
+        let at = prop_columns(ui);
         let size = vec2(ui.available_width(), PROP_ROW_H);
         let id = ui.id().with(("paint", first.as_str()));
         ui.allocate_ui_with_layout(
@@ -420,7 +421,7 @@ impl PropertiesPanel {
                 let spec = query::attr_spec(stage, first, attr)
                     .cloned()
                     .unwrap_or_default();
-                common::goto(ui, left + PROP_STOPWATCH);
+                common::goto(ui, left + at(PROP_STOPWATCH));
                 let mut on = spec.is_animated();
                 if widgets::stopwatch_for(ui, &mut on, label).clicked() {
                     for p in targets {
@@ -431,12 +432,12 @@ impl PropertiesPanel {
                         );
                     }
                 }
-                common::goto(ui, left + PROP_NAME);
-                name(ui, label, left + PROP_LINK - 4.0, cx, first, attr);
+                common::goto(ui, left + at(PROP_NAME));
+                name(ui, label, left + at(PROP_LINK) - 4.0, cx, first, attr);
                 if many {
                     // AE: a group with more than one fill (stroke) shows the
                     // first; the Timeline has the others.
-                    common::goto(ui, left + PROP_LINK);
+                    common::goto(ui, left + at(PROP_LINK));
                     let (r, resp) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
                     icons::paint(ui.painter(), r, Icon::Info, color::ICON);
                     resp.on_hover_text(
@@ -444,7 +445,7 @@ impl PropertiesPanel {
                             .replace("@0", label),
                     );
                 }
-                common::goto(ui, left + PROP_VALUE);
+                common::goto(ui, left + at(PROP_VALUE));
                 let current = common::current_value(self.eval.get(stage), stage, first, attr, now);
                 let same_value = targets.iter().all(|t| {
                     query::sample_attr(stage, t, attr, query::to_key_time(stage, t, now))
@@ -464,7 +465,7 @@ impl PropertiesPanel {
                         let edit = color_picker::color_button(ui, id, &mut rgba, SWATCH, label, label);
                         if !same_value {
                             let swatch = Rect::from_center_size(
-                                pos2(left + PROP_VALUE + SWATCH.x / 2.0, ui.max_rect().center().y),
+                                pos2(left + at(PROP_VALUE) + SWATCH.x / 2.0, ui.max_rect().center().y),
                                 SWATCH,
                             );
                             paint_mixed(ui.painter(), swatch);
@@ -502,7 +503,7 @@ impl PropertiesPanel {
                 };
                 common::apply_edit_with(cx, session, first, attr, now, edit, &targets[1..]);
                 // The eyedropper sets a solid color.
-                common::goto(ui, left + PROP_VALUE + 22.0);
+                common::goto(ui, left + at(PROP_VALUE) + 22.0);
                 if paint == Paint::Solid {
                     if let Some(rgb) = color_picker::eyedropper_button(ui, id.with("dropper")) {
                         let c = Value::Color([rgb[0], rgb[1], rgb[2], 1.0]);
@@ -520,7 +521,7 @@ impl PropertiesPanel {
                     let (r, _) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
                     icons::paint(ui.painter(), r.shrink(2.0), Icon::Eyedropper, color::TEXT_DISABLED);
                 }
-                common::goto(ui, left + PROP_VALUE + PAINT_MENU_X);
+                common::goto(ui, left + at(PROP_VALUE) + PAINT_MENU_X);
                 let names: Vec<&str> = PAINTS.iter().map(|(_, n)| tr(n)).collect();
                 let mut sel = PAINTS.iter().position(|(p, _)| *p == paint).unwrap_or(1);
                 let before = sel;
@@ -865,6 +866,7 @@ fn paint_gradient(p: &egui::Painter, r: Rect, g: &GradientColors) {
 fn path_row(ui: &mut Ui, cx: &mut PanelContext<'_>, targets: &[PrimPath], now: Time) {
     let stage = cx.stage;
     let left = ui.max_rect().left();
+    let at = prop_columns(ui);
     let size = vec2(ui.available_width(), PROP_ROW_H);
     let label = tr("Path");
     let row = ui.allocate_ui_with_layout(
@@ -875,7 +877,7 @@ fn path_row(ui: &mut Ui, cx: &mut PanelContext<'_>, targets: &[PrimPath], now: T
             ui.set_min_size(size);
             let animated =
                 query::attr_spec(stage, &targets[0], "path").is_some_and(|s| s.is_animated());
-            common::goto(ui, left + PROP_STOPWATCH);
+            common::goto(ui, left + at(PROP_STOPWATCH));
             let mut on = animated;
             if widgets::stopwatch_for(ui, &mut on, label).clicked() {
                 for p in targets {
@@ -886,8 +888,15 @@ fn path_row(ui: &mut Ui, cx: &mut PanelContext<'_>, targets: &[PrimPath], now: T
                     );
                 }
             }
-            common::goto(ui, left + PROP_NAME);
-            name(ui, label, left + PROP_VALUE - 4.0, cx, &targets[0], "path");
+            common::goto(ui, left + at(PROP_NAME));
+            name(
+                ui,
+                label,
+                left + at(PROP_VALUE) - 4.0,
+                cx,
+                &targets[0],
+                "path",
+            );
         },
     );
     row.response
@@ -929,16 +938,19 @@ fn buttons_row(
     let current = token(&targets[0]);
     let same = targets.iter().all(|t| token(t) == current);
     let left = ui.max_rect().left();
+    let at = prop_columns(ui);
     let size = vec2(ui.available_width(), 25.0);
     ui.allocate_ui_with_layout(size, egui::Layout::left_to_right(egui::Align::Min), |ui| {
         ui.spacing_mut().item_spacing.x = 0.0;
         ui.set_min_size(size);
-        common::goto(ui, left + PROP_NAME);
-        let (r, _) =
-            ui.allocate_exact_size(vec2(PROP_VALUE - PROP_NAME - 4.0, 24.0), Sense::hover());
+        common::goto(ui, left + at(PROP_NAME));
+        let (r, _) = ui.allocate_exact_size(
+            vec2(at(PROP_VALUE) - at(PROP_NAME) - 4.0, 24.0),
+            Sense::hover(),
+        );
         crate::origin::name_with_marker(ui, r, tr(label), color::TEXT, cx, &targets[0], attr);
         for (i, (value, icon, tip)) in choices.iter().enumerate() {
-            common::goto(ui, left + PROP_VALUE + 25.0 * i as f32);
+            common::goto(ui, left + at(PROP_VALUE) + 25.0 * i as f32);
             let on = same && current == *value;
             let resp = icons::button(ui, *icon, 24.0, on)
                 .labeled_toggle(egui::WidgetType::Button, tr(tip), on)

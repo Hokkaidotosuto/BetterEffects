@@ -15,9 +15,13 @@ use egui::{Align, Color32, Painter, Rect, Sense, Stroke, Ui, pos2, vec2};
 use crate::common;
 use crate::session::SharedSession;
 
-/// A button: 215 × 230 pt, the two 65 pt apart.
+/// A button: 215 × 230 pt, the two 65 pt apart. In a narrow panel (or with a
+/// large UI Text Size) first the gap gets smaller, then the buttons, down to
+/// what their art and labels take.
 const TILE: egui::Vec2 = vec2(215.0, 230.0);
+const TILE_LEAST: f32 = 128.0;
 const GAP: f32 = 65.0;
+const GAP_LEAST: f32 = 12.0;
 /// The panel's bottom bar, which AE keeps without a comp; the buttons centre
 /// above it.
 const BAR: f32 = 27.0;
@@ -37,13 +41,16 @@ pub(super) fn ui(ui: &Ui, cx: &mut PanelContext<'_>, session: &SharedSession) {
 /// The buttons and the tip centred in `body`: AE 26 shows them in the empty
 /// Composition, Footage and Layer panels alike.
 pub(crate) fn show(ui: &Ui, body: Rect, cx: &mut PanelContext<'_>, session: &SharedSession) {
-    let width = TILE.x * 2.0 + GAP;
+    let room = body.width() - 2.0 * GAP_LEAST;
+    let gap = (room - 2.0 * TILE.x).clamp(GAP_LEAST, GAP);
+    let tile = vec2(((room - gap) / 2.0).clamp(TILE_LEAST, TILE.x), TILE.y);
+    let width = tile.x * 2.0 + gap;
     let min = pos2(
         (body.center().x - width / 2.0).round(),
         (body.center().y - TILE.y / 2.0).round(),
     );
-    let new = Rect::from_min_size(min, TILE);
-    let footage = new.translate(vec2(TILE.x + GAP, 0.0));
+    let new = Rect::from_min_size(min, tile);
+    let footage = new.translate(vec2(tile.x + gap, 0.0));
     if button(
         ui,
         new,
@@ -128,7 +135,12 @@ const LABEL_SIZE: f32 = 14.7;
 /// The frame (a composition) with Spectrum's triangle, square and circle in
 /// it; From Footage puts a film strip over its lower left.
 fn paint_art(p: &Painter, tile: Rect, art: Art, fill: Color32) {
-    let at = |x: f32, y: f32| tile.min + vec2(x, y);
+    // Measured in a button of the full width: centered in a narrower one,
+    // and smaller where it would touch its edges (the art takes 150 pt).
+    let scale = ((tile.width() - 12.0) / 150.0).min(1.0);
+    let middle = vec2(TILE.x / 2.0, 90.0);
+    let center = pos2(tile.center().x, tile.top() + middle.y);
+    let at = |x: f32, y: f32| center + (vec2(x, y) - middle) * scale;
     let line = Stroke::new(1.75, ART);
     match art {
         Art::NewComp => {
@@ -140,7 +152,7 @@ fn paint_art(p: &Painter, tile: Rect, art: Art, fill: Color32) {
             );
             icons::paint(
                 p,
-                Rect::from_center_size(at(105.5, 89.5), vec2(50.0, 50.0)),
+                Rect::from_center_size(at(105.5, 89.5), vec2(50.0, 50.0) * scale),
                 Icon::Graphic,
                 ART,
             );
@@ -154,14 +166,14 @@ fn paint_art(p: &Painter, tile: Rect, art: Art, fill: Color32) {
             );
             icons::paint(
                 p,
-                Rect::from_center_size(at(115.5, 90.0), vec2(50.0, 50.0)),
+                Rect::from_center_size(at(115.5, 90.0), vec2(50.0, 50.0) * scale),
                 Icon::Graphic,
                 ART,
             );
             // The strip hides the frame behind it.
-            let strip = Rect::from_center_size(at(58.5, 99.75), vec2(63.0, 63.0));
+            let strip = Rect::from_center_size(at(58.5, 99.75), vec2(63.0, 63.0) * scale);
             p.rect_filled(
-                Rect::from_center_size(strip.center(), vec2(47.0, 52.5)),
+                Rect::from_center_size(strip.center(), vec2(47.0, 52.5) * scale),
                 0.0,
                 fill,
             );

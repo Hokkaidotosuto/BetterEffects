@@ -135,3 +135,225 @@ mod tests {
         assert!(widths.iter().all(|w| *w > 10.0), "{widths:?}");
     }
 }
+
+/// A text of a frame that cannot be read whole ([`text_problems`]).
+#[derive(Clone, Debug, PartialEq)]
+pub struct TextProblem {
+    pub text: String,
+    /// Where it is, in points.
+    pub rect: egui::Rect,
+    pub what: TextTrouble,
+}
+
+/// What is wrong with a text.
+#[derive(Clone, Debug, PartialEq)]
+pub enum TextTrouble {
+    /// It is cut off at its left or right, in the middle of a letter: this
+    /// much is seen of it. (Text without room ends in "…", or its place
+    /// scrolls.)
+    Cut { seen: f32, of: f32 },
+    /// Something opaque painted later covers its left or right: in one panel
+    /// a mistake, under a dialog or a floating window not.
+    Covered { seen: f32, of: f32 },
+    /// Another text is painted over it, or it over that one.
+    Over { other: String, by: egui::Vec2 },
+}
+
+impl std::fmt::Display for TextProblem {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let at = self.rect.min;
+        write!(f, "{:?} at {:.0},{:.0} ", self.text, at.x, at.y)?;
+        match &self.what {
+            TextTrouble::Cut { seen, of } => write!(f, "is cut: {seen:.0} of {of:.0} pt seen"),
+            TextTrouble::Covered { seen, of } => {
+                write!(f, "is half covered: {seen:.0} of {of:.0} pt seen")
+            }
+            TextTrouble::Over { other, by } => {
+                write!(f, "and {other:?} overlap by {:.0}×{:.0} pt", by.x, by.y)
+            }
+        }
+    }
+}
+
+/// Edges are antialiased, letters may touch.
+const TOUCH: f32 = 1.0;
+
+/// A line of text as painted, and what is still seen of it.
+struct Line {
+    text: String,
+    ink: egui::Rect,
+    /// What its own place let through, and what later paint left of that.
+    painted: egui::Rect,
+    seen: egui::Rect,
+}
+
+/// The texts of a frame (`FullOutput::shapes`) that overlap or are cut off,
+/// line by line. What something opaque was painted over later (a menu over a
+/// panel) does not count, nor what is scrolled out of sight.
+pub fn text_problems(shapes: &[egui::epaint::ClippedShape]) -> Vec<TextProblem> {
+    let mut lines: Vec<Line> = Vec::new();
+    for shape in shapes {
+        paint(&shape.shape, shape.clip_rect, &mut lines);
+    }
+    lines.retain(|l| l.seen.width() > TOUCH && l.seen.height() > TOUCH);
+    let mut out = Vec::new();
+    for (i, line) in lines.iter().enumerate() {
+        let (seen, of) = (line.seen.width(), line.ink.width());
+        if seen < of - TOUCH {
+            out.push(TextProblem {
+                text: line.text.clone(),
+                rect: line.ink,
+                what: match line.painted.width() < of - TOUCH {
+                    true => TextTrouble::Cut { seen, of },
+                    false => TextTrouble::Covered { seen, of },
+                },
+            });
+        }
+        for other in &lines[..i] {
+            let both = line.seen.intersect(other.seen);
+            // The same words twice in one place are bold or have a shadow.
+            let twice = line.text == other.text
+                && (line.ink.min - other.ink.min).length() < 2.0 * TOUCH + 0.5;
+            if both.width() > TOUCH && both.height() > TOUCH && !twice {
+                out.push(TextProblem {
+                    text: other.text.clone(),
+                    rect: other.ink,
+                    what: TextTrouble::Over {
+                        other: line.text.clone(),
+                        by: both.size(),
+                    },
+                });
+            }
+        }
+    }
+    out
+}
+
+fn paint(shape: &egui::Shape, clip: egui::Rect, lines: &mut Vec<Line>) {
+    match shape {
+        egui::Shape::Vec(all) => {
+            for shape in all {
+                paint(shape, clip, lines);
+            }
+        }
+        egui::Shape::Rect(r) if r.fill.a() == u8::MAX && r.blur_width == 0.0 => {
+            let cover = r.rect.intersect(clip);
+            for line in lines {
+                line.seen = uncovered(line.seen, cover);
+            }
+        }
+        egui::Shape::Text(t) if t.angle == 0.0 && t.opacity_factor > 0.0 => {
+            let color = t.override_text_color.unwrap_or(t.fallback_color);
+            if color == egui::Color32::TRANSPARENT {
+                return;
+            }
+            for placed in &t.galley.rows {
+                let text = placed.row.text();
+                let ink = placed.row.visuals.mesh_bounds;
+                if text.trim().is_empty() || !ink.is_positive() {
+                    continue;
+                }
+                let ink = ink.translate(t.pos.to_vec2() + placed.pos.to_vec2());
+                lines.push(Line {
+                    text: text.trim().to_owned(),
+                    ink,
+                    painted: ink.intersect(clip),
+                    seen: ink.intersect(clip),
+                });
+            }
+        }
+        _ => {}
+    }
+}
+
+/// What is left of `seen` under `cover`: a side of it, all or nothing. (A
+/// letter's edge may stand out of the text's own rectangle by a pixel.)
+fn uncovered(mut seen: egui::Rect, cover: egui::Rect) -> egui::Rect {
+    if !seen.is_positive() || !seen.intersects(cover) {
+        return seen;
+    }
+    let [left, right] = [cover.left() - TOUCH, cover.right() + TOUCH];
+    let [top, bottom] = [cover.top() - TOUCH, cover.bottom() + TOUCH];
+    let across = top <= seen.top() && bottom >= seen.bottom();
+    let along = left <= seen.left() && right >= seen.right();
+    if across && along {
+        return egui::Rect::NOTHING;
+    }
+    if across && left <= seen.left() {
+        seen.min.x = cover.right();
+    } else if across && right >= seen.right() {
+        seen.max.x = cover.left();
+    } else if along && top <= seen.top() {
+        seen.min.y = cover.bottom();
+    } else if along && bottom >= seen.bottom() {
+        seen.max.y = cover.top();
+    }
+    seen
+}
+
+#[cfg(test)]
+mod text_tests {
+    use super::*;
+    use egui::{Align2, Color32, Rect, pos2, vec2};
+
+    fn problems(draw: impl Fn(&egui::Painter)) -> Vec<String> {
+        let ctx = ctx_with_fonts();
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| draw(ui.painter()));
+        out.textures_delta.clear();
+        let found = text_problems(&out.shapes);
+        found.iter().map(ToString::to_string).collect()
+    }
+
+    fn text(p: &egui::Painter, x: f32, y: f32, words: &str) -> Rect {
+        let white = Color32::WHITE;
+        p.text(pos2(x, y), Align2::LEFT_TOP, words, theme::body(), white)
+    }
+
+    #[test]
+    fn texts_that_overlap_or_are_cut_off_are_found() {
+        // Side by side, and one under the other: nothing.
+        let fine = problems(|p| {
+            let first = text(p, 10.0, 10.0, "Position");
+            text(p, first.right() + 2.0, 10.0, "960.0, 540.0");
+            text(p, 10.0, first.bottom() + 2.0, "Scale");
+        });
+        assert!(fine.is_empty(), "{fine:?}");
+        let over = problems(|p| {
+            let first = text(p, 10.0, 10.0, "Position of a layer");
+            text(p, first.right() - 20.0, 10.0, "960.0");
+        });
+        assert_eq!(over.len(), 1, "{over:?}");
+        assert!(over[0].contains("Position of a layer") && over[0].contains("960.0"));
+        let cut = problems(|p| {
+            let place = Rect::from_min_size(pos2(10.0, 10.0), vec2(30.0, 20.0));
+            text(&p.with_clip_rect(place), 10.0, 10.0, "Source Name");
+        });
+        assert_eq!(cut.len(), 1, "{cut:?}");
+        assert!(cut[0].contains("Source Name") && cut[0].contains("is cut"));
+    }
+
+    #[test]
+    fn what_is_covered_or_scrolled_away_is_not_counted() {
+        let fine = problems(|p| {
+            // A menu over a panel's text, with a line of its own.
+            let under = text(p, 10.0, 10.0, "Under the menu");
+            p.rect_filled(under.expand(4.0), 2.0, Color32::BLACK);
+            text(p, 12.0, 10.0, "Copy");
+            // A label twice, for bold.
+            text(p, 10.0, 60.0, "Bold");
+            text(p, 10.5, 60.0, "Bold");
+            // A row scrolled out of its list.
+            let list = Rect::from_min_size(pos2(200.0, 100.0), vec2(200.0, 50.0));
+            text(&p.with_clip_rect(list), 200.0, 180.0, "Row 9");
+        });
+        assert!(fine.is_empty(), "{fine:?}");
+        // Covered in part, it is cut.
+        let half = problems(|p| {
+            let under = text(p, 10.0, 10.0, "Under the menu");
+            let right = under.with_min_x(under.center().x);
+            p.rect_filled(right.expand2(vec2(0.0, 4.0)), 0.0, Color32::BLACK);
+        });
+        assert_eq!(half.len(), 1, "{half:?}");
+        assert!(half[0].contains("half covered"), "{half:?}");
+    }
+}

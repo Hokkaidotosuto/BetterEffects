@@ -40,12 +40,13 @@ fn field(ui: &mut Ui, text: &str, width: f32) -> egui::Response {
     if ui.is_rect_visible(rect) {
         let p = ui.painter();
         let ink = bae_ui::widgets::field_frame(p, rect, resp.hovered(), ui.is_enabled());
-        p.with_clip_rect(rect.shrink2(vec2(2.0, 0.0))).text(
+        bae_ui::widgets::clipped_text(
+            p,
             pos2(rect.left() + 7.0, rect.center().y),
-            Align2::LEFT_CENTER,
             text,
             theme::body(),
             ink,
+            rect.width() - 7.0 - 18.0,
         );
         let chev = Rect::from_center_size(
             pos2(rect.right() - 11.0, rect.center().y),

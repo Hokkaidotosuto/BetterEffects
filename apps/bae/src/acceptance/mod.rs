@@ -104,6 +104,7 @@ mod startup;
 mod stress;
 mod switches_respond;
 mod text_orientation;
+mod text_size;
 #[cfg(any(target_os = "macos", windows))]
 mod timeline;
 #[cfg(any(target_os = "macos", windows))]

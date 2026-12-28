@@ -340,18 +340,22 @@ impl Panel for InfoPanel {
             rule,
             Stroke::new(1.0, bae_ui::theme::color::DIVIDER),
         );
-        for (i, l) in lines.iter().enumerate() {
-            let y = rule + 6.0 + i as f32 * LINE + LINE / 2.0;
-            p.text(
-                pos2(top.x - 2.0, y),
-                Align2::LEFT_CENTER,
-                l,
-                font.clone(),
-                text,
-            );
+        // A message longer than the panel is wide goes on below.
+        let mut y = rule + 6.0 + LINE / 2.0;
+        let room = (ui.max_rect().right() - top.x).max(40.0);
+        for l in &lines {
+            let at = pos2(top.x - 2.0, y);
+            let galley = p.layout(l.clone(), font.clone(), text, room);
+            let rows = galley.rows.len().max(1);
+            if rows == 1 {
+                p.text(at, Align2::LEFT_CENTER, l, font.clone(), text);
+            } else {
+                p.galley(at - vec2(0.0, LINE / 2.0), galley, text);
+            }
+            y += rows as f32 * LINE;
         }
         // Accessible values (screen readers, tests): one label per row.
-        let height = rule + 8.0 + lines.len() as f32 * LINE - ui.max_rect().top();
+        let height = y - LINE / 2.0 + 2.0 - ui.max_rect().top();
         let (rect, resp) =
             ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::hover());
         let mut summary: Vec<String> = rows.iter().map(|(l, v)| format!("{l}: {v}")).collect();

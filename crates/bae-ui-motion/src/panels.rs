@@ -92,6 +92,21 @@ const PROP_VALUE: f32 = 150.0;
 const PROP_FIELD: (f32, f32) = (39.0, 51.0);
 /// Room right of a dropdown that runs to the panel's edge.
 const PROP_MARGIN: f32 = 6.0;
+/// How wide the panel is for two fields; in a narrower one the columns move
+/// left, at most this much: over the margin first, then the names' room.
+const PROP_WIDE: f32 = PROP_VALUE + PROP_FIELD.1 + PROP_FIELD.0 + PROP_MARGIN;
+const PROP_LESS: f32 = 45.0;
+
+/// Where the columns are in a panel as wide as `ui`.
+fn prop_columns(ui: &Ui) -> impl Fn(f32) -> f32 + Copy + use<> {
+    let less = (PROP_WIDE - ui.max_rect().width()).clamp(0.0, PROP_LESS);
+    let margin = less.min(PROP_STOPWATCH - 4.0);
+    move |x| match x {
+        x if x <= PROP_TITLE => x,
+        x if x <= PROP_NAME => x - margin,
+        x => x - less,
+    }
+}
 
 /// A choice (Light Type, Falloff, Iris Shape, a star's Type) as a dropdown
 /// from the value column to the panel's edge; `None` for other values.
@@ -180,12 +195,13 @@ fn prop_section(ui: &mut Ui, title: &str, action: Option<&str>) -> bool {
 /// would center it (the first title sits 5 pt higher, AE).
 fn prop_section_sized(ui: &mut Ui, title: &str, action: Option<&str>, height: f32) -> bool {
     let left = ui.max_rect().left();
+    let at = prop_columns(ui);
     let size = vec2(ui.available_width(), height);
     ui.allocate_ui_with_layout(size, egui::Layout::left_to_right(egui::Align::Min), |ui| {
         ui.spacing_mut().item_spacing.x = 0.0;
         ui.set_min_size(size);
         let row_top = ui.cursor().top();
-        common::goto(ui, left + PROP_TITLE);
+        common::goto(ui, left + at(PROP_TITLE));
         // AE's semibold runs a little wider.
         let mut job = egui::text::LayoutJob::default();
         job.append(
@@ -216,7 +232,7 @@ fn prop_section_sized(ui: &mut Ui, title: &str, action: Option<&str>, height: f3
             color::TEXT.gamma_multiply(0.55),
         );
         action.is_some_and(|a| {
-            common::goto(ui, left + PROP_VALUE + 2.5);
+            common::goto(ui, left + at(PROP_VALUE) + 2.5);
             let link = ui
                 .painter()
                 .layout_no_wrap(a.to_owned(), theme::body(), color::ACCENT);
@@ -272,6 +288,7 @@ fn prop_row(
         .cloned()
         .unwrap_or_default();
     let left = ui.max_rect().left();
+    let at = prop_columns(ui);
     let size = vec2(ui.available_width(), PROP_ROW_H);
     let row = ui.allocate_ui_with_layout(
         size,
@@ -285,7 +302,7 @@ fn prop_row(
                 .map(|v| bae_model::schema::is_animatable(v.prim_type(), attr))
                 .unwrap_or(false);
             if animatable {
-                common::goto(ui, left + PROP_STOPWATCH);
+                common::goto(ui, left + at(PROP_STOPWATCH));
                 let mut on = spec.is_animated();
                 if widgets::stopwatch_for(ui, &mut on, tr(label)).clicked() {
                     for p in std::iter::once(path).chain(also) {
@@ -297,10 +314,10 @@ fn prop_row(
                     }
                 }
             }
-            common::goto(ui, left + PROP_NAME);
+            common::goto(ui, left + at(PROP_NAME));
             // Scale's and a rectangle's or ellipse's Size's link (AE).
             let linked = query::chain_attr(stage, path, attr).is_some();
-            let name_end = if linked { PROP_LINK } else { PROP_VALUE } - 4.0;
+            let name_end = at(if linked { PROP_LINK } else { PROP_VALUE }) - 4.0;
             let (r, _) = ui.allocate_exact_size(
                 vec2((left + name_end - ui.cursor().left()).max(0.0), PROP_ROW_H),
                 Sense::hover(),
@@ -308,12 +325,12 @@ fn prop_row(
             crate::origin::name_with_marker(ui, r, label, color::TEXT, cx, path, attr);
             if linked {
                 // AE's Constrain Proportions chain.
-                common::goto(ui, left + PROP_LINK);
+                common::goto(ui, left + at(PROP_LINK));
                 let (r, _) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
                 let paths: Vec<PrimPath> = std::iter::once(path).chain(also).cloned().collect();
                 common::chain_switch(ui, cx, r, &paths, attr, now, tr(label));
             }
-            common::goto(ui, left + PROP_VALUE);
+            common::goto(ui, left + at(PROP_VALUE));
             let value = session
                 .lock()
                 .preview_value(path, attr)

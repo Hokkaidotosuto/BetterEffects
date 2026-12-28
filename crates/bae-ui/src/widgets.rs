@@ -1719,6 +1719,22 @@ pub fn clipped_text(
     p.galley(pos - vec2(0.0, galley.size().y / 2.0), galley, color);
 }
 
+/// A name on one line of no more than `max_w`, shortened as [`clipped_name`] does.
+pub fn name_galley(
+    p: &egui::Painter,
+    text: &str,
+    font: FontId,
+    color: Color32,
+    max_w: f32,
+) -> std::sync::Arc<egui::Galley> {
+    let layout = |text: &str| p.layout_no_wrap(text.to_owned(), font.clone(), color);
+    let galley = layout(text);
+    if galley.size().x <= max_w {
+        return galley;
+    }
+    layout(&shortened(text, |text| layout(text).size().x <= max_w))
+}
+
 /// Paint a name beside its value in no more than `max_w`: what does not fit goes for an
 /// ellipsis, before the number it ends in, if any (AE: "Rectangle Path 1", "Rect…1", "…1").
 /// Where it is.
@@ -1730,11 +1746,7 @@ pub fn clipped_name(
     color: Color32,
     max_w: f32,
 ) -> Rect {
-    let layout = |text: &str| p.layout_no_wrap(text.to_owned(), font.clone(), color);
-    let mut galley = layout(text);
-    if galley.size().x > max_w {
-        galley = layout(&shortened(text, |text| layout(text).size().x <= max_w));
-    }
+    let galley = name_galley(p, text, font, color, max_w);
     let at = pos - vec2(0.0, galley.size().y / 2.0);
     let rect = Rect::from_min_size(at, galley.size());
     p.galley(at, galley, color);

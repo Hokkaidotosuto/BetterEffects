@@ -21,7 +21,7 @@ use bae_ui::Accessible as _;
 use bae_ui::dialog;
 use bae_ui::theme::{self, color};
 use bae_ui::{Panel, PanelContext, tr};
-use egui::{Align2, Rect, Sense, Ui, pos2, vec2};
+use egui::{Rect, Sense, Ui, pos2, vec2};
 
 use crate::panel::{Ask, ask, attr_name};
 
@@ -410,31 +410,18 @@ impl ActivityLog {
         }
         let y = rect.center().y;
         let x0 = rect.left() + 8.0;
-        let clip = |a: f32, b: f32| Rect::from_min_max(pos2(a, rect.top()), pos2(b, rect.bottom()));
-        p.with_clip_rect(clip(x0, x0 + TIME_W - 6.0)).text(
-            pos2(x0, y),
-            Align2::LEFT_CENTER,
-            when,
-            theme::small(),
-            color::TEXT_DIM,
-        );
+        let text = |from: f32, to: f32, text: &str, font, ink| {
+            let room = (to - from).max(0.0);
+            bae_ui::widgets::clipped_text(p, pos2(from, y), text, font, ink, room);
+        };
+        let time = theme::small();
+        text(x0, x0 + TIME_W - 6.0, when, time, color::TEXT_DIM);
         let x1 = x0 + TIME_W;
         p.circle_filled(pos2(x1 + 4.0, y), 4.0, ink);
-        p.with_clip_rect(clip(x1 + 12.0, x1 + WHO_W - 6.0)).text(
-            pos2(x1 + 12.0, y),
-            Align2::LEFT_CENTER,
-            who,
-            theme::body(),
-            color::TEXT_STRONG,
-        );
+        let (body, strong) = (theme::body(), color::TEXT_STRONG);
+        text(x1 + 12.0, x1 + WHO_W - 6.0, who, body.clone(), strong);
         let x2 = x1 + WHO_W;
-        p.with_clip_rect(clip(x2, rect.right() - 4.0)).text(
-            pos2(x2, y),
-            Align2::LEFT_CENTER,
-            what,
-            theme::body(),
-            color::TEXT,
-        );
+        text(x2, rect.right() - 4.0, what, body, color::TEXT);
         let text = format!("{when} {who} {what}");
         resp.widget_info(|| {
             egui::WidgetInfo::selected(egui::WidgetType::SelectableLabel, true, selected, &text)

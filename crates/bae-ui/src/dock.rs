@@ -2286,8 +2286,6 @@ impl Dock {
             color::TAB_INACTIVE
         };
         let baseline_off = if is_open { geom::BASELINE } else { 18.0 } - compact * 0.5;
-        let galley = painter.layout_no_wrap(tr(&info.title).to_owned(), theme::body(), tc);
-        let top = y + baseline_off - theme::baseline_offset(&galley);
         let mut title_x = header.left() + 13.0;
         if let Some(label) = info.label {
             painter.rect_filled(
@@ -2300,15 +2298,24 @@ impl Dock {
             );
             title_x += geom::SWATCH + geom::SWATCH_GAP;
         }
+        let mr = Rect::from_center_size(
+            pos2(
+                header.right() - geom::STACK_SEP_MARGIN - 9.0,
+                y + 12.5 - compact * 0.5,
+            ),
+            Vec2::splat(16.0),
+        );
+        // Up to the menu; shortened, the pointer over it shows it whole.
+        let title = tr(&info.title);
+        let end = if is_open { mr.left() } else { header.right() } - 4.0;
+        let room = (end - title_x).max(0.0);
+        let galley = crate::widgets::name_galley(&painter, title, theme::body(), tc, room);
+        if galley.text() != title {
+            resp.on_hover_text(title);
+        }
+        let top = y + baseline_off - theme::baseline_offset(&galley);
         painter.galley(pos2(title_x, top), galley, tc);
         if is_open {
-            let mr = Rect::from_center_size(
-                pos2(
-                    header.right() - geom::STACK_SEP_MARGIN - 9.0,
-                    y + 12.5 - compact * 0.5,
-                ),
-                Vec2::splat(16.0),
-            );
             let menu_resp = ui.interact(mr, id.with("menu"), Sense::click()).labeled(
                 egui::WidgetType::Button,
                 &crate::a11y::context(&[tr(info.spoken()), tr("Panel Menu")]),
@@ -3559,8 +3566,17 @@ fn viewer_frames(root: &Node, host: &mut impl PanelHost) -> Vec<FrameId> {
 /// proportion and the others keep their size; without viewers a stacked frame
 /// (the utility panels) takes it. Measured in AE 26 at 1920 × 960 and
 /// 1520 × 760: Project stays 320 wide, the right column 316, Preview 52 high;
-/// Composition and Timeline scale together.
-fn resize_weights(weights: &[f32], children: &[Node], avail: f32, viewers: &[FrameId]) -> Vec<f32> {
+/// Composition and Timeline scale together. A window so small that the
+/// viewers would be left with less than [`VIEWER_LEAST`] (or a large UI Text
+/// Size in a small one) takes the rest from the others, in proportion: AE
+/// goes on until the viewer is a strip of 36 points.
+fn resize_weights(
+    weights: &[f32],
+    children: &[Node],
+    axis: Axis,
+    avail: f32,
+    viewers: &[FrameId],
+) -> Vec<f32> {
     fn holds(node: &Node, f: &dyn Fn(&Frame) -> bool) -> bool {
         match node {
             Node::Frame(frame) => f(frame),
@@ -3569,7 +3585,7 @@ fn resize_weights(weights: &[f32], children: &[Node], avail: f32, viewers: &[Fra
     }
     let total: f32 = weights.iter().sum();
     // Ratios such as [1, 1] (a new split) stay proportional.
-    if total <= 0.0 || total < avail * 0.5 || total > avail * 2.0 {
+    if total <= 0.0 || total < avail * 0.5 || total > avail * 4.0 {
         return weights.to_vec();
     }
     let mut grow: Vec<bool> = children
@@ -3600,12 +3616,33 @@ fn resize_weights(weights: &[f32], children: &[Node], avail: f32, viewers: &[Fra
             }
         })
         .collect();
-    // Too small for the viewers to absorb: plain proportions.
-    if out.iter().zip(&grow).any(|(w, g)| *g && *w < 40.0) {
+    // Too small for the viewers to absorb.
+    let least = share.min(match axis {
+        Axis::Row => VIEWER_LEAST.x,
+        Axis::Column => VIEWER_LEAST.y,
+    });
+    if share + delta >= least {
+        return out;
+    }
+    let others = total - share;
+    let rest = avail - least;
+    // (Not even room for both: plain proportions.)
+    if rest < others * 0.5 {
         return weights.to_vec();
     }
-    out
+    weights
+        .iter()
+        .zip(&grow)
+        .map(|(w, g)| match *g {
+            true => w * least / share.max(1e-6),
+            false => w * rest / others.max(1e-6),
+        })
+        .collect()
 }
+
+/// What the viewers of a split are left with before the panels beside them
+/// get smaller.
+const VIEWER_LEAST: Vec2 = vec2(330.0, 160.0);
 
 /// Splits `avail` by `weights`, raising children to their minimum and taking
 /// the difference from the others. When the minimums do not all fit, plain
@@ -3674,7 +3711,7 @@ fn layout_node(node: &Node, rect: Rect, path: &mut Vec<usize>, out: &mut LayoutO
             let weights: Vec<f32> = (0..n)
                 .map(|i| sizes.get(i).copied().unwrap_or(1.0))
                 .collect();
-            let weights = resize_weights(&weights, children, avail, out.viewers);
+            let weights = resize_weights(&weights, children, *axis, avail, out.viewers);
             let mins: Vec<f32> = children
                 .iter()
                 .map(|c| {
@@ -3988,6 +4025,24 @@ mod tests {
                 rect("timeline")
             );
         }
+        // UI Text Size ▸ Extra Large in a window of 1280 × 720: the viewer
+        // gives way first, then Project; the right column can be read.
+        let screen = Rect::from_min_max(pos2(1.0, 66.0), pos2(852.0, 480.0));
+        let mut frames = Vec::new();
+        let mut out = LayoutOut {
+            mins: &[],
+            viewers: &viewers,
+            frames: &mut frames,
+            splitters: &mut Vec::new(),
+        };
+        layout_node(&dock.layout.root, screen, &mut Vec::new(), &mut out);
+        let width = |p: &str| {
+            let id = dock.frame_of(&p.into()).unwrap();
+            frames.iter().find(|(f, _)| *f == id).unwrap().1.width()
+        };
+        assert_eq!(width("composition"), VIEWER_LEAST.x);
+        assert_eq!(width("properties"), 316.0);
+        assert!(width("project") >= 190.0, "{}", width("project"));
     }
 
     #[test]

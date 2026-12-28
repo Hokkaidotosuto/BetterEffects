@@ -302,18 +302,16 @@ impl VersionHistory {
                 color::ACCENT,
             );
         }
-        let clip = |x: f32, next: f32| {
-            Rect::from_min_max(pos2(x, rect.top()), pos2(next - 6.0, rect.bottom()))
-        };
         for (i, text) in [name, time, author].into_iter().enumerate() {
             let x = columns[i].0;
             let next = columns.get(i + 1).map_or(rect.right(), |c| c.0);
-            p.with_clip_rect(clip(x, next)).text(
+            bae_ui::widgets::clipped_text(
+                p,
                 pos2(x, rect.center().y),
-                Align2::LEFT_CENTER,
                 text,
                 theme::body(),
                 if i == 0 { ink } else { color::TEXT_DIM },
+                (next - 6.0 - x).max(0.0),
             );
         }
         let text = [name, time, author].join(" ");

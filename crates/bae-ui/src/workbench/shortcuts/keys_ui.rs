@@ -211,16 +211,24 @@ impl Workbench {
                 let pad = 5.0 * scale;
                 let inner = r.width() - 2.0 * pad;
                 let name_galley = p.layout_job(cap_label(&name, name_font.clone(), inner, 2));
-                if let Some(label) = look.label(panel_scope) {
-                    // Two lines, one when the key's name needs two (Page Down).
-                    let rows = if name_galley.rows.len() > 1 { 1 } else { 2 };
-                    let galley = p.layout_job(cap_label(label, name_font.clone(), inner, rows));
-                    p.galley(r.min + vec2(pad, pad * 0.8), galley, Color32::WHITE);
-                }
                 let pos = pos2(
                     r.left() + pad,
                     r.bottom() - pad * 0.6 - name_galley.size().y,
                 );
+                if let Some(label) = look.label(panel_scope) {
+                    // Two lines, one when the key's name needs two (Page
+                    // Down); as many as a small key has room for above its
+                    // name (the tooltip has it whole).
+                    let top = r.top() + pad * 0.8;
+                    let lines = name_galley.rows.len();
+                    let line = name_galley.size().y / lines.max(1) as f32;
+                    let room = ((pos.y - top) / line + 0.25).max(0.0) as usize;
+                    let rows = room.min(if lines > 1 { 1 } else { 2 });
+                    if rows > 0 {
+                        let galley = p.layout_job(cap_label(label, name_font.clone(), inner, rows));
+                        p.galley(pos2(r.left() + pad, top), galley, Color32::WHITE);
+                    }
+                }
                 p.galley(pos, name_galley, Color32::from_rgb(0x1a, 0x1a, 0x1a));
                 if resp.dnd_hover_payload::<RowKey>().is_some() && key.is_some() {
                     p.rect_stroke(
