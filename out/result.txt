@@ -1,0 +1,6 @@
+of e77bed81040a3f010bd13af31db32923159cd048
+== -p bae-shell --lib -- acceptance::i18n_scan version_line_and_about
+exit 0
+test acceptance::startup::version_line_and_about ... ok
+test acceptance::i18n_scan::chinese_ui_has_no_english_words ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 727 filtered out; finished in 2.76s
