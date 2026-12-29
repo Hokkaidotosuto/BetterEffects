@@ -1362,7 +1362,7 @@ pub(super) struct ShaderCacheValue {
 #[derive(Clone)]
 pub(super) enum CompiledShader {
     Dxc(Direct3D::Dxc::IDxcBlob),
-    // BAE patch (betterAfterEffects#154): FXC output is stored as `Precompiled` bytes,
+    // BAE patch (BetterEffects#154): FXC output is stored as `Precompiled` bytes,
     // see `compile_fxc`.
     #[allow(dead_code)]
     Fxc(Direct3D::ID3DBlob),

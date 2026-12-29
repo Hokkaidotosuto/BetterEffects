@@ -25,10 +25,17 @@ const GROUP_NAME: &str = "BAE Users Group 1 (in Chinese)";
 const GROUP_SIZE: f32 = 180.0;
 const ICON_SIZE: f32 = 76.0;
 const HOW_TO_REPORT: &str = "Opens GitHub with BAE's version, the system and the graphics card filled in. Nothing is sent before you submit it there.";
+/// What BAE is short for.
+const FULL_NAME: &str = "BetterEffects";
+const INDEPENDENT: &str = "Works with After Effects projects. BAE is an independent program and is not affiliated with Adobe. After Effects is a trademark of Adobe.";
 /// How long "Copied" stays, in seconds.
 const COPIED: f64 = 1.5;
 
 pub const ZH: &[(&str, &str)] = &[
+    (
+        INDEPENDENT,
+        "兼容 After Effects 工程。BAE 是独立的软件，与 Adobe 没有关系；After Effects 是 Adobe 的商标。",
+    ),
     ("Click to copy", "点一下复制"),
     ("Copied", "已复制"),
     ("What's New", "更新了什么"),
@@ -85,7 +92,10 @@ impl About {
                 let large =
                     theme::bold(ui.ctx(), 24.0).unwrap_or_else(|| egui::FontId::proportional(24.0));
                 let name = egui::RichText::new(bae_platform::APP_NAME);
-                ui.label(name.font(large).color(color::TEXT_STRONG));
+                ui.horizontal(|ui| {
+                    ui.label(name.font(large).color(color::TEXT_STRONG));
+                    ui.label(egui::RichText::new(FULL_NAME).color(color::TEXT_DIM));
+                });
                 let version = super::workspace::about_version();
                 ui.horizontal(|ui| {
                     let line = widgets::link(ui, &version);
@@ -109,7 +119,10 @@ impl About {
                 super::downloads::links(ui, None);
             });
         });
-        ui.add_space(14.0);
+        ui.add_space(8.0);
+        let independent = egui::RichText::new(tr(INDEPENDENT)).color(color::TEXT_DIM);
+        ui.add(egui::Label::new(independent).wrap());
+        ui.add_space(10.0);
         dialog::group(ui, tr("Repository"), |ui| {
             if widgets::link(ui, short(links::REPOSITORY)).clicked() {
                 open(links::REPOSITORY);
@@ -304,6 +317,8 @@ mod tests {
             click(&mut h, tr(label));
             assert_eq!(h.state().pressed.last(), Some(&request), "{label}");
         }
+        assert!(h.query_by_label(FULL_NAME).is_some());
+        assert!(h.query_by_label(tr(INDEPENDENT)).is_some());
         assert!(h.query_by_label(tr("Copied")).is_none());
         click(&mut h, tr("Copy Number"));
         assert!(h.query_by_label(tr("Copied")).is_some());

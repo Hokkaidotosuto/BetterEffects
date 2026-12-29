@@ -120,7 +120,7 @@ fn version_line_and_about() {
     let license = bae_ui::tr("License: {license}").replace("{license}", "Apache-2.0");
     assert!(find_text(&h, &license).is_some());
     let _ = bae_platform::take_launches();
-    let repository = "github.com/FELIXDAD/betterAfterEffects";
+    let repository = "github.com/FELIXDAD/BetterEffects";
     let at = find_text(&h, repository).unwrap();
     click_at(&mut h, at.center());
     let opened = bae_platform::Launch::Open(bae_platform::links::REPOSITORY.into());
