@@ -76,6 +76,8 @@ pub(crate) fn drop_on_panel(ui: &egui::Ui, cx: &mut PanelContext<'_>) {
                 .dropped_files
                 .iter()
                 .map(|f| f.path().to_owned())
+                // (Plug-ins are installed, `bae-ui-market`.)
+                .filter(|p| p.extension().is_none_or(|e| e != "baeplugin"))
                 .collect::<Vec<_>>()
         });
         if paths.is_empty() {

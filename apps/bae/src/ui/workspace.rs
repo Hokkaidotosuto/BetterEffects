@@ -315,6 +315,10 @@ pub fn plugin_notice_template(kind: bae_plugin::NoticeKind) -> &'static str {
             "{plugin} took {detail} of memory and was stopped before the computer ran out: try \
              smaller settings."
         }
+        K::TooSlow => {
+            "“{detail}” takes too long on this graphics card and could hang the computer. Its \
+             plug-in was switched off: Window > Plug-in Market > Installed."
+        }
         K::Says => "{plugin} says: {detail}",
         K::NoOwnBlur => {
             "{plugin} stopped while it drew the motion blur it makes itself. It is drawn without \
@@ -1129,6 +1133,7 @@ impl Workspace {
                         bae_ui::action::ids::OPEN_PROJECT,
                         serde_json::json!({ "path": path }),
                     )),
+                    Choice::PluginMarket => out.push(Invocation::plugin_market()),
                     Choice::Close => {}
                 }
                 self.dismiss_home();

@@ -79,6 +79,10 @@ BAE_PAGES = [
         'Item::P(b("updates.install_automatically", "Install them when BAE quits, without asking", false)'
         '.when(When::On("updates.check_automatically")).indent()), '
         'Item::Row(&[Item::Button("updates.check_now", "Check Now"), Item::Info("", "<UpdateStatus>")])]), '
+        'Item::Group("Plug-ins", &['
+        'Item::P(b("updates.plug_ins_automatically", "Update plug-ins that carry no code by themselves, once a day", true)'
+        '.when(When::On("updates.check_automatically"))), '
+        'Item::Info("Only versions that draw the same. The one before is kept: Window > Plug-in Market > Installed goes back to it.", "")]), '
         'Item::Info("This version:", "<Version>"), Item::Info("Last checked:", "<LastChecked>"), '
         'Item::Row(&[Item::Button("updates.github", "GitHub Downloads"), '
         'Item::Button("updates.site", "rimlight.studio Downloads")])',
@@ -88,6 +92,9 @@ BAE_PAGES = [
             "Download new versions in the background, then ask": "在后台先下好，再问我要不要更新",
             "Install them when BAE quits, without asking": "不用问我，退出 BAE 时直接装好",
             "Check Now": "现在检查",
+            "Update plug-ins that carry no code by themselves, once a day": "不带代码的插件自动更新，一天一次",
+            "Only versions that draw the same. The one before is kept: Window > Plug-in Market > Installed goes back to it.":
+                "只装画面不变的新版。上一版留着，在“窗口 > 插件市场 > 已安装”里可以退回。",
             "This version:": "当前版本：",
             "Last checked:": "上次检查：",
             "GitHub Downloads": "GitHub 下载页",

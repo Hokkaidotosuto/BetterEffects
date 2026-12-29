@@ -1446,6 +1446,8 @@ impl Panel for ProjectPanel {
                     .dropped_files
                     .iter()
                     .map(|f| f.path().to_path_buf())
+                    // (Plug-ins are installed, `bae-ui-market`.)
+                    .filter(|p| p.extension().is_none_or(|e| e != "baeplugin"))
                     .collect::<Vec<_>>(),
                 i.pointer.latest_pos(),
             )

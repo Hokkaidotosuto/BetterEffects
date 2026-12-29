@@ -5832,6 +5832,10 @@ pub(crate) const ZH: &[(&str, &str)] = &[
     ("Copy with Property Links", "带属性链接复制"),
     ("Copy with Relative Property Links", "带相对属性链接复制"),
     ("Manage Effects...", "管理效果..."),
+    (
+        "Find More in the Plug-in Market...",
+        "在插件市场里找更多...",
+    ),
     ("Browse Presets...", "浏览预设..."),
     ("Save Animation Preset...", "保存动画预设..."),
     ("Apply Animation Preset...", "应用动画预设..."),

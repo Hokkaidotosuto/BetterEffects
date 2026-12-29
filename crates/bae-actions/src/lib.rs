@@ -30,6 +30,9 @@ impl fmt::Debug for Actions {
     }
 }
 
+/// The panel of [`Invocation::plugin_market`].
+pub const PLUGIN_MARKET: &str = "plugin_market";
+
 /// A request to run a command id with JSON parameters (`Null` = no parameters;
 /// model commands receive `{}` instead).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -52,6 +55,12 @@ impl Invocation {
             id: id.into(),
             params,
         }
+    }
+
+    /// Window ▸ Plug-in Market (`bae-ui-market`), in a window of its own the first time.
+    pub fn plugin_market() -> Self {
+        let params = serde_json::json!({ "id": PLUGIN_MARKET, "float": [1060.0, 720.0] });
+        Self::with_params("window.panel", params)
     }
 
     /// The `"id"` string parameter (`workspace.switch`, `window.panel`).

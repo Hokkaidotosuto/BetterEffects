@@ -38,6 +38,7 @@ pub(super) enum Choice {
     NewProject,
     OpenProject,
     Open(PathBuf),
+    PluginMarket,
     /// Esc: the empty project behind it.
     Close,
 }
@@ -135,6 +136,17 @@ fn contents(ui: &egui::Ui, r: Rect, recent: &[Row], now: u64) -> Option<Choice> 
         13.0,
         TEXT,
     );
+    // BAE's own.
+    let market = text_button(ui, pos2(x0 + 26.0, home + 22.0), tr("Plug-in Market"), true);
+    icons::paint(
+        &p,
+        Rect::from_center_size(pos2(x0 + 21.0, home + 37.5), Vec2::splat(16.0)),
+        Icon::Fx,
+        TEXT,
+    );
+    if market.clicked() {
+        choice = Some(Choice::PluginMarket);
+    }
     // AE's team projects (Creative Cloud): none in BAE yet.
     for (label, from_bottom) in [("New Team Project", 104.0), ("Open Team Project", 62.0)] {
         text_button(ui, pos2(x0, r.bottom() - from_bottom), tr(label), false)

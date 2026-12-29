@@ -78,6 +78,7 @@ pub fn run(mut app: App, dirs: AppDirs) -> ExitCode {
         });
     }
     if !is_subcommand {
+        let plugged = plugged_presets(&app);
         bae_ui_motion::register_preset_index(
             &mut app,
             dirs.data.join("Presets"),
@@ -85,6 +86,7 @@ pub fn run(mut app: App, dirs: AppDirs) -> ExitCode {
                 let folders = bae_aex::preset_folders(&bae_aex::added_folders());
                 folders.into_iter().map(|(_, folder)| folder).collect()
             }),
+            plugged,
         );
         bae_ui_motion::register_preset_writer(
             &mut app,
@@ -116,6 +118,19 @@ pub fn run(mut app: App, dirs: AppDirs) -> ExitCode {
         bae_plugin::load_installed(&app);
         bae_aex::load_installed(&mut app, is_subcommand);
     }
+    if !is_subcommand {
+        let runtime = app.resource::<bae_plugin::PluginRuntime>().cloned();
+        let runtime = runtime.filter(|_| !global.safe_mode);
+        let presets = bae_ui_motion::presets_changed(app.resources());
+        let market =
+            bae_ui_market::Service::start(&dirs, bae_market::Source::bae(), runtime, move |what| {
+                if what == bae_ui_market::Changed::PlugIns {
+                    presets();
+                }
+                bae_gpu::warm_up::request_redraw();
+            });
+        app.insert_resource(market);
+    }
     let packages = app
         .resource::<bae_plugin::PluginRuntime>()
         .map(|runtime| {
@@ -142,4 +157,16 @@ pub fn run(mut app: App, dirs: AppDirs) -> ExitCode {
         Invocation::Headless(global) => crate::headless::run(&mut app, &global),
         Invocation::Gui(global) => crate::shell::run(app, &global, prefs),
     }
+}
+
+/// The animation presets of the loaded plug-ins, by the names the user knows them by.
+fn plugged_presets(app: &App) -> bae_ui_motion::FindPlugged {
+    let runtime = app.resource::<bae_plugin::PluginRuntime>().cloned();
+    let tr = |s: &str| bae_ui::tr(s).to_owned();
+    Box::new(move || {
+        let files = runtime.iter().flat_map(|r| r.presets());
+        files
+            .map(|f| (tr(&f.plugin_name), tr(&f.name), f.path))
+            .collect()
+    })
 }

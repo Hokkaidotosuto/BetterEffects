@@ -762,7 +762,10 @@ pub fn run(mut app: App, global: &GlobalOptions, prefs: Arc<bae_prefs::PrefsStor
         cep_sessions: Default::default(),
     };
     shell.pending.extend(startup_ae.flatten());
-    shell.workspace.updates = updates;
+    shell.workspace.updates = updates.map(|mut updates| {
+        updates.plug_ins = shell.app.resource::<Arc<bae_ui_market::Service>>().cloned();
+        updates
+    });
     if let Some(discovery) = shell.app.resource::<Arc<crate::cep::Discovery>>() {
         discovery.log();
     }
@@ -3023,6 +3026,13 @@ impl Shell {
             return;
         };
         let mut notices = runtime.take_notices();
+        // (It is off now: the market shows that, and it is not loaded any more.)
+        let off = |n: &bae_plugin::Notice| n.kind == bae_plugin::NoticeKind::TooSlow;
+        if notices.iter().any(off)
+            && let Some(market) = self.app.resource::<Arc<bae_ui_market::Service>>()
+        {
+            market.read_again();
+        }
         if self.plugin_failures.collect(&mut notices) {
             let (text, action) = self.plugin_failures.notice();
             self.set_notice(text);

@@ -19,9 +19,9 @@ use objc2_av_foundation::{
     AVFileTypeMPEG4, AVFileTypeQuickTimeMovie, AVMediaTypeVideo, AVVideoAverageBitRateKey,
     AVVideoCodecKey, AVVideoCodecTypeAppleProRes422, AVVideoCodecTypeAppleProRes422HQ,
     AVVideoCodecTypeAppleProRes422LT, AVVideoCodecTypeAppleProRes422Proxy,
-    AVVideoCodecTypeAppleProRes4444, AVVideoCodecTypeAppleProRes4444XQ, AVVideoCodecTypeH264,
-    AVVideoCodecTypeHEVC, AVVideoCodecTypeHEVCWithAlpha, AVVideoColorPrimariesKey,
-    AVVideoColorPropertiesKey, AVVideoCompressionPropertiesKey, AVVideoEncoderSpecificationKey,
+    AVVideoCodecTypeAppleProRes4444, AVVideoCodecTypeH264, AVVideoCodecTypeHEVC,
+    AVVideoCodecTypeHEVCWithAlpha, AVVideoColorPrimariesKey, AVVideoColorPropertiesKey,
+    AVVideoCompressionPropertiesKey, AVVideoEncoderSpecificationKey,
     AVVideoExpectedSourceFrameRateKey, AVVideoHeightKey, AVVideoMaxKeyFrameIntervalKey,
     AVVideoPixelAspectRatioHorizontalSpacingKey, AVVideoPixelAspectRatioKey,
     AVVideoPixelAspectRatioVerticalSpacingKey, AVVideoProfileLevelKey, AVVideoQualityKey,
@@ -42,7 +42,7 @@ use objc2_core_video::{
     kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange, kCVReturnSuccess,
 };
 use objc2_foundation::{
-    NSArray, NSDictionary, NSError, NSNumber, NSString, NSURL, NSUnderlyingErrorKey,
+    NSArray, NSDictionary, NSError, NSNumber, NSString, NSURL, NSUnderlyingErrorKey, ns_string,
 };
 use objc2_video_toolbox::{
     VTCopySupportedPropertyDictionaryForEncoder, kVTAlphaChannelMode_PremultipliedAlpha,
@@ -371,6 +371,16 @@ impl AvWriterEncoder {
                 );
                 rate = RateControl::Average;
                 output_settings = video_settings(settings, rate);
+            }
+            // (An earlier macOS may not write it.)
+            if settings.codec == VideoCodec::ProRes(ProResProfile::P4444Xq)
+                && !writer.canApplyOutputSettings_forMediaType(Some(&output_settings), media_type)
+            {
+                return Err(platform_error(
+                    None,
+                    None,
+                    "this macOS does not write ProRes 4444 XQ".into(),
+                ));
             }
             let input = AVAssetWriterInput::assetWriterInputWithMediaType_outputSettings(
                 media_type,
@@ -711,7 +721,9 @@ fn prores_codec(profile: ProResProfile) -> Option<&'static NSString> {
             ProResProfile::Standard => AVVideoCodecTypeAppleProRes422,
             ProResProfile::Hq => AVVideoCodecTypeAppleProRes422HQ,
             ProResProfile::P4444 => AVVideoCodecTypeAppleProRes4444,
-            ProResProfile::P4444Xq => AVVideoCodecTypeAppleProRes4444XQ,
+            // `AVVideoCodecTypeAppleProRes4444XQ` came with macOS 15: a program that names it
+            // does not even start on an earlier one (#2849).
+            ProResProfile::P4444Xq => Some(ns_string!("ap4x")),
         }
     }
 }
@@ -1118,6 +1130,15 @@ pub fn default_movie_path(dir: &Path, name: &str, codec: VideoCodec) -> PathBuf 
 mod tests {
     use super::*;
     use crate::FrameRate;
+
+    /// The one codec that is written out here is what AVFoundation calls it. (Only the test
+    /// names Apple's own, which macOS has from 15 on.)
+    #[test]
+    fn prores_4444_xq_is_apples_name_for_it() {
+        // SAFETY: an extern static provided by AVFoundation.
+        let apples = unsafe { objc2_av_foundation::AVVideoCodecTypeAppleProRes4444XQ };
+        assert_eq!(prores_codec(ProResProfile::P4444Xq), apples);
+    }
 
     /// What decides between CBR and its stand-ins is looked up by name: the
     /// encoder has an average bit rate, and nothing of another name.
