@@ -1,0 +1,34 @@
+name: tmp oi small
+on: { push: { branches: ['tmp/oi-*'] } }
+concurrency: { group: 'oi-small', cancel-in-progress: true }
+permissions: { contents: write, actions: read }
+env: { CARGO_TERM_COLOR: never, CARGO_INCREMENTAL: 0, CARGO_PROFILE_DEV_DEBUG: line-tables-only, CARGO_PROFILE_TEST_DEBUG: line-tables-only, RUST_BACKTRACE: 1, BAE_GPU_VALIDATION: '0' }
+jobs:
+  run:
+    runs-on: windows-latest
+    timeout-minutes: 50
+    strategy: { fail-fast: false, matrix: { job: [{"i": 1, "c": "export PYTHONUTF8=1; pip install imageio-ffmpeg --quiet; F=$(python -c \"import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())\"); export BAE_HOME=$(cygpath -w \"$RUNNER_TEMP/baehome\"); mkdir -p \"$BAE_HOME\" even; export BAE_EVEN=$(cygpath -w \"$PWD/even\")\nS=\"-f lavfi -i testsrc2=s=320x180:r=\"; H=\"-f lavfi -i testsrc2=s=1920x1080:r=\"\n\"$F\" -v error -y ${H}30:d=2 -c:v libx264 -preset veryfast -pix_fmt yuv420p -g 30 -bf 2 even/m-1080.mp4; \"$F\" -v error -y ${S}24000/1001:d=3 -c:v libx264 -bf 2 -use_editlist 0 even/m-no-edits.mp4\nM=crates/bae-media/src; mkdir -p after/mf after/comp; cp $M/media_foundation/{mod,platform,trim}.rs after/mf/; cp $M/component/{queue,reader,ffi}.rs after/comp/\ncargo test --locked -p bae-media --test zz_even install 2>&1 | grep -a \"test result\\|^error\\|panicked\"\nfor way in before after; do echo \"######## $way at $SECONDS s\"; cp $way/mf/*.rs $M/media_foundation/; cp $way/comp/*.rs $M/component/; touch $M/media_foundation/*.rs $M/component/*.rs\ncargo test --locked -p bae-media --test zz_even -- --nocapture --test-threads 1 even_as 2>&1 | grep -v \"Compiling\\|Download\" > \"$OUT/even-$way.txt\"; grep -a \"EVEN \" \"$OUT/even-$way.txt\" | sed 's/^.*EVEN/EVEN/' | sort > \"$OUT/$way.list\"; wc -l < \"$OUT/$way.list\"; grep -a \"test result\\|^error\\|panicked\" \"$OUT/even-$way.txt\"; done\ndiff \"$OUT/before.list\" \"$OUT/after.list\" && echo \"EVEN MOVIES ARE THE SAME\"; echo \"at $SECONDS s\";\necho \"== uneven at $SECONDS s\"; cargo test --locked -p bae-media --test uneven_movies -- --nocapture --include-ignored 2>&1 | grep -a \"parts\\|are wrong\\|^test \\|test result\\|^error\\|panicked\" | cut -c1-400\necho \"== lib at $SECONDS s\"; cargo test --locked -p bae-media --lib 2>&1 | grep -a \"FAILED\\|panicked\\|^error\\|test result\"\necho \"== fragments at $SECONDS s\"\npython -u zz_frag.py frag 2>&1 | cut -c1-1500; cp crates/bae-media/tests/fixtures/{pieces,fragmented}.mp4 frag/ 2>/dev/null\ncat zz_frag.rs >> crates/bae-media/src/media_foundation/tests.rs; export BAE_FRAG=$(cygpath -w \"$PWD/frag\")\ncargo test --locked -p bae-media --lib -- --ignored --nocapture zz_fragments 2>&1 | grep -a \"FRAG\\|^error\\|^  *-->\\|panicked\\|test result\" | cut -c1-2600;\ntrue"}] } }
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - if: ${{ true }}
+        run: rustup toolchain install || rustup show
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -yq libasound2-dev libudev-dev pkg-config libwayland-dev libxkbcommon-dev libfontconfig1-dev libfreetype-dev mesa-vulkan-drivers >/dev/null
+      - uses: Swatinem/rust-cache@v2.9.3
+        if: ${{ true }}
+        with: { shared-key: "tmp-oi-windows-latest", save-if: true }
+      - name: Run
+        env: { C: "${{ matrix.job.c }}", GH_TOKEN: "${{ github.token }}" }
+        run: |
+          mkdir -p "$RUNNER_TEMP/o"; echo "$C" > "$RUNNER_TEMP/o/command"; export OUT="$RUNNER_TEMP/o" ART="$RUNNER_TEMP/art"
+          set +e; bash -c "$C" > "$RUNNER_TEMP/o/full.txt" 2>&1; s=$?; set -e
+          tail -c 400000 "$RUNNER_TEMP/o/full.txt" > "$RUNNER_TEMP/o/out.txt"; rm "$RUNNER_TEMP/o/full.txt"
+          echo "$([ $s = 0 ] && echo ok || echo FAILED $s)" > "$RUNNER_TEMP/o/status"; tail -60 "$RUNNER_TEMP/o/out.txt"; exit $s
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "small-${{ matrix.job.i }}", path: "${{ runner.temp }}/art", if-no-files-found: ignore, retention-days: 7 }
+      - if: always()
+        run: |
+          cd "$RUNNER_TEMP"; mkdir -p o; [ -f o/status ] || echo "NOT RUN" > o/status; cd o; git init -q -b out; git config user.name bot; git config user.email bot@users.noreply.github.com
+          git add -A; git commit -qm out; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "HEAD:refs/heads/tmp/out-oi-small--${{ matrix.job.i }}"
