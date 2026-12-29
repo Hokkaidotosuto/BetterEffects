@@ -1,0 +1,8 @@
+of e77bed81040a3f010bd13af31db32923159cd048
+== -p bae-ui-motion -p bae-shell --lib -- every_english_ui_string_has_chinese english_ui_has_no_chinese chinese_menus_use_ae_terms version_line_and_about
+exit 0
+test acceptance::menus::english_ui_has_no_chinese ... ok
+test acceptance::menus::chinese_menus_use_ae_terms ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 586 filtered out; finished in 1.85s
+test tests::every_english_ui_string_has_chinese ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1053 filtered out; finished in 0.00s
