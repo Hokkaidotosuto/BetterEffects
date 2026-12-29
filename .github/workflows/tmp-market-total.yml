@@ -1,0 +1,19 @@
+name: tmp market total
+on: { push: { branches: ['tmp/market-total'] } }
+permissions: { contents: write }
+env: { CARGO_TERM_COLOR: never, CARGO_INCREMENTAL: 0 }
+jobs:
+  total:
+    strategy: { fail-fast: false, matrix: { include: [ { part: windows, os: windows-latest, exe: bae.exe }, { part: mac, os: macos-latest, exe: bae } ] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 150
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install || rustup show
+      - run: |
+          set +e; O=$RUNNER_TEMP/o; mkdir -p $O
+          cargo build --release --locked -p bae --bin bae > $O/build.txt 2>&1; echo "exit $?" > $O/exit.txt; tail -3 $O/build.txt
+          f=target/release/${{ matrix.exe }}; n=$(wc -c < $f); echo "${{ matrix.part }} $n $(python3 -c "print(round($n/1048576,2))" 2>/dev/null || python -c "print(round($n/1048576,2))")" | tee $O/total.txt
+          rm $O/build.txt; cd $O && git init -q . && git config user.name ci && git config user.email ci@users.noreply.github.com
+          git add . && git commit -q -m out && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/tmp/market-total-${{ matrix.part }}-out
