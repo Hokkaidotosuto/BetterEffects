@@ -3091,11 +3091,7 @@ pub(crate) fn act(inv: &Invocation, cx: &mut PanelContext<'_>, session: &SharedS
         return true;
     }
     if id == ids::CLOSE_ALL {
-        let comps = session.lock().open_comps.clone();
-        let mut s = session.lock();
-        for c in &comps {
-            s.close_comp(c);
-        }
+        session.lock().close_shown_comp(true);
         return true;
     }
     if id == ids::TRACK_MASK {

@@ -1672,6 +1672,8 @@ impl Panel for TimelinePanel {
                 self.run_queued(twirl_key(&action.params), cx.stage, &session);
                 true
             }
+            bae_ui::action::ids::CLOSE_PANEL => session.lock().close_shown_comp(false),
+            bae_ui::action::ids::CLOSE_SAME_KIND => session.lock().close_shown_comp(true),
             // Edit ▸ Find (Ctrl+F): the search field.
             "motion.file.find" => {
                 self.focus_search = true;

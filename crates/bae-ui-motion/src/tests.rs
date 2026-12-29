@@ -7191,6 +7191,55 @@ fn backslash_switches_viewer_and_timeline_and_close_all_closes_the_comps() {
     assert!(s.open_comps.is_empty() && s.active_comp.is_none());
 }
 
+/// File ▸ Close (Cmd/Ctrl+W) as AE 26.2.1 has it: with the Timeline or the Composition
+/// panel in front the comp shown there closes and not the panel with all of them; the tab
+/// that takes its place comes to the front, else the one before it. Cmd/Ctrl+Shift+W closes
+/// them all. With none open the panel itself closes (the workbench).
+#[test]
+fn close_closes_the_comp_in_front_and_not_every_timeline() {
+    use bae_ui::action::ids::{CLOSE_PANEL, CLOSE_SAME_KIND};
+    let mut timeline = TimelinePanel::default();
+    let mut viewer = CompositionViewer::new(None);
+    let panels: [&mut dyn Panel; 2] = [&mut timeline, &mut viewer];
+    for panel in panels {
+        let mut h = Harness::new();
+        let mut comps = Vec::new();
+        for name in ["A", "B", "C", "D"] {
+            let made = h.run("comp.create", json!({ "name": name }));
+            comps.push(PrimPath::new(made["path"].as_str().unwrap()).unwrap());
+            h.session().lock().open_comp(&comps[comps.len() - 1]);
+        }
+        let shown = |h: &Harness| {
+            let s = h.session();
+            let s = s.lock();
+            let at = |c: &PrimPath| comps.iter().position(|p| p == c).unwrap();
+            let front = s.active_comp.as_ref().map(at);
+            (s.open_comps.iter().map(at).collect::<Vec<_>>(), front)
+        };
+        h.session().lock().open_comp(&comps[1]);
+        for left in [
+            (vec![0, 2, 3], Some(2)),
+            (vec![0, 3], Some(3)),
+            (vec![0], Some(0)),
+            (vec![], None),
+        ] {
+            h.action(panel, Invocation::new(CLOSE_PANEL));
+            assert_eq!(shown(&h), left);
+        }
+        // Nothing left to close in it.
+        let id = PanelId::new("timeline");
+        let mut requests = PanelRequests::default();
+        let (stage, author, resources) = (&h.stage, &h.author, &h.resources);
+        let mut cx = PanelContext::new(&id, "", stage, author, resources, &mut requests);
+        assert!(!panel.on_action(&Invocation::new(CLOSE_PANEL), &mut cx));
+        for comp in &comps {
+            h.session().lock().open_comp(comp);
+        }
+        h.action(panel, Invocation::new(CLOSE_SAME_KIND));
+        assert_eq!(shown(&h), (vec![], None));
+    }
+}
+
 /// Enter in the Composition panel opens a layer in the Layer panel and a
 /// pre-comp's composition (AE's Open Layer Source in Layer Panel); Esc only
 /// acts while a preview plays.

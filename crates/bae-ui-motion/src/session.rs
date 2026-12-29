@@ -1646,17 +1646,34 @@ impl Session {
         self.open_comp(&comp);
     }
 
-    /// Close a timeline tab.
+    /// Close a timeline tab. The one that takes its place comes to the front, else the one
+    /// before it (AE).
     pub fn close_comp(&mut self, comp: &PrimPath) {
+        let at = self.open_comps.iter().position(|c| c == comp);
         self.open_comps.retain(|c| c != comp);
         if self.active_comp.as_ref() == Some(comp) {
             self.mini_flow = None;
-            self.active_comp = self.open_comps.last().cloned();
+            let next = at.and_then(|at| self.open_comps.get(at));
+            self.active_comp = next.or(self.open_comps.last()).cloned();
             self.selected_layers.clear();
             self.selected_keys.clear();
             self.selected_props.clear();
             self.stop();
         }
+    }
+
+    /// File ▸ Close with the Timeline or the Composition panel in front (AE): the comp shown
+    /// there closes, with `every` all of them. `false` when none is open: then it is the
+    /// panel itself that closes.
+    pub fn close_shown_comp(&mut self, every: bool) -> bool {
+        let Some(shown) = self.active_comp.clone() else {
+            return false;
+        };
+        if every {
+            self.open_comps.clear();
+        }
+        self.close_comp(&shown);
+        true
     }
 
     /// Select something once a command has created it.

@@ -1181,6 +1181,13 @@ impl Panel for CompositionViewer {
             return true;
         }
         match action.id.as_str() {
+            // (A locked viewer is closed itself.)
+            bae_ui::action::ids::CLOSE_PANEL if !self.locked => {
+                session.lock().close_shown_comp(false)
+            }
+            bae_ui::action::ids::CLOSE_SAME_KIND if !self.locked => {
+                session.lock().close_shown_comp(true)
+            }
             display::SHOW_CHANNEL => {
                 self.display.shortcut(&action.params);
                 true
