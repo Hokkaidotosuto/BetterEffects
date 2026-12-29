@@ -49,6 +49,13 @@ PRESSED = """var n = 0; for (var i = 1; i <= app.project.numItems; i++) n += app
 SCENE = 'var c = app.project.items.addComp("Sizes", 640, 360, 1, 5, 30); c.openInViewer(); c.name;'
 
 
+def screen():
+    """What all the screens show, and where its corner is."""
+    from PIL import ImageGrab
+
+    return ImageGrab.grab(all_screens=True).convert("RGB"), U.GetSystemMetrics(76), U.GetSystemMetrics(77)
+
+
 class Sizes:
     def __init__(self, bae, results):
         self.bae, self.results = bae, results
@@ -76,9 +83,8 @@ class Sizes:
 
     def blue(self, r):
         """Whether the tool in `r` is the current one: its button is blue."""
-        from PIL import ImageGrab
-
-        red, green, blue = ImageGrab.grab().getpixel((int(r[0] + 4), int((r[1] + r[3]) / 2)))[:3]
+        picture, left, top = screen()
+        red, green, blue = picture.getpixel((int(r[0] + 4) - left, int((r[1] + r[3]) / 2) - top))
         return blue > 150 and red < 110
 
     def look(self, per_cent, size):
@@ -118,9 +124,7 @@ class Sizes:
 
 def square(color):
     """The square of `color` on the screen: left, top, width and height; None without one."""
-    from PIL import ImageGrab
-
-    picture = ImageGrab.grab().convert("RGB")
+    picture, corner_x, corner_y = screen()
     near = lambda p: all(abs(a - b) <= 12 for a, b in zip(p, color))
     pixels, (wide, high) = picture.load(), picture.size
     for y in range(0, high, 10):
@@ -137,7 +141,7 @@ def square(color):
             while bottom < high - 1 and near(pixels[x, bottom + 1]):
                 bottom += 1
             if right - left > 40 and bottom - top > 40:
-                return left, top, right - left + 1, bottom - top + 1
+                return corner_x + left, corner_y + top, right - left + 1, bottom - top + 1
     return None
 
 

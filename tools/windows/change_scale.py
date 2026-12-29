@@ -39,19 +39,32 @@ class Bar(C.Structure):
     _fields_ = [("size", W.DWORD), ("r", W.RECT), ("menu", W.HANDLE), ("window", W.HWND), ("flags", W.DWORD)]
 
 
-def display():
-    """The first display in use."""
+class Name(C.Structure):
+    """What Windows calls a display: `\\\\.\\DISPLAY1`."""
+
+    _fields_ = [("type", C.c_int), ("size", W.UINT), ("adapter", C.c_int64), ("id", W.UINT), ("name", W.WCHAR * 32)]
+    _pack_ = 4
+
+
+def displays():
+    """The displays in use: `{name: (adapter, source)}`, the first first."""
     paths, modes = W.UINT(), W.UINT()
     assert U.GetDisplayConfigBufferSizes(2, C.byref(paths), C.byref(modes)) == 0
     path, mode = (Path * paths.value)(), (C.c_ubyte * (64 * modes.value))()
     assert C.sizeof(Path) == 72
     assert U.QueryDisplayConfig(2, C.byref(paths), path, C.byref(modes), mode, None) == 0
-    return path[0].source_adapter, path[0].source
+    found = {}
+    for at in path[: paths.value]:
+        asked = Name(1, C.sizeof(Name), at.source_adapter, at.source)
+        assert U.DisplayConfigGetDeviceInfo(C.byref(asked)) == 0
+        found[asked.name] = at.source_adapter, at.source
+    return found
 
 
-def scale(per_cent=None):
-    """The display's scale; with `per_cent`, after setting that."""
-    adapter, source = display()
+def scale(per_cent=None, name=None):
+    """The scale of a display (the first one); with `per_cent`, after setting that."""
+    there = displays()
+    adapter, source = there[name] if name else next(iter(there.values()))
     asked = Scale(-3, C.sizeof(Scale), adapter, source)
     assert U.DisplayConfigGetDeviceInfo(C.byref(asked)) == 0
     if per_cent is not None:
