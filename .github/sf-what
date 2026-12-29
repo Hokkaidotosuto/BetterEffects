@@ -1,0 +1,5 @@
+AUDIOTRY=
+SHELL_TOO=bae-shell
+CRATES="bae-media bae-ui-motion"
+TESTS="-p bae-media --lib sequence::
+-p bae-ui-motion --lib numbered_pictures"
