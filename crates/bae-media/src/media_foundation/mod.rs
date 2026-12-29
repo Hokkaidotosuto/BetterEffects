@@ -127,8 +127,14 @@ struct Source {
     display: crate::orientation::Display,
     rate: FrameRate,
     start: i64,
-    /// The first picture is shown from before `start` on ([`crate::mp4::Fragments`]).
-    waits: bool,
+    /// How long before `start` the first picture is shown ([`crate::mp4::Fragments`]).
+    wait: i64,
+    /// Whether `start` goes by the first picture. Of a movie in fragments no table says when
+    /// that is: the first sample does.
+    placed: bool,
+    /// How far the reader can be sent. Of a movie that has its first fragment in the header
+    /// Media Foundation takes that one's length for the whole, and refuses what is beyond.
+    length: Option<i64>,
     /// The frame the reader's next sample is due at, at the earliest.
     next: Option<i64>,
     times: Times,
@@ -369,6 +375,13 @@ impl Source {
                 .and_then(|moov| times(moov, rate, count))
                 .unwrap_or((Times::Unknown, 0));
             let start = start + late;
+            let length = fragments.and_then(|_| {
+                let length = reader.GetPresentationAttribute(
+                    MF_SOURCE_READER_MEDIASOURCE.0 as u32,
+                    &MF_PD_DURATION,
+                );
+                i64::try_from(&length.ok()?).ok()
+            });
             let (x, y) = pair(native.GetUINT64(&MF_MT_PIXEL_ASPECT_RATIO).unwrap_or(0));
             let hevc = moov.as_deref().and_then(crate::mp4::hevc_layout);
             // Avoid interpreting YUY2, AYUV or Y410 buffers as NV12.
@@ -408,7 +421,9 @@ impl Source {
                 info,
                 rate,
                 start,
-                waits: wait > 0,
+                wait,
+                placed: fragments.is_none(),
+                length,
                 next: Some(0),
                 late,
                 times,
@@ -678,11 +693,59 @@ impl Source {
         let end = keys.partition_point(|&k| k <= index);
         let start = end.saturating_sub(if preroll { 2 } else { 1 });
         let key = keys[..end].get(start).copied();
-        match forward {
+        let target = match forward {
             Some(n) => key.filter(|&k| k - n > SEEK_FRAMES),
             // Without a sample table only the reader can locate the GOP.
             None => Some(key.unwrap_or(index)),
+        }?;
+        // Beyond where the reader can be sent it has to read on, from here or from there.
+        let reach = (self.length)
+            .map(|length| (frame_index(length - self.start, self.rate) - 1).max(0))
+            .filter(|&reach| target > reach);
+        match (reach, next) {
+            (None, _) => Some(target),
+            (Some(reach), Some(next)) if (reach..=index).contains(&next) => None,
+            (reach, _) => reach,
         }
+    }
+
+    /// What the reader gives next: its flags, a time and, mostly, a sample.
+    fn read(&self) -> Result<(u32, i64, Option<IMFSample>), MediaError> {
+        let (mut flags, mut time, mut sample) = (0, 0, None);
+        // SAFETY: a synchronous read on this thread, with valid out parameters.
+        unsafe {
+            self.reader.ReadSample(
+                VIDEO,
+                0,
+                None,
+                Some(&mut flags),
+                Some(&mut time),
+                Some(&mut sample),
+            )
+        }
+        .map_err(|e| decode_error(self.info.video.as_ref().unwrap().codec == "hevc", e))?;
+        if flags & MF_SOURCE_READERF_ERROR.0 as u32 != 0 {
+            return Err(MediaError::decode(&self.info.path, "video reader failed"));
+        }
+        Ok((flags, time, sample))
+    }
+
+    /// Counts the frames of a movie in fragments from its first picture, as those of others
+    /// ([`times`]). Writers that make no edits leave it as late as the later ones are reordered.
+    fn place(&mut self) -> Result<(), MediaError> {
+        while !self.placed {
+            let (flags, time, sample) = self.read()?;
+            if flags & MF_SOURCE_READERF_CURRENTMEDIATYPECHANGED.0 as u32 != 0 {
+                (self.layout, self.packed_422) = output_layout(&self.reader)?;
+            }
+            self.placed = sample.is_some() || flags & MF_SOURCE_READERF_ENDOFSTREAM.0 as u32 != 0;
+            if let Some(sample) = sample {
+                self.start = self.start.max(time + self.wait);
+                self.ahead = Some((0, sample));
+                self.next = Some(1);
+            }
+        }
+        Ok(())
     }
 
     // A failed cache must not prevent access to the reader's current
@@ -744,6 +807,7 @@ impl Source {
         let first_to_keep = (index - PREROLL_FRAMES).max(0);
         let mut saving = None;
         self.configure()?;
+        self.place()?;
         // The last one that is not later so far. An even movie has another for each frame: its
         // decoder gets the one before back first.
         let mut last = self
@@ -773,24 +837,7 @@ impl Source {
                 )?;
             }
             loop {
-                let mut sample = None;
-                let mut pts = 0;
-                let mut flags = 0;
-                self.reader
-                    .ReadSample(
-                        VIDEO,
-                        0,
-                        None,
-                        Some(&mut flags),
-                        Some(&mut pts),
-                        Some(&mut sample),
-                    )
-                    .map_err(|e| {
-                        decode_error(self.info.video.as_ref().unwrap().codec == "hevc", e)
-                    })?;
-                if flags & MF_SOURCE_READERF_ERROR.0 as u32 != 0 {
-                    return Err(MediaError::decode(&self.info.path, "video reader failed"));
-                }
+                let (flags, pts, sample) = self.read()?;
                 if flags & MF_SOURCE_READERF_CURRENTMEDIATYPECHANGED.0 as u32 != 0 {
                     // The decoder found the stream's real coded size.
                     let before = self.layout;
@@ -802,7 +849,7 @@ impl Source {
                 }
                 if let Some(sample) = sample {
                     let mut n = frame_index(pts - self.start, self.rate);
-                    if self.waits {
+                    if self.wait > 0 {
                         n = n.max(0);
                     }
                     // Skip the rest of the GOP before touching the GPU cache.

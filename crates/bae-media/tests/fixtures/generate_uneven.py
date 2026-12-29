@@ -61,6 +61,10 @@ MOVIES = {
     # A film with pulldown: two and three fields by turns, so its header has twice and a half the rate.
     "pulldown": ([round(i * 5 // 2 * 1501.5) for i in range(48)], 4505, ["-bf", "2", "-g", "24"]),
     "fast": (fast(), 750, ["-bf", "2", "-g", "60"]),
+    # In fragments: the first one in the header, whose length is not the movie's; and without edits, so
+    # that the first picture comes as late as the later ones are reordered.
+    "parts": (even(100, 3000), None, ["-bf", "0", "-g", "10", "-movflags", "frag_keyframe"]),
+    "parts-b": (even(100, 3000), None, ["-bf", "2", "-g", "10", "-movflags", "frag_keyframe+empty_moov"]),
     "phone": (phone(120), 3000, ["-bf", "2", "-g", "30"]),
     "screen": (screen(), 9000, ["-bf", "3", "-g", "250"]),
 }
