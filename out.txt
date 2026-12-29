@@ -1,0 +1,62 @@
+info: component rust-std for target x86_64-pc-windows-msvc is up to date
+error[E0689]: can't call method `wrapping_add` on ambiguous numeric type `{integer}`
+   --> crates/bae-media/src/prores/encode.rs:770:23
+error[E0689]: can't call method `wrapping_sub` on ambiguous numeric type `{integer}`
+   --> crates/bae-media/src/prores/encode.rs:771:23
+   --> crates/bae-media/src/prores/encode.rs:122:9
+error: could not compile `bae-media` (lib test) due to 2 previous errors; 1 warning emitted
+error: unused variable: `profile`
+   --> crates/bae-media/src/prores/encode.rs:122:9
+    |
+122 |         profile,
+    |         ^^^^^^^ help: try ignoring the field: `profile: _`
+    |
+    = note: `-D unused-variables` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(unused_variables)]`
+
+error: match expression looks like `matches!` macro
+  --> crates/bae-media/src/mov_animation.rs:53:9
+   |
+53 | /         match settings.codec {
+54 | |             VideoCodec::Animation => true,
+55 | |             VideoCodec::ProRes(_) => cfg!(not(target_vendor = "apple")),
+56 | |             _ => false,
+57 | |         }
+   | |_________^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#match_like_matches_macro
+   = note: `-D clippy::match-like-matches-macro` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::match_like_matches_macro)]`
+help: use `matches!` directly
+   |
+--
+error: allocating a local array larger than 16384 bytes
+   --> crates/bae-media/src/prores/encode.rs:344:21
+    |
+344 |             planes: [[0.0; WIDEST * 16]; 3],
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: consider allocating on the heap with `vec![[0.0; WIDEST * 16]; 3].into_boxed_slice()`
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#large_stack_arrays
+    = note: `-D clippy::large-stack-arrays` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::large_stack_arrays)]`
+
+error: the loop variable `plane` is used to index `scratch.planes`
+   --> crates/bae-media/src/prores/encode.rs:465:18
+    |
+465 |     for plane in 0..3 {
+    |                  ^^^^
+    |
+note: for this index operation
+   --> crates/bae-media/src/prores/encode.rs:481:18
+    |
+481 |             dct(&scratch.planes[plane][(by * width + bx) * 8..], width, out);
+    |                  ^^^^^^^^^^^^^^^^^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#needless_range_loop
+    = note: `-D clippy::needless-range-loop` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::needless_range_loop)]`
+help: consider using an iterator and `.enumerate()`
+--
+error: could not compile `bae-media` (lib) due to 4 previous errors
+warning: build failed, waiting for other jobs to finish...
+done
