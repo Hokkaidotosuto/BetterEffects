@@ -1748,19 +1748,11 @@ pub(crate) const ZH: &[(&str, &str)] = &[
     ("Hide This", "隐藏此项"),
     ("Rename This...", "重命名此项..."),
     ("Columns", "列数"),
-    // The lines beside the thumbnail (AE 26 zh_CN).
+    // The lines beside the thumbnail (AE 26 zh_CN). (The depths, "Mono" and "Stereo": `dialogs/zh.rs`.)
     (", used 1 time", "，使用了 1 次"),
     (", used @0 times", "，使用了 @0 次"),
-    ("Millions of Colors", "数百万种颜色"),
-    ("Millions of Colors+", "数百万种以上颜色"),
-    ("Trillions of Colors", "数万亿种颜色"),
-    ("Trillions of Colors+", "数万亿种以上颜色"),
-    ("Floating Point", "浮点"),
-    ("Floating Point+", "浮点+"),
     (" (Straight)", "（直线）"),
     (" (Premultiplied)", "（预乘）"),
-    ("Mono", "单声道"),
-    ("Stereo", "立体声"),
     ("@0 bit", "@0 位"),
     ("@0 channels", "@0 声道"),
 ];

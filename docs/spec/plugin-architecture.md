@@ -1700,7 +1700,7 @@ ships no extra executable; `BAE_PLUGIN_RUNNER` names a dedicated runner (the
   responses). Suite calls that need host state
   (`checkout_input`, `checkout_param`, `bae.command`) become synchronous RPCs back to the
   host; per-pixel helpers (`parallel_for`, `alloc_cpu_image`) run inside the runner.
-- Frames: betterAfterEffects allocates a shared segment for both processes. On Unix the
+- Frames: BetterEffects allocates a shared segment for both processes. On Unix the
   host unlinks the POSIX shared memory name immediately and passes the descriptor over
   the runner's stdin socket. On Windows the runner opens a named pagefile-backed
   section. The host grows the segment on demand and reuses it across frames. The

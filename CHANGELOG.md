@@ -6,6 +6,7 @@
 
 ### 行为变化
 
+- **项目改名 BetterEffects，简称还是 BAE。**以前的名字里带着 Adobe 的商标。程序名、窗口标题、`.bae` 和 `.baez`、设置和缓存的文件夹、脚本都不变，工程和设置照样能用；GitHub 上的旧网址会自动转到新的。“关于”页和首页写明：BAE 是独立的软件，与 Adobe 没有关系。
 - **选了几个图层时，打关键帧和 AE 一样了。**按 Alt+Shift+P（还有 A、S、R、T）时，先选中的那个图层说了算：它在当前时间有关键帧，几个图层在这里的都删掉；没有，就给没有的都加上。以前每个图层各管各的，有的加、有的删。在时间轴里点其中一个图层的秒表，选中的几个图层一起开、一起关；以前只有点的那个变。
 - **时间轴里点空白处就能取消选中，照 AE 来。**图层、属性、组、表达式那几行里没有东西的地方都算，包括数值右边、父级那一列和编号那一列；以前左边只有最后一行下面点得动。按下就取消，不占撤销；从这些地方按住拖是框选，也能框中蒙版、效果和变换那几行。点编号那一列不再选中图层，和 AE 一样；点类型图标会。效果控件的空白点了取消选中的效果，图层还选着。按住 Shift、Ctrl 点空白处各做什么，也和 AE 对过了，量到的写在 `docs/reference/ae/interaction/empty-places.md`。
 - **字偶间距选“视觉”时，字距和 AE 差不多了。**以前 BAE 当成“度量标准”排，比 AE 宽：“114,637位”80 号字，冬青黑体宽 45 像素，思源黑体宽 26 像素。现在按字形算，规律是在 AE 26.2.1 上量出来的。用了“视觉”的旧工程，文字会变窄。文本框里两端对齐的一行没有空格时（一个词、一串数字、纯汉字），字也会均匀拉开填满，和 AE 一样。
@@ -1253,7 +1254,7 @@
 
 ### 2026-12-04 更新安装包
 
-0.1.1 的下载包在 2026-12-04 换成了重新构建的版本，版本号仍是 0.1.1。新包用 2026-12-03 的开发版构建（`main` 提交 `54c6ac5a1`），另外修复了 Windows 上的冻结、H.264 精确裁片和软件解码回退（#880）。所以 12 月 4 日以后下载的 0.1.1 已经包含上面 0.2.0 一节里 12 月 3 日以前合入的改动。[发布页](https://github.com/FELIXDAD/betterAfterEffects/releases/tag/v0.1.1)
+0.1.1 的下载包在 2026-12-04 换成了重新构建的版本，版本号仍是 0.1.1。新包用 2026-12-03 的开发版构建（`main` 提交 `54c6ac5a1`），另外修复了 Windows 上的冻结、H.264 精确裁片和软件解码回退（#880）。所以 12 月 4 日以后下载的 0.1.1 已经包含上面 0.2.0 一节里 12 月 3 日以前合入的改动。[发布页](https://github.com/FELIXDAD/BetterEffects/releases/tag/v0.1.1)
 
 ## [0.1.0] - 2026-11-27
 
@@ -1303,8 +1304,8 @@
 - 中文 Windows 上 Alt+Shift+P 会被输入法切换热键截走；可以点秒表或关键帧导航器来打关键帧。
 - 详见发布说明的"已知限制"一节。
 
-[0.2.1]: https://github.com/FELIXDAD/betterAfterEffects/releases/tag/v0.2.1
-[0.2.0]: https://github.com/FELIXDAD/betterAfterEffects/releases/tag/v0.2.0
-[0.1.1]: https://github.com/FELIXDAD/betterAfterEffects/releases/tag/v0.1.1
-[0.1.0]: https://github.com/FELIXDAD/betterAfterEffects/releases/tag/v0.1.0
-[0.0.1]: https://github.com/FELIXDAD/betterAfterEffects/releases/tag/v0.0.1
+[0.2.1]: https://github.com/FELIXDAD/BetterEffects/releases/tag/v0.2.1
+[0.2.0]: https://github.com/FELIXDAD/BetterEffects/releases/tag/v0.2.0
+[0.1.1]: https://github.com/FELIXDAD/BetterEffects/releases/tag/v0.1.1
+[0.1.0]: https://github.com/FELIXDAD/BetterEffects/releases/tag/v0.1.0
+[0.0.1]: https://github.com/FELIXDAD/BetterEffects/releases/tag/v0.0.1

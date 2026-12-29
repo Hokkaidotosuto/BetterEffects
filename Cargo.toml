@@ -1,4 +1,4 @@
-# BAE (betterAfterEffects) Cargo workspace.
+# BAE (BetterEffects) Cargo workspace.
 #
 # This is a *virtual* workspace: there is no root package. Every crate lives in
 # `apps/*`, `crates/*`, `services/*`, `xtask` or `tools/*`, and new crates under
@@ -36,7 +36,7 @@ version = "0.2.5"
 edition = "2024"
 rust-version = "1.100"
 license = "Apache-2.0"
-repository = "https://github.com/FELIXDAD/betterAfterEffects"
+repository = "https://github.com/FELIXDAD/BetterEffects"
 publish = false
 
 [workspace.lints.cargo]
