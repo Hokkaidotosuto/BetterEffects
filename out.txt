@@ -1,0 +1,140 @@
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 1.21s
+######## before at 565 s
+27
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 69.44s
+######## after at 650 s
+27
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 67.88s
+8c8
+< EVEN app hevc-open-gop.mp4: ffmpeg 320x180 30 at Some(FrameRate { num: 30, den: 1 }): ["271049daa09df781 errors 0", "eb41c0789fde6ebd errors 0"], other after a jump: [19, 18, 17, 9, 19, 18, 17, 9]
+---
+> EVEN app hevc-open-gop.mp4: ffmpeg 320x180 30 at Some(FrameRate { num: 30, den: 1 }): ["271049daa09df781 errors 0", "7ad6cc93a5cfba92 errors 0"], other after a jump: []
+14c14
+< EVEN app hevc10-open-gop.mp4: ffmpeg 320x180 30 at Some(FrameRate { num: 30, den: 1 }): ["e6ec638b1110b0c1 errors 0", "752bea9d9799ffcc errors 0"], other after a jump: [19, 18, 17, 9, 19, 18, 17, 9]
+---
+> EVEN app hevc10-open-gop.mp4: ffmpeg 320x180 30 at Some(FrameRate { num: 30, den: 1 }): ["e6ec638b1110b0c1 errors 0", "fe4103538d851db6 errors 0"], other after a jump: []
+16c16
+< EVEN app late-picture.mkv: ffmpeg 64x36 54 at Some(FrameRate { num: 25, den: 1 }): ["b947421e37e6729f errors 14", "3ad719bf8859f341 errors 15"], other after a jump: []
+---
+> EVEN app late-picture.mkv: ffmpeg 64x36 54 at Some(FrameRate { num: 25, den: 1 }): ["eb10ee0326d3e20a errors 0", "b8f8df0151a797fb errors 0"], other after a jump: []
+24,25c24,25
+< EVEN app m-no-edits.mp4: mediafoundation 320x180 72 at Some(FrameRate { num: 24000, den: 1001 }): ["30e20a4311fd726f errors 0", "9f82fe6ae5978c10 errors 0"], other after a jump: [71, 70, 69, 68, 67, 66, 65, 64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50, 49, 48, 47, 46, 45, 44, 43, 42, 41, 40, 39, 38, 37, 36, 35, 34, 33, 32, 31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13]
+< EVEN app pieces.mp4: mediafoundation 64x36 40 at Some(FrameRate { num: 25, den: 1 }): ["b947421e37e6729f errors 0", "8f1e35c7c717b94a errors 43"], other after a jump: []
+---
+> EVEN app m-no-edits.mp4: mediafoundation 320x180 72 at Some(FrameRate { num: 24000, den: 1001 }): ["30e20a4311fd726f errors 0", "7f1cf1a0d944ba44 errors 0"], other after a jump: []
+> EVEN app pieces.mp4: mediafoundation 64x36 40 at Some(FrameRate { num: 25, den: 1 }): ["b947421e37e6729f errors 0", "df0bd3256a4a9e8b errors 0"], other after a jump: []
+at 733 s
+== uneven at 733 s
+parts.mp4: 100 pictures, 100 frames at Some(FrameRate { num: 30, den: 1 })
+parts-b.mp4: 100 pictures, 100 frames at Some(FrameRate { num: 30, den: 1 })
+test each_frame_shows_its_picture_or_the_one_before has been running for over 60 seconds
+test the_decoder_component_does_the_same has been running for over 60 seconds
+parts.mp4: 100 pictures, 10 frames at Some(FrameRate { num: 30, den: 1 })
+thread 'each_frame_shows_its_picture_or_the_one_before' (3868) panicked at crates\bae-media\tests\uneven_movies.rs:114:5:
+parts-b.mp4, jumps: 1 of 200 are wrong: 99: none for 99 (cannot decode D:\a\BetterEffects\BetterEffects\crates\bae-media\tests/fixtures/uneven\parts-b.mp4: end of video before frame 99) ... 99: none for 99 (cannot decode D:\a\BetterEffects\BetterEffects\crates\bae-media\tests/fixtures/uneven\parts-b.mp4: end of video before frame 99)
+test each_frame_shows_its_picture_or_the_one_before ... FAILED
+parts-b.mp4: 100 pictures, 100 frames at Some(FrameRate { num: 30, den: 1 })
+test the_decoder_component_does_the_same ... ok
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 103.91s
+error: test failed, to rerun pass `-p bae-media --test uneven_movies`
+== lib at 839 s
+test result: ok. 219 passed; 0 failed; 8 ignored; 0 measured; 0 filtered out; finished in 23.44s
+== fragments at 881 s
+made 10
+FRAG a-plain.mp4: 250 at FrameRate { num: 25, den: 1 }, start 0, Even, keys [0, 50, 100, 150, 200]
+FRAG a-plain.mp4: from the start: 0 of 250 are not right; 
+FRAG a-plain.mp4: jumps, one decoder: 60 ok; 10 ok; 49 ok; 50 ok; 51 ok; 99 ok; 100 ok; 101 ok; 125 ok; 199 ok; 249 ok; 120 ok; 30 ok; 0 ok; 1 ok; 2 ok; 200 ok
+FRAG a-plain.mp4: jumps, a new decoder for each: 60 ok; 10 ok; 49 ok; 50 ok; 51 ok; 99 ok; 100 ok; 101 ok; 125 ok; 199 ok; 249 ok; 120 ok
+FRAG a-plain.mp4: address: characteristics Some(86), length Some(100000000)
+FRAG a-plain.mp4: address: 2000: 2000 ms (5); 5000: 4000 ms (4); 1960: 0 ms (4); 2040: 2000 ms (4); 4000: 4000 ms (4); 4080: 4000 ms (4); 8000: 8000 ms (4); 9900: 8000 ms (4); 3000: 2000 ms (4); 1000: 0 ms (4); 40: 0 ms (4); 0: 0 ms (4)
+FRAG a-plain.mp4: stream: characteristics Some(86), length Some(100000000)
+FRAG a-plain.mp4: stream: 2000: 2000 ms (5); 5000: 4000 ms (4); 1960: 0 ms (4); 2040: 2000 ms (4); 4000: 4000 ms (4); 4080: 4000 ms (4); 8000: 8000 ms (4); 9900: 8000 ms (4); 3000: 2000 ms (4); 1000: 0 ms (4); 40: 0 ms (4); 0: 0 ms (4)
+FRAG b-obs.mp4: 250 at FrameRate { num: 25, den: 1 }, start 0, Unknown, keys []
+FRAG b-obs.mp4: from the start: 0 of 250 are not right; 
+FRAG b-obs.mp4: jumps, one decoder: 60 ok; 10 ok; 49 ok; 50 ok; 51 ok; 99 ok; 100 ok; 101 ok; 125 ok; 199 ok; 249 ok; 120 ok; 30 ok; 0 ok; 1 ok; 2 ok; 200 ok
+FRAG b-obs.mp4: jumps, a new decoder for each: 60 ok; 10 ok; 49 ok; 50 ok; 51 ok; 99 ok; 100 ok; 101 ok; 125 ok; 199 ok; 249 ok; 120 ok
+FRAG b-obs.mp4: address: characteristics Some(86), length None
+FRAG b-obs.mp4: address: 2000: 0 ms (6); 5000: 4000 ms (5); 1960: 0 ms (5); 2040: 0 ms (5); 4000: 2000 ms (4); 4080: 4000 ms (4); 8000: 6000 ms (4); 9900: 8000 ms (4); 3000: 2000 ms (5); 1000: 0 ms (5); 40: 0 ms (5); 0: 0 ms (5)
+FRAG b-obs.mp4: stream: characteristics Some(86), length None
+FRAG b-obs.mp4: stream: 2000: 0 ms (5); 5000: 4000 ms (4); 1960: 0 ms (5); 2040: 0 ms (5); 4000: 2000 ms (4); 4080: 4000 ms (4); 8000: 6000 ms (4); 9900: 8000 ms (4); 3000: 2000 ms (4); 1000: 0 ms (5); 40: 0 ms (5); 0: 0 ms (5)
+FRAG c-obs-no-b.mp4: 250 at FrameRate { num: 25, den: 1 }, start 0, Unknown, keys []
+FRAG c-obs-no-b.mp4: from the start: 0 of 250 are not right; 
+FRAG c-obs-no-b.mp4: jumps, one decoder: 60 ok; 10 ok; 49 ok; 50 ok; 51 ok; 99 ok; 100 ok; 101 ok; 125 ok; 199 ok; 249 ok; 120 ok; 30 ok; 0 ok; 1 ok; 2 ok; 200 ok
+FRAG c-obs-no-b.mp4: jumps, a new decoder for each: 60 ok; 10 ok; 49 ok; 50 ok; 51 ok; 99 ok; 100 ok; 101 ok; 125 ok; 199 ok; 249 ok; 120 ok
+FRAG c-obs-no-b.mp4: address: characteristics Some(86), length None
+FRAG c-obs-no-b.mp4: address: 2000: 0 ms (6); 5000: 4000 ms (4); 1960: 0 ms (4); 2040: 2000 ms (4); 4000: 4000 ms (4); 4080: 4000 ms (4); 8000: 6000 ms (3); 9900: 8000 ms (4); 3000: 2000 ms (4); 1000: 0 ms (4); 40: 0 ms (4); 0: 0 ms (5)
+FRAG c-obs-no-b.mp4: stream: characteristics Some(86), length None
+FRAG c-obs-no-b.mp4: stream: 2000: 0 ms (5); 5000: 4000 ms (4); 1960: 0 ms (4); 2040: 2000 ms (4); 4000: 4000 ms (4); 4080: 4000 ms (4); 8000: 6000 ms (4); 9900: 8000 ms (4); 3000: 2000 ms (4); 1000: 0 ms (4); 40: 0 ms (5); 0: 0 ms (5)
+FRAG d-obs-broken-off.mp4: 250 at FrameRate { num: 25, den: 1 }, start 0, Unknown, keys []
+FRAG d-obs-broken-off.mp4: from the start: 0 of 250 are not right; 
+FRAG d-obs-broken-off.mp4: jumps, one decoder: 60 ok; 10 ok; 49 ok; 50 ok; 51 ok; 99 ok; 100 ok; 101 ok; 125 ok; 199 ok; 249 ok; 120 ok; 30 ok; 0 ok; 1 ok; 2 ok; 200 ok
+FRAG d-obs-broken-off.mp4: jumps, a new decoder for each: 60 ok; 10 ok; 49 ok; 50 ok; 51 ok; 99 ok; 100 ok; 101 ok; 125 ok; 199 ok; 249 ok; 120 ok
+FRAG d-obs-broken-off.mp4: address: characteristics Some(86), length None
+FRAG d-obs-broken-off.mp4: address: 2000: 0 ms (5); 5000: 4000 ms (4); 1960: 0 ms (5); 2040: 0 ms (5); 4000: 2000 ms (4); 4080: 4000 ms (4); 8000: 6000 ms (4); 9900: 8000 ms (4); 3000: 2000 ms (4); 1000: 0 ms (5); 40: 0 ms (5); 0: 0 ms (5)
+FRAG d-obs-broken-off.mp4: stream: characteristics Some(86), length None
+FRAG d-obs-broken-off.mp4: stream: 2000: 0 ms (6); 5000: 4000 ms (4); 1960: 0 ms (5); 2040: 0 ms (5); 4000: 2000 ms (4); 4080: 4000 ms (4); 8000: 6000 ms (4); 9900: 8000 ms (4); 3000: 2000 ms (4); 1000: 0 ms (4); 40: 0 ms (5); 0: 0 ms (5)
+FRAG e-base-moof.mp4: 250 at FrameRate { num: 25, den: 1 }, start 0, Unknown, keys []
+FRAG e-base-moof.mp4: from the start: 0 of 250 are not right; 
+FRAG e-base-moof.mp4: jumps, one decoder: 60 ok; 10 ok; 49 ok; 50 ok; 51 ok; 99 ok; 100 ok; 101 ok; 125 ok; 199 ok; 249 ok; 120 ok; 30 ok; 0 ok; 1 ok; 2 ok; 200 ok
+FRAG e-base-moof.mp4: jumps, a new decoder for each: 60 ok; 10 ok; 49 ok; 50 ok; 51 ok; 99 ok; 100 ok; 101 ok; 125 ok; 199 ok; 249 ERR cannot decode ..: end of video before frame 249; 120 ok
+FRAG e-base-moof.mp4: address: characteristics Some(86), length None
+FRAG e-base-moof.mp4: address: 2000: 80 ms (6); 5000: 4080 ms (4); 1960: 80 ms (5); 2040: 80 ms (4); 4000: 2080 ms (4); 4080: 4080 ms (4); 8000: 6080 ms (4); 9900: 8080 ms (4); 3000: 2080 ms (4); 1000: 80 ms (5); 40: 80 ms (5); 0: 80 ms (4)
+FRAG e-base-moof.mp4: stream: characteristics Some(86), length None
+FRAG e-base-moof.mp4: stream: 2000: 80 ms (5); 5000: 4080 ms (4); 1960: 80 ms (5); 2040: 80 ms (5); 4000: 2080 ms (4); 4080: 4080 ms (4); 8000: 6080 ms (4); 9900: 8080 ms (4); 3000: 2080 ms (4); 1000: 80 ms (5); 40: 80 ms (5); 0: 80 ms (5)
+FRAG f-first-in-header.mp4: 250 at FrameRate { num: 25, den: 1 }, start 214062, Unknown, keys []
+FRAG f-first-in-header.mp4: from the start: 0 of 250 are not right; 
+FRAG f-first-in-header.mp4: jumps, one decoder: 60 ok; 10 ok; 49 ok; 50 ok; 51 ok; 99 ok; 100 ok; 101 ok; 125 ok; 199 ok; 249 ok; 120 ok; 30 ok; 0 ok; 1 ok; 2 ok; 200 ok
+FRAG f-first-in-header.mp4: jumps, a new decoder for each: 60 ok; 10 ok; 49 ok; 50 ok; 51 ok; 99 ok; 100 ok; 101 ok; 125 ok; 199 ok; 249 ok; 120 ok
+FRAG f-first-in-header.mp4: address: characteristics Some(86), length Some(20266666)
+FRAG f-first-in-header.mp4: address: 2000: 0 ms (5); 5000: position c00d36e5 The operation on the current offset is not permitted. (0); 1960: 0 ms (5); 2040: position c00d36e5 The operation on the current offset is not permitted. (0); 4000: position c00d36e5 The operation on the current offset is not permitted. (0); 4080: position c00d36e5 The operation on the current offset is not permitted. (0); 8000: position c00d36e5 The operation on the current offset is not permitted. (0); 9900: position c00d36e5 The operation on the current offset is not permitted. (0); 3000: position c00d36e5 The operation on the current offset is not permitted. (0); 1000: 0 ms (4); 40: 0 ms (3); 0: 0 ms (3)
+FRAG f-first-in-header.mp4: stream: characteristics Some(86), length Some(20266666)
+FRAG f-first-in-header.mp4: stream: 2000: 0 ms (5); 5000: position c00d36e5 The operation on the current offset is not permitted. (0); 1960: 0 ms (4); 2040: position c00d36e5 The operation on the current offset is not permitted. (0); 4000: position c00d36e5 The operation on the current offset is not permitted. (0); 4080: position c00d36e5 The operation on the current offset is not permitted. (0); 8000: position c00d36e5 The operation on the current offset is not permitted. (0); 9900: position c00d36e5 The operation on the current offset is not permitted. (0); 3000: position c00d36e5 The operation on the current offset is not permitted. (0); 1000: 0 ms (4); 40: 0 ms (4); 0: 0 ms (3)
+FRAG fragmented.mp4: 40 at FrameRate { num: 25, den: 1 }, start 214062, Unknown, keys []
+FRAG fragmented.mp4: from the start: 39 of 40 are not right; 1 SHOWS 0; 2 SHOWS 0; 3 SHOWS 0; 4 SHOWS 0; 5 SHOWS 0; 6 SHOWS 0
+FRAG fragmented.mp4: jumps, one decoder: 20 SHOWS 0; 10 SHOWS 0; 9 SHOWS 0; 10 SHOWS 0; 11 SHOWS 0; 19 SHOWS 0; 20 SHOWS 0; 21 SHOWS 0; 5 SHOWS 0; 39 SHOWS 255; 9 SHOWS 0; 0 ok; 30 SHOWS 255; 0 ok; 1 SHOWS 0; 2 SHOWS 0; 0 ok
+FRAG fragmented.mp4: jumps, a new decoder for each: 20 SHOWS 0; 10 SHOWS 0; 9 SHOWS 0; 10 SHOWS 0; 11 SHOWS 0; 19 SHOWS 0; 20 SHOWS 0; 21 SHOWS 0; 5 SHOWS 0; 39 SHOWS 255; 9 SHOWS 0; 0 ok
+FRAG fragmented.mp4: address: characteristics Some(86), length None
+FRAG fragmented.mp4: address: 2000: the end (11); 5000: the end (16); 1960: the end (16); 2040: the end (16); 4000: the end (16); 4080: the end (16); 8000: the end (2); 9900: the end (14); 3000: the end (16); 1000: 0 ms (4); 40: 0 ms (3); 0: 0 ms (3)
+FRAG fragmented.mp4: stream: characteristics Some(86), length None
+FRAG fragmented.mp4: stream: 2000: the end (18); 5000: the end (16); 1960: the end (16); 2040: the end (2); 4000: the end (13); 4080: the end (16); 8000: the end (15); 9900: the end (16); 3000: the end (2); 1000: 0 ms (4); 40: 0 ms (3); 0: 0 ms (3)
+FRAG g-sidx.mp4: 250 at FrameRate { num: 25, den: 1 }, start 0, Unknown, keys []
+FRAG g-sidx.mp4: from the start: 0 of 250 are not right; 
+FRAG g-sidx.mp4: jumps, one decoder: 60 ok; 10 ok; 49 ok; 50 ok; 51 ok; 99 ok; 100 ok; 101 ok; 125 ok; 199 ok; 249 ok; 120 ok; 30 ok; 0 ok; 1 ok; 2 ok; 200 ok
+FRAG g-sidx.mp4: jumps, a new decoder for each: 60 ok; 10 ok; 49 ok; 50 ok; 51 ok; 99 ok; 100 ok; 101 ok; 125 ok; 199 ok; 249 ok; 120 ok
+FRAG g-sidx.mp4: address: characteristics Some(86), length None
+FRAG g-sidx.mp4: address: 2000: 0 ms (6); 5000: 4000 ms (4); 1960: 0 ms (5); 2040: 0 ms (5); 4000: 2000 ms (4); 4080: 4000 ms (4); 8000: 6000 ms (4); 9900: 8000 ms (4); 3000: 2000 ms (4); 1000: 0 ms (5); 40: 0 ms (5); 0: 0 ms (5)
+FRAG g-sidx.mp4: stream: characteristics Some(86), length None
+FRAG g-sidx.mp4: stream: 2000: 0 ms (5); 5000: 4000 ms (4); 1960: 0 ms (5); 2040: 0 ms (5); 4000: 2000 ms (4); 4080: 4000 ms (4); 8000: 6000 ms (4); 9900: 8000 ms (4); 3000: 2000 ms (5); 1000: 0 ms (5); 40: 0 ms (5); 0: 0 ms (5)
+FRAG h-dash.mp4: 250 at FrameRate { num: 25, den: 1 }, start 0, Unknown, keys []
+FRAG h-dash.mp4: from the start: 0 of 250 are not right; 
+FRAG h-dash.mp4: jumps, one decoder: 60 ok; 10 ok; 49 ok; 50 ok; 51 ok; 99 ok; 100 ok; 101 ok; 125 ok; 199 ok; 249 ok; 120 ok; 30 ok; 0 ok; 1 ok; 2 ok; 200 ok
+FRAG h-dash.mp4: jumps, a new decoder for each: 60 ok; 10 ok; 49 ok; 50 ok; 51 ok; 99 ok; 100 ok; 101 ok; 125 ok; 199 ok; 249 ok; 120 ok
+FRAG h-dash.mp4: address: characteristics Some(86), length None
+FRAG h-dash.mp4: address: 2000: 0 ms (5); 5000: 4000 ms (4); 1960: 0 ms (5); 2040: 0 ms (5); 4000: 2000 ms (4); 4080: 4000 ms (4); 8000: 6000 ms (4); 9900: 8000 ms (4); 3000: 2000 ms (4); 1000: 0 ms (5); 40: 0 ms (6); 0: 0 ms (5)
+FRAG h-dash.mp4: stream: characteristics Some(86), length None
+FRAG h-dash.mp4: stream: 2000: 0 ms (6); 5000: 4000 ms (4); 1960: 0 ms (5); 2040: 0 ms (5); 4000: 2000 ms (5); 4080: 4000 ms (4); 8000: 6000 ms (4); 9900: 8000 ms (4); 3000: 2000 ms (4); 1000: 0 ms (5); 40: 0 ms (5); 0: 0 ms (5)
+FRAG i-browser.mp4: 250 at FrameRate { num: 25, den: 1 }, start 214062, Unknown, keys []
+FRAG i-browser.mp4: from the start: 0 of 250 are not right; 
+FRAG i-browser.mp4: jumps, one decoder: 60 ok; 10 ok; 49 ok; 50 ok; 51 ok; 99 ok; 100 ok; 101 ok; 125 ok; 199 ok; 249 ok; 120 ok; 30 ok; 0 ok; 1 ok; 2 ok; 200 ok
+FRAG i-browser.mp4: jumps, a new decoder for each: 60 ok; 10 ok; 49 ok; 50 ok; 51 ok; 99 ok; 100 ok; 101 ok; 125 ok; 199 ok; 249 ok; 120 ok
+FRAG i-browser.mp4: address: characteristics Some(86), length None
+FRAG i-browser.mp4: address: 2000: 0 ms (6); 5000: 4021 ms (6); 1960: 0 ms (5); 2040: 2021 ms (6); 4000: 2021 ms (6); 4080: 4021 ms (6); 8000: 6021 ms (5); 9900: 8021 ms (5); 3000: 2021 ms (6); 1000: 0 ms (5); 40: 0 ms (5); 0: 0 ms (5)
+FRAG i-browser.mp4: stream: characteristics Some(86), length None
+FRAG i-browser.mp4: stream: 2000: 0 ms (5); 5000: 4021 ms (6); 1960: 0 ms (5); 2040: 2021 ms (6); 4000: 2021 ms (6); 4080: 4021 ms (6); 8000: 6021 ms (5); 9900: 8021 ms (5); 3000: 2021 ms (6); 1000: 0 ms (5); 40: 0 ms (5); 0: 0 ms (4)
+FRAG j-one-fragment.mp4: 250 at FrameRate { num: 25, den: 1 }, start 214062, Unknown, keys []
+FRAG j-one-fragment.mp4: from the start: 0 of 250 are not right; 
+FRAG j-one-fragment.mp4: jumps, one decoder: 60 ok; 10 ok; 49 ok; 50 ok; 51 ok; 99 ok; 100 ok; 101 ok; 125 ok; 199 ok; 249 ok; 120 ok; 30 ok; 0 ok; 1 ok; 2 ok; 200 ok
+FRAG j-one-fragment.mp4: jumps, a new decoder for each: 60 ok; 10 ok; 49 ok; 50 ok; 51 ok; 99 ok; 100 ok; 101 ok; 125 ok; 199 ok; 249 ok; 120 ok
+FRAG j-one-fragment.mp4: address: characteristics Some(86), length None
+FRAG j-one-fragment.mp4: address: 2000: 0 ms (4); 5000: 0 ms (4); 1960: 0 ms (4); 2040: 0 ms (4); 4000: 0 ms (4); 4080: 0 ms (4); 8000: 0 ms (4); 9900: 0 ms (4); 3000: 0 ms (4); 1000: 0 ms (4); 40: 0 ms (4); 0: 0 ms (4)
+FRAG j-one-fragment.mp4: stream: characteristics Some(86), length None
+FRAG j-one-fragment.mp4: stream: 2000: 0 ms (4); 5000: 0 ms (4); 1960: 0 ms (4); 2040: 0 ms (4); 4000: 0 ms (4); 4080: 0 ms (4); 8000: 0 ms (4); 9900: 0 ms (4); 3000: 0 ms (4); 1000: 0 ms (4); 40: 0 ms (5); 0: 0 ms (4)
+FRAG pieces.mp4: 40 at FrameRate { num: 25, den: 1 }, start 214062, Unknown, keys []
+FRAG pieces.mp4: from the start: 39 of 40 are not right; 1 SHOWS 0; 2 SHOWS 0; 3 SHOWS 0; 4 SHOWS 0; 5 SHOWS 0; 6 SHOWS 0
+FRAG pieces.mp4: jumps, one decoder: 20 SHOWS 0; 10 SHOWS 0; 9 SHOWS 0; 10 SHOWS 0; 11 SHOWS 0; 19 SHOWS 0; 20 SHOWS 0; 21 SHOWS 0; 5 SHOWS 0; 39 SHOWS 255; 9 SHOWS 0; 0 ok; 30 SHOWS 255; 0 ok; 1 SHOWS 0; 2 SHOWS 0; 0 ok
+FRAG pieces.mp4: jumps, a new decoder for each: 20 SHOWS 0; 10 SHOWS 0; 9 SHOWS 0; 10 SHOWS 0; 11 SHOWS 0; 19 SHOWS 0; 20 SHOWS 0; 21 SHOWS 0; 5 SHOWS 0; 39 SHOWS 255; 9 SHOWS 0; 0 ok
+FRAG pieces.mp4: address: characteristics Some(86), length Some(5550000)
+FRAG pieces.mp4: address: 2000: position c00d36e5 The operation on the current offset is not permitted. (0); 5000: position c00d36e5 The operation on the current offset is not permitted. (0); 1960: position c00d36e5 The operation on the current offset is not permitted. (0); 2040: position c00d36e5 The operation on the current offset is not permitted. (0); 4000: position c00d36e5 The operation on the current offset is not permitted. (0); 4080: position c00d36e5 The operation on the current offset is not permitted. (0); 8000: position c00d36e5 The operation on the current offset is not permitted. (0); 9900: position c00d36e5 The operation on the current offset is not permitted. (0); 3000: position c00d36e5 The operation on the current offset is not permitted. (0); 1000: position c00d36e5 The operation on the current offset is not permitted. (0); 40: 0 ms (5); 0: 0 ms (3)
+FRAG pieces.mp4: stream: characteristics Some(86), length Some(5550000)
+FRAG pieces.mp4: stream: 2000: position c00d36e5 The operation on the current offset is not permitted. (0); 5000: position c00d36e5 The operation on the current offset is not permitted. (0); 1960: position c00d36e5 The operation on the current offset is not permitted. (0); 2040: position c00d36e5 The operation on the current offset is not permitted. (0); 4000: position c00d36e5 The operation on the current offset is not permitted. (0); 4080: position c00d36e5 The operation on the current offset is not permitted. (0); 8000: position c00d36e5 The operation on the current offset is not permitted. (0); 9900: position c00d36e5 The operation on the current offset is not permitted. (0); 3000: position c00d36e5 The operation on the current offset is not permitted. (0); 1000: position c00d36e5 The operation on the current offset is not permitted. (0); 40: 0 ms (5); 0: 0 ms (3)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 227 filtered out; finished in 16.92s
