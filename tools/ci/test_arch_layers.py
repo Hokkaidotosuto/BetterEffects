@@ -30,28 +30,25 @@ def metadata(packages: dict[str, list[dict]]) -> dict:
 
 
 class LayerTable(unittest.TestCase):
-    def test_table_has_46_unique_packages_across_layers_0_to_5(self):
+    def test_table_has_45_unique_packages_across_layers_0_to_5(self):
         self.assertEqual(set(LAYER_GROUPS), {0, 1, 2, 3, 4, 5})
-        self.assertEqual({k: len(v) for k, v in LAYER_GROUPS.items()}, {0: 7, 1: 4, 2: 10, 3: 19, 4: 4, 5: 2})
+        self.assertEqual({k: len(v) for k, v in LAYER_GROUPS.items()}, {0: 7, 1: 4, 2: 9, 3: 19, 4: 4, 5: 2})
         raw_count = sum(len(v) for v in LAYER_GROUPS.values())
-        self.assertEqual(raw_count, 46)
-        self.assertEqual(len(LAYERS), 46)
+        self.assertEqual(raw_count, 45)
+        self.assertEqual(len(LAYERS), 45)
         self.assertEqual(EXCLUDED, {"xtask", "bae-dep-probe"})
         self.assertTrue(EXCLUDED.isdisjoint(LAYERS))
 
-    def test_recent_crates_and_allowlist(self):
+    def test_recent_crates_and_empty_allowlist(self):
         expected = {
             "bae-catalog": 0, "bae-delta": 0, "bae-update": 1,
+            "bae-motion": 3,
             "bae-host": 3, "bae-import": 3, "bae-track": 3, "bae-market": 3,
-            "bae-render-queue": 3,
             "bae-ui-market": 4, "bae-shell": 5,
         }
         for name, layer in expected.items():
             self.assertEqual(LAYERS[name], layer, name)
-        self.assertEqual(len(ALLOWLIST), 5)
-        for src, dst in ALLOWLIST:
-            self.assertEqual(src, "bae-motion")
-            self.assertEqual((LAYERS[src], LAYERS[dst]), (2, 3))
+        self.assertEqual(ALLOWLIST, frozenset())
 
 
 class NormalDeps(unittest.TestCase):
@@ -96,7 +93,7 @@ class Crossings(unittest.TestCase):
         self.assertEqual(res["known"], [])
         self.assertEqual(res["new"], [])
 
-    def test_upward_and_allowlist_classification(self):
+    def test_upward_crossings_with_empty_default_allowlist(self):
         deps = {
             "bae-app": {"bae-model"},
             "bae-model": {"bae-render"},
@@ -111,13 +108,12 @@ class Crossings(unittest.TestCase):
             "bae-render": set(),
         }
         res = audit(deps)
-        self.assertEqual(set(res["known"]), ALLOWLIST)
+        self.assertEqual(res["known"], [])
         self.assertEqual(
             res["new"],
             [
                 ("bae-app", "bae-model"),
                 ("bae-model", "bae-render"),
-                ("bae-motion", "bae-gpu"),
                 ("bae-prefs", "bae-render"),
             ],
         )
@@ -175,24 +171,19 @@ class IndirectGpu(unittest.TestCase):
         self.assertEqual(res["gpu_paths"], [])
 
     def test_allowlisted_edge_still_traverses_for_gpu_info(self):
+        allowlisted = frozenset({("bae-prefs", "bae-render")})
         deps = {
-            "bae-motion": {"bae-interop-ae"},
-            "bae-interop-ae": {"bae-color"},
-            "bae-color": {"bae-media"},
-            "bae-media": {"bae-gpu"},
-            "bae-gpu": set(),
+            "bae-prefs": {"bae-render"},
             "bae-render": {"bae-gpu"},
+            "bae-gpu": set(),
         }
-        res = audit(deps)
-        self.assertEqual(res["known"], [("bae-motion", "bae-interop-ae")])
+        res = audit(deps, allowlist=allowlisted)
+        self.assertEqual(res["known"], [("bae-prefs", "bae-render")])
         self.assertEqual(res["new"], [])
-        self.assertEqual(
-            res["gpu_paths"],
-            [["bae-motion", "bae-interop-ae", "bae-color", "bae-media", "bae-gpu"]],
-        )
+        self.assertEqual(res["gpu_paths"], [["bae-prefs", "bae-render", "bae-gpu"]])
         report = format_report(res)
         self.assertIn(
-            "bae-motion (L2): bae-motion -> bae-interop-ae -> bae-color -> bae-media -> bae-gpu",
+            "bae-prefs (L2): bae-prefs -> bae-render -> bae-gpu",
             report,
         )
 

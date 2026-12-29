@@ -16,20 +16,20 @@ from pathlib import Path
 LAYER_GROUPS: dict[int, tuple[str, ...]] = {
     0: ("bae-app", "bae-platform", "bae-i18n", "bae-ipc", "bae-plugin-sdk", "bae-catalog", "bae-delta"),
     1: ("bae-model", "bae-anim", "bae-sync", "bae-update"),
-    2: ("bae-motion", "bae-prefs", "bae-actions", "bae-vision", "bae-package",
+    2: ("bae-prefs", "bae-actions", "bae-vision", "bae-package",
         "bae-interop-psd", "bae-aex-host", "bae-aex-runner", "bae-agent", "bae-hub"),
     3: ("bae-gpu", "bae-media", "bae-color", "bae-render", "bae-vector", "bae-text",
         "bae-effects", "bae-interop-ae", "bae-interop-ai", "bae-extendscript", "bae-script",
         "bae-plugin", "bae-aex", "bae-cep", "bae-host", "bae-import", "bae-track", "bae-market",
-        "bae-render-queue"),
+        "bae-motion"),
     4: ("bae-ui", "bae-ui-motion", "bae-ui-collab", "bae-ui-market"),
     5: ("bae", "bae-shell"),
 }
 LAYERS: dict[str, int] = {pkg: layer for layer, pkgs in LAYER_GROUPS.items() for pkg in pkgs}
 EXCLUDED: frozenset[str] = frozenset({"xtask", "bae-dep-probe"})
-ALLOWLIST = frozenset(
-    ("bae-motion", d) for d in ("bae-color", "bae-interop-ae", "bae-interop-ai", "bae-text", "bae-vector")
-)
+# Deliberately empty: add a (dependent, dependency) pair here only for a measured exception,
+# with the reason written beside it.
+ALLOWLIST: frozenset[tuple[str, str]] = frozenset()
 GPU_CRATE = "bae-gpu"
 
 
