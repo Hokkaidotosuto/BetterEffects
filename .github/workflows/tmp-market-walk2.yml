@@ -1,0 +1,26 @@
+name: tmp market walk again
+on: { push: { branches: ['tmp/market-walk2'] } }
+permissions: { contents: read, actions: read }
+env: { CARGO_TERM_COLOR: never, CARGO_INCREMENTAL: 0, CARGO_PROFILE_RELEASE_LTO: 'off', CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16' }
+jobs:
+  walk:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - shell: bash
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: mkdir -p target/dist && gh run download 52462237784 --repo ${{ github.repository }} -n bae-x86_64-pc-windows-msvc -D target/dist && find target/dist -name '*.zip'
+      - shell: pwsh
+        run: |
+          $zip = (Get-ChildItem target/dist -Recurse -Filter 'BAE-*-x86_64-windows.zip')[0].FullName
+          Expand-Archive -LiteralPath $zip -DestinationPath program
+          Get-ChildItem program/market -Recurse | Measure-Object -Property Length -Sum | Format-List Count, Sum
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          pip install pillow comtypes --quiet
+          New-Item -ItemType Directory -Force out | Out-Null
+          python tools/windows/run_all.py program/bae.exe out plugin_market
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: walk, path: "out/**/*.png\nout/**/*.txt", retention-days: 5 }
