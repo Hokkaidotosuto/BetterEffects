@@ -1,0 +1,16 @@
+# <parts> | <what cargo test gets>   parts: l Linux, a/b the two Windows machines, m Mac
+l a m | -p bae-prefs -p bae-platform -p bae-update -p bae-host -p bae-catalog -p bae-actions -p bae-ipc
+l a m | -p bae-market -p bae-ui-market
+l a m | -p xtask -- market dist
+l a m | -p bae-interop-ae
+l a m | -p bae-script
+l a m | -p bae-media
+l | -p bae-plugin --lib --test market_effects --features bae-gpu/vulkan
+a m | -p bae-plugin --lib --test market_effects --test native
+b m | -p bae-aex-host --lib -- ipc scan
+b m | -p bae-aex --lib
+b | -p bae-aex-runner
+b m | -p bae-render --test fbx
+b m | -p bae-ui --lib
+b m | -p bae-ui-motion --lib -- ae_templates shortcuts render_queue every_ demo menus ae_import
+b m | -p bae-shell --lib -- ae_import import_from_ae about recent i18n menus startup home every_ settings
