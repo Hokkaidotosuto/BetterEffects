@@ -1,0 +1,6 @@
+2026-12-29T06:44:03.496523Z  INFO bae_shell::startup: BAE 0.2.5 (x86_64-windows, release)
+2026-12-29T06:44:03.515577Z  INFO bae_aex: AE plug-ins: 0 effects
+2026-12-29T06:44:03.843791Z  WARN bae_ui_motion::session: Audio output unavailable error=Audio output device unavailable
+2026-12-29T06:44:04.394181Z  INFO bae_gpu::context: GPU device created adapter=Microsoft Basic Render Driver backend=Dx12 device_type=Cpu driver=10.0.26100.33648
+2026-12-29T06:44:05.147733Z  INFO bae_ui::theme: UI fonts: Segoe UI, Microsoft YaHei UI, Yu Gothic UI, Malgun Gothic, Segoe UI Symbol, Segoe UI, Microsoft YaHei UI (1633.7 ms)
+smoke test passed: 30 frames 1280×720 offscreen in 13130.2 ms (437.67 ms/frame) on Microsoft Basic Render Driver (D3D12, software)
