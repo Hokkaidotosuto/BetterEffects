@@ -1,0 +1,117 @@
+of b33bf46c44d4ec6535754c87e767ac4801dc31e3
+runner 0
+== -p bae-ipc
+exit 0
+test tests::plugin_stdout_stays_out_of_protocol ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+== -p bae-aex-host --lib ipc
+exit 0
+test ipc::ending_tests::how_a_runner_ended_is_named ... ok
+test ipc::ending_tests::runner_lines_are_logged_by_what_they_say ... ok
+test ipc::patience_tests::a_frame_is_waited_for_while_the_runner_works_on_it ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 84 filtered out; finished in 0.00s
+== -p bae-plugin --test native
+exit 0
+test a_missing_library_fails_the_load_with_a_clear_message ... ok
+test c_example_loads_and_renders_in_process ... ok
+test a_0_1_pre_release_plugin_runs_on_the_1_0_host ... ok
+test native_and_script_entries_share_the_running_app_and_replace_together ... ok
+test an_8_bit_input_renders_into_a_working_image ... ok
+test a_crashing_effect_passes_its_input_through_on_the_gpu ... ok
+test the_cpu_node_matches_the_reference_on_the_gpu ... ok
+test the_rust_sdk_turns_panics_into_errors ... ok
+test user_plugins_run_out_of_process_unless_trusted ... ok
+test the_listing_copy_must_match_define_params ... ok
+test crashes_and_hard_errors_never_reach_the_host ... ok
+test rust_example_renders_out_of_process ... ok
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.07s
+== -p bae-aex-runner
+exit 0
+test aegp::camera::tests::a_2d_layer_has_no_default_camera ... ok
+test aegp::camera::tests::the_effect_sees_the_active_camera ... ok
+bae-aex-runner: refused a call from the plug-in (aegp/comp.rs:419, error 6)
+test aegp::comp::tests::a_render_asks_its_comp ... ok
+bae-aex-runner: suite AEGP Comp Suite v18
+test aegp::camera::tests::the_default_camera_the_comp_keeps ... ok
+test aegp::comp::tests::tables_follow_each_version ... ok
+test aegp::camera::tests::a_camera_bae_did_not_speak_of ... ok
+bae-aex-runner: suite AEGP Hash Suite v1
+test aegp::composite::tests::worlds_are_copied_and_cleared ... bae-aex-runner: refused a call from the plug-in (aegp/hash.rs:48, error 3)ok
+test aegp::hash::tests::a_hash_is_of_everything_mixed_in ... ok
+bae-aex-runner: suite AEGP Iterate Suite v2
+test aegp::iterate::tests::everything_is_done_once ... ok
+bae-aex-runner: refused a call from the plug-in (aegp/dynamic.rs:337, error 3)
+test aegp::dynamic::tests::a_layer_tree_is_walked_and_a_missing_one_asked_for ... ok
+test aegp::keyframes::tests::keys_cost ... ignored, a measurement
+bae-aex-runner: it asks for an expression of a layer's at other times than the frame's
+test aegp::keyframes::tests::a_layers_expression_is_told ... ok
+bae-aex-runner: refused a call from the plug-in (ops/function.rs:250, error 3)
+test aegp::keyframes::tests::a_layers_keyframes_are_told ... ok
+bae-aex-runner: suite AEGP Item Suite v14
+test aegp::keyframes::tests::a_parameters_keyframes_are_told ... ok
+test aegp::layers::tests::a_nested_comp_is_walked_into ... ok
+bae-aex-runner: suite AEGP Stream Suite v11
+test aegp::layers::tests::frame_layers_answer_from_what_bae_sent ... ok
+bae-aex-runner: BAE does not give stream 11 (Zoom) of layer 5 in idle time yet
+test aegp::math::tests::matrices_of_the_plane_are_widened ... ok
+test aegp::math::tests::matrices_come_apart_as_in_after_effects ... ok
+test aegp::layers::tests::idle_layer_streams_go_through_bae ... ok
+test aegp::layers::tests::idle_layers_are_made_read_and_changed_through_bae ... ok
+test aegp::places::tests::a_3d_layer_is_also_somewhere_in_2d ... ok
+test aegp::places::tests::a_camera_keeps_looking_at_its_point_of_interest ... ok
+test aegp::places::tests::a_frame_rendered_ahead_says_nothing_old ... ok
+bae-aex-runner: it asks for a moving layer's transform at other times than the frame's
+test aegp::places::tests::an_orientation_turns_as_a_whole ... ok
+test aegp::places::tests::a_layer_is_where_its_parent_has_turned_it ... ok
+bae-aex-runner: refused a call from the plug-in (aegp/profiles.rs:147, error 3)
+test aegp::profiles::tests::handles_are_disposed_of_once ... ok
+bae-aex-runner: refused a call from the plug-in (aegp/project.rs:58, error 3)
+test aegp::profiles::tests::a_profile_and_back ... ok
+bae-aex-runner: refused a call from the plug-in (aegp/project.rs:130, error 3)
+test aegp::project::tests::one_project ... ok
+test aegp::project::tests::the_items_of_a_frame ... ok
+bae-aex-runner: refused a call from the plug-in (aegp/project.rs:85, error 3)
+test aegp::project::tests::where_the_project_is ... ok
+test aegp::render::tests::dialog_checks_out_upstream_pixels_by_comp_time_in_both_suites ... ok
+test aegp::render::tests::dialog_stream_edits_are_limited_to_interactions_and_mark_changes ... ok
+test aegp::preferences::tests::a_file_has_what_was_kept ... ok
+test aegp::script::tests::idle_hooks_run_scripts_through_bae ... ok
+test aegp::render::tests::layer_renders_are_noted_then_given ... ok
+bae-aex-runner: refused a call from the plug-in (aegp/script.rs:413, error 1)
+test aegp::streams::tests::a_layer_moves_with_its_transform_animated ... ok
+test aegp::script::tests::scripts_run_in_commands_that_are_not_of_a_frame ... ok
+bae-aex-runner: refused a call from the plug-in (aegp/streams.rs:1380, error 3)
+test aegp::streams::tests::a_points_depth_is_in_full_pixels ... ok
+bae-aex-runner: refused a call from the plug-in (aegp/streams.rs:1052, error 3)
+test aegp::streams::tests::arbitrary_data_and_values_left_unfilled ... ok
+test aegp::streams::tests::layer_streams_read_what_bae_sent ... ok
+test aegp::streams::tests::layers_have_the_streams_of_ae ... ok
+test aegp::streams::tests::masks_and_outlines ... ok
+bae-aex-runner: refused a call from the plug-in (aegp/streams.rs:1522, error 3)
+test aegp::streams::tests::parameters_at_other_times ... ok
+test aegp::streams::tests::streams_bae_does_not_send_are_answered ... ok
+test aegp::tests::compute_cache_computes_once_per_key ... okbae-aex-runner: discover: 
+AEGP Layer Suite v15/11 #0 AEGP_GetCompNumLayers
+test aegp::tests::discover_mode_zeroes_outputs_and_names_the_call ... bae-aex-runner: suite AEGP Effect Suite vok
+1
+test aegp::tests::gaps_are_named ... bae-aex-runner: suite ok
+PF AE App Suite v6
+test aegp::tests::every_version_has_the_functions_in_its_slots ... ok
+== -p bae-render --test fbx
+exit 0
+test clips_bones_and_shape_keys_move_it ... ok
+test a_quick_look_tells_the_same ... ok
+test fbx_and_gltf_move_alike ... ok
+test materials_pictures_and_colours ... ok
+test units_and_axes_are_the_files_own ... ok
+test the_models_are_drawn ... ok
+test a_broken_file_is_only_an_error ... ok
+test the_graphics_card_bends_as_computed ... ok
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.31s
+== -p bae-platform --lib links
+exit 0
+test links::tests::an_issue_begins_with_its_text ... ok
+test links::tests::the_front_page_has_the_same_links ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 52 filtered out; finished in 0.00s
+clippy 0
