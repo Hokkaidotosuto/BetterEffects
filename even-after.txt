@@ -1,0 +1,135 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.56s
+     Running tests\zz_even.rs (target\debug\build\bae-media/56dc7cd8425cc080\out\zz_even-56dc7cd8425cc080.exe)
+
+running 2 tests
+test even_as_the_app ... EVEN app fragmented.mp4: mediafoundation 64x36 40 at Some(FrameRate { num: 25, den: 1 }): ["b947421e37e6729f errors 0", "df0bd3256a4a9e8b errors 0"]
+EVEN app h264-192x128.mp4: mediafoundation 192x128 48 at Some(FrameRate { num: 30000, den: 1001 }): ["afc23db7babd2547 errors 0", "63b1a9fc1dceaabe errors 0"]
+[CUDA @ 000002059005d9c0] Cannot load nvcuda.dll
+[CUDA @ 000002059005d9c0] Could not dynamically load CUDA
+EVEN app h264-422-10-rows.mp4: ffmpeg 128x64 3 at Some(FrameRate { num: 25, den: 1 }): ["b18a10bb6584293d errors 0", "c873638bd64116f5 errors 0"]
+[CUDA @ 000002059005e2c0] Cannot load nvcuda.dll
+[CUDA @ 000002059005e2c0] Could not dynamically load CUDA
+EVEN app h264-422-10.mp4: ffmpeg 192x128 1 at Some(FrameRate { num: 25, den: 1 }): ["e647371f83941b20 errors 0", "2e7c9b6cc125a2f5 errors 0"]
+EVEN app hevc-192x128.mov: ffmpeg 192x128 48 at Some(FrameRate { num: 30000, den: 1001 }): ["cfd202379ae0d4bc errors 0", "39ce52a1933d01dd errors 0"]
+EVEN app hevc-192x128.mp4: ffmpeg 192x128 48 at Some(FrameRate { num: 30000, den: 1001 }): ["cfd202379ae0d4bc errors 0", "39ce52a1933d01dd errors 0"]
+EVEN app hevc-444-10-rows.mp4: ffmpeg 128x64 3 at Some(FrameRate { num: 25, den: 1 }): ["5243436881b2e0ff errors 0", "c378d099bd461b2f errors 0"]
+EVEN app hevc-open-gop.mp4: ffmpeg 320x180 30 at Some(FrameRate { num: 30, den: 1 }): ["271049daa09df781 errors 0", "7ad6cc93a5cfba92 errors 0"]
+EVEN app hevc10-192x128.mov: ffmpeg 192x128 48 at Some(FrameRate { num: 30000, den: 1001 }): ["3655cad966f95825 errors 0", "f17bb9e3d54c3136 errors 0"]
+EVEN app hevc10-192x128.mp4: ffmpeg 192x128 48 at Some(FrameRate { num: 30000, den: 1001 }): ["3655cad966f95825 errors 0", "f17bb9e3d54c3136 errors 0"]
+EVEN app hevc10-bt2020-hlg-full.mp4: ffmpeg 96x64 8 at Some(FrameRate { num: 30, den: 1 }): ["4036ae64fba0791e errors 0", "40a7ed2eacb790b4 errors 0"]
+EVEN app hevc10-bt2020-pq.mp4: ffmpeg 96x64 8 at Some(FrameRate { num: 30, den: 1 }): ["ed5b591b4870afed errors 0", "38367c7dbc9275d1 errors 0"]
+EVEN app hevc10-bt709-full.mp4: ffmpeg 96x64 8 at Some(FrameRate { num: 30, den: 1 }): ["b193693a4faf87bb errors 0", "25c73d880ace274d errors 0"]
+EVEN app hevc10-open-gop.mp4: ffmpeg 320x180 30 at Some(FrameRate { num: 30, den: 1 }): ["e6ec638b1110b0c1 errors 0", "fe4103538d851db6 errors 0"]
+EVEN app late-picture-he.mp4: mediafoundation 64x36 40 at Some(FrameRate { num: 25, den: 1 }): ["b947421e37e6729f errors 0", "df0bd3256a4a9e8b errors 0"]
+[CUDA @ 000002058e21e840] Cannot load nvcuda.dll
+[CUDA @ 000002058e21e840] Could not dynamically load CUDA
+EVEN app late-picture.mkv: ffmpeg 64x36 54 at Some(FrameRate { num: 25, den: 1 }): ["eb10ee0326d3e20a errors 0", "b8f8df0151a797fb errors 0"]
+EVEN app late-picture.mp4: mediafoundation 64x36 40 at Some(FrameRate { num: 25, den: 1 }): ["b947421e37e6729f errors 0", "df0bd3256a4a9e8b errors 0"]
+[CUDA @ 000002058e21e840] Cannot load nvcuda.dll
+[CUDA @ 000002058e21e840] Could not dynamically load CUDA
+EVEN app late-picture.ts: ffmpeg 64x36 40 at Some(FrameRate { num: 25, den: 1 }): ["b947421e37e6729f errors 0", "df0bd3256a4a9e8b errors 0"]
+EVEN app late-sound-he.mp4: mediafoundation 64x36 40 at Some(FrameRate { num: 25, den: 1 }): ["b947421e37e6729f errors 0", "df0bd3256a4a9e8b errors 0"]
+[CUDA @ 00000205925558c0] Cannot load nvcuda.dll
+[CUDA @ 00000205925558c0] Could not dynamically load CUDA
+EVEN app late-sound.mkv: ffmpeg 64x36 40 at Some(FrameRate { num: 25, den: 1 }): ["b947421e37e6729f errors 0", "df0bd3256a4a9e8b errors 0"]
+EVEN app late-sound.mp4: mediafoundation 64x36 40 at Some(FrameRate { num: 25, den: 1 }): ["b947421e37e6729f errors 0", "df0bd3256a4a9e8b errors 0"]
+[CUDA @ 0000020592727440] Cannot load nvcuda.dll
+[CUDA @ 0000020592727440] Could not dynamically load CUDA
+EVEN app late-sound.ts: ffmpeg 64x36 40 at Some(FrameRate { num: 25, den: 1 }): ["b947421e37e6729f errors 0", "df0bd3256a4a9e8b errors 0"]
+EVEN app pieces.mp4: mediafoundation 64x36 40 at Some(FrameRate { num: 25, den: 1 }): ["b947421e37e6729f errors 0", "8f1e35c7c717b94a errors 43"]
+EVEN app prores422.mov: quicktime-animation 150x90 1 at Some(FrameRate { num: 25, den: 1 }): ["aa1612a7e695558 errors 0", "83174ee4d95dc397 errors 0"]
+EVEN app prores4444-alpha.mov: quicktime-animation 160x96 1 at Some(FrameRate { num: 25, den: 1 }): ["5b200533fa716b0e errors 0", "219f769590fdb67e errors 0"]
+EVEN app m-1080-5994.mp4: mediafoundation 1920x1080 60 at Some(FrameRate { num: 60000, den: 1001 }): ["59747bb5c1cc86ee errors 0", "49621bbb17d93d0d errors 0"]
+EVEN app m-1080-h265.mp4: ffmpeg 1920x1080 50 at Some(FrameRate { num: 25, den: 1 }): ["3ed1fc9691dbba03 errors 0", "d4afe820abf348bb errors 0"]
+EVEN app m-1080.mp4: mediafoundation 1920x1080 60 at Some(FrameRate { num: 30, den: 1 }): ["54491b81122a33d9 errors 0", "a9a23cea6cb79edc errors 0"]
+[CUDA @ 000002059005da40] Cannot load nvcuda.dll
+[CUDA @ 000002059005da40] Could not dynamically load CUDA
+EVEN app m-h264.mkv: ffmpeg 320x180 90 at Some(FrameRate { num: 30000, den: 1001 }): ["dc9e17e25e9c949b errors 0", "a039165fc29fa9e3 errors 0"]
+[CUDA @ 000002059005e240] Cannot load nvcuda.dll
+[CUDA @ 000002059005e240] Could not dynamically load CUDA
+EVEN app m-h264.ts: ffmpeg 320x180 75 at Some(FrameRate { num: 25, den: 1 }): ["f56957dae5bc8331 errors 0", "6f9fe93e04be8544 errors 0"]
+EVEN app m-h265.mkv: ffmpeg 320x180 72 at Some(FrameRate { num: 24000, den: 1001 }): ["67419666f6fd818b errors 0", "fec89a9188ecc165 errors 0"]
+[CUDA @ 000002059272c280] Cannot load nvcuda.dll
+[CUDA @ 000002059272c280] Could not dynamically load CUDA
+EVEN app m-interlaced.mts: ffmpeg 320x180 75 at Some(FrameRate { num: 25, den: 1 }): ["7d01df5c6c4931d9 errors 0", "29d00e0b5e938f5 errors 0"]
+EVEN app m-mjpeg.avi: ffmpeg 320x180 75 at Some(FrameRate { num: 25, den: 1 }): ["36299594d5a4b76b errors 0", "7def947507c6f4fc errors 0"]
+EVEN app m-no-edits.mp4: mediafoundation 320x180 72 at Some(FrameRate { num: 24000, den: 1001 }): ["e09347ece021d961 errors 0", "be72c97817232422 errors 0"]
+EVEN app m-vp9.webm: ffmpeg 320x180 120 at Some(FrameRate { num: 60, den: 1 }): ["44fd61baf5abae33 errors 0", "8feddebaa90ca916 errors 0"]
+ok
+test even_component ... [CUDA @ 000002059272b840] Cannot load nvcuda.dll
+[CUDA @ 000002059272b840] Could not dynamically load CUDA
+EVEN component fragmented.mp4: ffmpeg 64x36 40 at Some(FrameRate { num: 256000, den: 10377 }): ["e64f89306b88208 errors 0", "64cd4efa6ef3c0e6 errors 0"]
+[CUDA @ 000002059272b4c0] Cannot load nvcuda.dll
+[CUDA @ 000002059272b4c0] Could not dynamically load CUDA
+EVEN component h264-192x128.mp4: ffmpeg 192x128 48 at Some(FrameRate { num: 30000, den: 1001 }): ["8d68ed120891d7f9 errors 0", "32380fd217dc28e5 errors 0"]
+[CUDA @ 000002058e21f900] Cannot load nvcuda.dll
+[CUDA @ 000002058e21f900] Could not dynamically load CUDA
+EVEN component h264-422-10-rows.mp4: ffmpeg 128x64 3 at Some(FrameRate { num: 25, den: 1 }): ["b18a10bb6584293d errors 0", "c873638bd64116f5 errors 0"]
+[CUDA @ 0000020590090840] Cannot load nvcuda.dll
+[CUDA @ 0000020590090840] Could not dynamically load CUDA
+EVEN component h264-422-10.mp4: ffmpeg 192x128 1 at Some(FrameRate { num: 25, den: 1 }): ["e647371f83941b20 errors 0", "2e7c9b6cc125a2f5 errors 0"]
+EVEN component hevc-192x128.mov: ffmpeg 192x128 48 at Some(FrameRate { num: 30000, den: 1001 }): ["cfd202379ae0d4bc errors 0", "39ce52a1933d01dd errors 0"]
+EVEN component hevc-192x128.mp4: ffmpeg 192x128 48 at Some(FrameRate { num: 30000, den: 1001 }): ["cfd202379ae0d4bc errors 0", "39ce52a1933d01dd errors 0"]
+EVEN component hevc-444-10-rows.mp4: ffmpeg 128x64 3 at Some(FrameRate { num: 25, den: 1 }): ["5243436881b2e0ff errors 0", "c378d099bd461b2f errors 0"]
+EVEN component hevc-open-gop.mp4: ffmpeg 320x180 30 at Some(FrameRate { num: 30, den: 1 }): ["271049daa09df781 errors 0", "7ad6cc93a5cfba92 errors 0"]
+EVEN component hevc10-192x128.mov: ffmpeg 192x128 48 at Some(FrameRate { num: 30000, den: 1001 }): ["3655cad966f95825 errors 0", "f17bb9e3d54c3136 errors 0"]
+EVEN component hevc10-192x128.mp4: ffmpeg 192x128 48 at Some(FrameRate { num: 30000, den: 1001 }): ["3655cad966f95825 errors 0", "f17bb9e3d54c3136 errors 0"]
+EVEN component hevc10-bt2020-hlg-full.mp4: ffmpeg 96x64 8 at Some(FrameRate { num: 30, den: 1 }): ["4036ae64fba0791e errors 0", "40a7ed2eacb790b4 errors 0"]
+EVEN component hevc10-bt2020-pq.mp4: ffmpeg 96x64 8 at Some(FrameRate { num: 30, den: 1 }): ["ed5b591b4870afed errors 0", "38367c7dbc9275d1 errors 0"]
+EVEN component hevc10-bt709-full.mp4: ffmpeg 96x64 8 at Some(FrameRate { num: 30, den: 1 }): ["b193693a4faf87bb errors 0", "25c73d880ace274d errors 0"]
+EVEN component hevc10-open-gop.mp4: ffmpeg 320x180 30 at Some(FrameRate { num: 30, den: 1 }): ["e6ec638b1110b0c1 errors 0", "fe4103538d851db6 errors 0"]
+[CUDA @ 00000205925b3a00] Cannot load nvcuda.dll
+[CUDA @ 00000205925b3a00] Could not dynamically load CUDA
+EVEN component late-picture-he.mp4: ffmpeg 64x36 40 at Some(FrameRate { num: 25, den: 1 }): ["b947421e37e6729f errors 0", "df0bd3256a4a9e8b errors 0"]
+[CUDA @ 000002058e21f5c0] Cannot load nvcuda.dll
+[CUDA @ 000002058e21f5c0] Could not dynamically load CUDA
+EVEN component late-picture.mkv: ffmpeg 64x36 54 at Some(FrameRate { num: 25, den: 1 }): ["eb10ee0326d3e20a errors 0", "b8f8df0151a797fb errors 0"]
+[CUDA @ 000002058e21f740] Cannot load nvcuda.dll
+[CUDA @ 000002058e21f740] Could not dynamically load CUDA
+EVEN component late-picture.mp4: ffmpeg 64x36 40 at Some(FrameRate { num: 25, den: 1 }): ["b947421e37e6729f errors 0", "df0bd3256a4a9e8b errors 0"]
+[CUDA @ 000002058e28db40] Cannot load nvcuda.dll
+[CUDA @ 000002058e28db40] Could not dynamically load CUDA
+EVEN component late-picture.ts: ffmpeg 64x36 40 at Some(FrameRate { num: 25, den: 1 }): ["b947421e37e6729f errors 0", "df0bd3256a4a9e8b errors 0"]
+[CUDA @ 000002059272c280] Cannot load nvcuda.dll
+[CUDA @ 000002059272c280] Could not dynamically load CUDA
+EVEN component late-sound-he.mp4: ffmpeg 64x36 40 at Some(FrameRate { num: 25, den: 1 }): ["b947421e37e6729f errors 0", "df0bd3256a4a9e8b errors 0"]
+[CUDA @ 000002058e21e180] Cannot load nvcuda.dll
+[CUDA @ 000002058e21e180] Could not dynamically load CUDA
+EVEN component late-sound.mkv: ffmpeg 64x36 40 at Some(FrameRate { num: 25, den: 1 }): ["b947421e37e6729f errors 0", "df0bd3256a4a9e8b errors 0"]
+[CUDA @ 000002058e21fec0] Cannot load nvcuda.dll
+[CUDA @ 000002058e21fec0] Could not dynamically load CUDA
+EVEN component late-sound.mp4: ffmpeg 64x36 40 at Some(FrameRate { num: 25, den: 1 }): ["b947421e37e6729f errors 0", "df0bd3256a4a9e8b errors 0"]
+[CUDA @ 0000020592700740] Cannot load nvcuda.dll
+[CUDA @ 0000020592700740] Could not dynamically load CUDA
+EVEN component late-sound.ts: ffmpeg 64x36 40 at Some(FrameRate { num: 25, den: 1 }): ["b947421e37e6729f errors 0", "df0bd3256a4a9e8b errors 0"]
+[CUDA @ 000002059272c680] Cannot load nvcuda.dll
+[CUDA @ 000002059272c680] Could not dynamically load CUDA
+EVEN component pieces.mp4: ffmpeg 64x36 13 at Some(FrameRate { num: 256000, den: 10377 }): ["40d804eb4029de05 errors 0", "ef965733cda45da4 errors 0"]
+EVEN component prores422.mov: ffmpeg 150x90 1 at Some(FrameRate { num: 25, den: 1 }): ["b55aab935f96197c errors 0", "8c4666836050a773 errors 0"]
+EVEN component prores4444-alpha.mov: ffmpeg 160x96 1 at Some(FrameRate { num: 25, den: 1 }): ["c5301bdd71c74e10 errors 0", "1b9958982440d081 errors 0"]
+[CUDA @ 000002059250c680] Cannot load nvcuda.dll
+[CUDA @ 000002059250c680] Could not dynamically load CUDA
+EVEN component m-1080-5994.mp4: ffmpeg 1920x1080 60 at Some(FrameRate { num: 60000, den: 1001 }): ["4883f7692fd5af9e errors 0", "c995b0ad82ca4ae6 errors 0"]
+EVEN component m-1080-h265.mp4: ffmpeg 1920x1080 50 at Some(FrameRate { num: 25, den: 1 }): ["3ed1fc9691dbba03 errors 0", "d4afe820abf348bb errors 0"]
+[CUDA @ 000002058e21fac0] Cannot load nvcuda.dll
+[CUDA @ 000002058e21fac0] Could not dynamically load CUDA
+EVEN component m-1080.mp4: ffmpeg 1920x1080 60 at Some(FrameRate { num: 30, den: 1 }): ["522f083060d0f64f errors 0", "5e160f6e848256f2 errors 0"]
+[CUDA @ 00000205926ffdc0] Cannot load nvcuda.dll
+[CUDA @ 00000205926ffdc0] Could not dynamically load CUDA
+EVEN component m-h264.mkv: ffmpeg 320x180 90 at Some(FrameRate { num: 30000, den: 1001 }): ["dc9e17e25e9c949b errors 0", "a039165fc29fa9e3 errors 0"]
+[CUDA @ 000002058e21ec00] Cannot load nvcuda.dll
+[CUDA @ 000002058e21ec00] Could not dynamically load CUDA
+EVEN component m-h264.ts: ffmpeg 320x180 75 at Some(FrameRate { num: 25, den: 1 }): ["f56957dae5bc8331 errors 0", "6f9fe93e04be8544 errors 0"]
+EVEN component m-h265.mkv: ffmpeg 320x180 72 at Some(FrameRate { num: 24000, den: 1001 }): ["67419666f6fd818b errors 0", "fec89a9188ecc165 errors 0"]
+[CUDA @ 000002058e21f640] Cannot load nvcuda.dll
+[CUDA @ 000002058e21f640] Could not dynamically load CUDA
+EVEN component m-interlaced.mts: ffmpeg 320x180 75 at Some(FrameRate { num: 25, den: 1 }): ["7d01df5c6c4931d9 errors 0", "29d00e0b5e938f5 errors 0"]
+EVEN component m-mjpeg.avi: ffmpeg 320x180 75 at Some(FrameRate { num: 25, den: 1 }): ["36299594d5a4b76b errors 0", "7def947507c6f4fc errors 0"]
+[CUDA @ 000002059272c100] Cannot load nvcuda.dll
+[CUDA @ 000002059272c100] Could not dynamically load CUDA
+EVEN component m-no-edits.mp4: ffmpeg 320x180 72 at Some(FrameRate { num: 24000, den: 1001 }): ["3b52ebf98814d4e1 errors 0", "b031ff6bd46d1b5c errors 0"]
+EVEN component m-vp9.webm: ffmpeg 320x180 120 at Some(FrameRate { num: 60, den: 1 }): ["44fd61baf5abae33 errors 0", "8feddebaa90ca916 errors 0"]
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 393.83s
+
