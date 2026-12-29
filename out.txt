@@ -1,0 +1,6 @@
+test the_decoder_component_does_the_same ... ignored, needs the decoder component in a BAE_HOME of its own
+parts.mp4: 100 pictures, 100 frames at Some(FrameRate { num: 30, den: 1 })
+parts-b.mp4: 100 pictures, 100 frames at Some(FrameRate { num: 30, den: 1 })
+test each_frame_shows_its_picture_or_the_one_before has been running for over 60 seconds
+test each_frame_shows_its_picture_or_the_one_before ... ok
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 61.12s
