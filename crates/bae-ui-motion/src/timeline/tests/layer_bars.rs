@@ -597,8 +597,8 @@ fn a_paint_strokes_row_switches_mixes_and_drags() {
     assert!(!shown.contains(&"color".to_owned()), "{shown:?}");
 }
 
-/// The marker bin lies over the end of the comp, where the work area ends at first: that end
-/// is beside the bin then, and goes alone from there, too.
+/// The work area ends right after its last frame, at the end of the comp, too (AE 26.2.1): the
+/// marker bin is beside the time graph, not over that end, and the end goes alone from there.
 #[test]
 fn the_end_of_the_work_area_is_not_under_the_marker_bin() {
     let mut h = H::new();
@@ -615,6 +615,7 @@ fn the_end_of_the_work_area_is_not_under_the_marker_bin() {
         let second = x_of(&tl, 1.0) - x_of(&tl, 0.0);
         let (bar, bin) = (tl.last_work_area.unwrap(), tl.last_marker_bin.unwrap());
         assert!(bar.right() + 6.0 <= bin.left(), "{bar:?} {bin:?}");
+        assert_eq!(bar.right(), tl.last_axis.unwrap().x(duration));
         let from = pos2(bar.right() + off, bar.center().y);
         h.frame(&mut tl, vec![Event::PointerMoved(from)], Modifiers::NONE);
         h.frame(
