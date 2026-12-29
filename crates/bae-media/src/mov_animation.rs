@@ -50,11 +50,8 @@ impl EncoderFormat for AnimationFormat {
     }
 
     fn supports(&self, settings: &EncodeSettings) -> bool {
-        match settings.codec {
-            VideoCodec::Animation => true,
-            VideoCodec::ProRes(_) => cfg!(not(target_vendor = "apple")),
-            _ => false,
-        }
+        settings.codec == VideoCodec::Animation
+            || matches!(settings.codec, VideoCodec::ProRes(_)) && !cfg!(target_vendor = "apple")
     }
 
     fn create(&self, settings: &EncodeSettings) -> Result<Box<dyn Encoder>, MediaError> {

@@ -118,12 +118,7 @@ impl Movie {
 
 /// Encodes a frame (`width * 8` bytes a row, `height` rows) to a QuickTime sample.
 pub(crate) fn encode(movie: &Movie, pixels: &[u8], threads: usize) -> Vec<u8> {
-    let Movie {
-        profile,
-        width,
-        height,
-        ..
-    } = *movie;
+    let Movie { width, height, .. } = *movie;
     assert_eq!(pixels.len(), width * height * 8);
     let slices = slices(width.div_ceil(16));
     let rows = height.div_ceil(16);
@@ -330,7 +325,7 @@ fn quantizers(movie: &Movie, pixels: &[u8], slices: &[(usize, usize)], rows: usi
 /// Buffers of a slice.
 struct Scratch {
     /// Samples of Y, Cb and Cr, −256..256, 16 rows as wide as the slice's plane.
-    planes: [[f32; WIDEST * 16]; 3],
+    planes: [Vec<f32>; 3],
     /// Their coefficients, by plane and block, each divided by its weight.
     blocks: Vec<[f32; 64]>,
     /// The quantized ones of a plane in the order they are coded.
@@ -341,7 +336,7 @@ struct Scratch {
 impl Default for Scratch {
     fn default() -> Self {
         Scratch {
-            planes: [[0.0; WIDEST * 16]; 3],
+            planes: std::array::from_fn(|_| vec![0.0; WIDEST * 16]),
             blocks: Vec::new(),
             levels: [0; 64 * 32],
             alpha: [0; WIDEST * 16],
@@ -462,7 +457,7 @@ fn transform(movie: &Movie, mbs: usize, scratch: &mut Scratch) {
     let all = (0..3).map(|plane| blocks_of(movie, mbs, plane)).sum();
     scratch.blocks.resize(all, [0.0; 64]);
     let mut out = scratch.blocks.iter_mut();
-    for plane in 0..3 {
+    for (plane, samples) in scratch.planes.iter().enumerate() {
         let count = blocks_of(movie, mbs, plane);
         let per = count / mbs;
         let width = 4 * per * mbs;
@@ -478,7 +473,7 @@ fn transform(movie: &Movie, mbs: usize, scratch: &mut Scratch) {
                 (_, 2) => (m, b),
                 _ => (2 * m + (b >> 1), b & 1),
             };
-            dct(&scratch.planes[plane][(by * width + bx) * 8..], width, out);
+            dct(&samples[(by * width + bx) * 8..], width, out);
             for (value, scale) in out.iter_mut().zip(&scales) {
                 *value *= scale;
             }
@@ -753,7 +748,7 @@ mod tests {
             seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
             seed >> 16
         };
-        let (mut run, mut a) = (0, 0);
+        let (mut run, mut a) = (0, 0_u16);
         let mut all = Vec::with_capacity(width * height * 4);
         for i in 0..width * height {
             let (x, y) = ((i % width) as f32, (i / width) as f32);
