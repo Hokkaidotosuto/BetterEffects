@@ -1,0 +1,35 @@
+name: tmp market walk
+on: { push: { branches: ['tmp/market-walk'] } }
+permissions: { contents: read }
+env: { CARGO_TERM_COLOR: never, CARGO_INCREMENTAL: 0, CARGO_PROFILE_RELEASE_LTO: 'off', CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16' }
+jobs:
+  walk:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - shell: bash
+        run: rustup toolchain install || rustup show
+      - uses: Swatinem/rust-cache@v2.9.3
+        with: { shared-key: market-walk, save-if: true, cache-on-failure: true }
+      - shell: bash
+        run: |
+          cargo xtask dist > dist.txt 2>&1 || { tail -40 dist.txt; exit 1; }
+          tail -14 dist.txt
+      - shell: pwsh
+        run: |
+          $zip = (Get-ChildItem target/dist -Recurse -Filter 'BAE-*-x86_64-windows.zip')[0].FullName
+          Expand-Archive -LiteralPath $zip -DestinationPath program
+          Get-ChildItem program/market -Recurse | Measure-Object -Property Length -Sum | Format-List Count, Sum
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          pip install pillow comtypes --quiet
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item dist.txt out
+          python tools/windows/run_all.py program/bae.exe out plugin_market
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: walk, path: "out/**/*.png\nout/**/*.txt", retention-days: 5 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: package, path: 'target/dist/*.zip', retention-days: 3, if-no-files-found: ignore }
