@@ -421,7 +421,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test: [paste_keys, press_keys, use_mouse, presets, quiet_scripts, change_scale, own_folders, auto_save, panel_checks, covered_panel, reveal_keys, fill_expressions, found_not_used, solid_color, behind_others, h265]
+        test: [paste_keys, press_keys, use_mouse, presets, quiet_scripts, change_scale, own_folders, auto_save, panel_checks, covered_panel, reveal_keys, fill_expressions, found_not_used, solid_color, behind_others, h265, tool_pointers]
     steps:
       - uses: actions/checkout@v4
 
