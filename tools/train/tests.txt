@@ -1,0 +1,12 @@
+# #2725 FX Console, #2882 ProRes, #2880 Ctrl+W, #2881 work area end; and the two tests that were put right after train 1 had left
+l a m | -p bae-aex-host -p bae-aex --lib
+a m | build -p bae-aex-runner --bins --examples
+a m | -p bae-aex-runner --lib
+a m | -p bae-aex-runner --test stays --test unseen_idle --test idle --test suites
+a m | -p bae-media
+l | -p bae-media --features bae-gpu/vulkan -- --skip he_aac --skip a_jump_reads_the_same_sound --skip parametric_stereo_has_both_channels
+a m | -p bae-render
+l b m | -p bae-platform
+b m | -p bae-ui-motion --lib -- timeline close_ render_queue render_output ae_templates every_
+b m | -p bae-shell --lib -- acceptance::menus acceptance::render_queue plugin updates about
+b m | -p bae-interop-ae --test import
