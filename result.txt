@@ -1,0 +1,87 @@
+linux: of 20c3ae456bc6f4d767250736c909dda3bc7fbdb9 (tmp: train 1 of next/0.2.7), 06:12 UTC
+ok fmt
+ok tools/ci: Ran 25 tests in 0.058s
+ok tools/git: Ran 8 tests in 1.170s
+ok tools/merge-train: Ran 70 tests in 11.035s
+ok tools/progress-web: Ran 15 tests in 5.821s
+RED 101 188s clippy
+ok 231s  -p bae-prefs -p bae-platform -p bae-update -p bae-host -p bae-catalog -p bae-actions -p bae-ipc: 135 passed, 0 failed, 0 ignored
+ok 90s  -p bae-market -p bae-ui-market: 41 passed, 0 failed, 1 ignored
+ok 34s  -p xtask -- market dist: 15 passed, 0 failed, 0 ignored
+RED 101 117s  -p bae-interop-ae: 328 passed, 1 failed, 0 ignored
+test audio_levels_change_sides_on_the_way_in_and_out ... FAILED
+test anchor_points_of_every_layer_kind_are_aes ... ok
+test character_alignment_round_trips ... ok
+test cineware_is_kept_and_not_reported ... ok
+thread 'audio_levels_change_sides_on_the_way_in_and_out' (27878) panicked at crates/bae-interop-ae/tests/import.rs:371:5:
+assertion `left == right` failed
+  left: [Array [Number(0.0), Number(0.0)], Array [Number(0.0), Number(-48.0)], Array [Number(0.0), Number(0.0)], Array [Number(0.0), Number(0.0)], Array [Number(0.0), Number(0.0)]]
+ right: [Array [Number(0.0), Number(-48.0)]]
+test result: FAILED. 123 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.20s
+
+[1m[91merror[0m: test failed, to rerun pass `-p bae-interop-ae --test import`
+[1m[92m     Running[0m tests/update_aep.rs (target/debug/build/bae-interop-ae/4e5839c7eb3c0ba9/out/update_aep-4e5839c7eb3c0ba9)
+ok 108s  -p bae-script: 120 passed, 0 failed, 1 ignored
+RED 101 110s  -p bae-media: 215 passed, 33 failed, 15 ignored
+test cache::tests::frames_decoded_ahead_stay_until_they_are_shown ... FAILED
+test cache::tests::pictures_made_ready_give_way_to_those_being_drawn ... FAILED
+test cache::tests::pictures_that_turn_out_small_make_room_for_the_others ... FAILED
+test cache::tests::the_pictures_of_a_frame_stay_while_it_is_drawn_again ... FAILED
+test compact::tests::eight_bits_stay_eight_bits ... ok
+test cache::tests::source_ids_track_content ... ok
+test component::admission::tests::decoder_budget_checks_current_usage_and_simultaneous_opens ... ok
+test gpu::tests::a_picture_s_margins_outlast_its_frame ... FAILED
+test gpu::tests::a_premultiplied_matte_colour_is_taken_out ... FAILED
+test gpu::tests::alpha_plans ... ok
+test gpu::tests::an_uploaded_frame_knows_its_margins ... FAILED
+test gpu::tests::downscaled_frames_average_their_pixels ... FAILED
+test gpu::tests::drawn_pictures_have_the_bits_of_computed_ones ... FAILED
+test gpu::tests::inverted_alpha_keeps_the_straight_colours ... FAILED
+test gpu::tests::pictures_wait_until_the_card_took_those_before ... FAILED
+test gpu::tests::yuv_on_the_gpu_matches_the_cpu_conversion ... FAILED
+test library::pace::tests::a_full_link_gets_as_many_reads_as_it_can_answer ... ok
+test library::pace::tests::a_lucky_first_read_does_not_hold_the_others_back ... ok
+test library::pace::tests::a_scrub_reads_as_far_as_the_playhead_gets_meanwhile ... ok
+test library::tests::a_frame_given_up_and_wanted_again_is_read ... FAILED
+test library::tests::a_panicking_job_releases_the_frame_and_reservation ... ok
+test library::tests::an_interrupted_decoder_is_not_a_damaged_file ... FAILED
+test library::tests::an_interrupted_ffmpeg_still_reads_every_frame ... ignored, needs the decoder component and BAE_DECODER_SAMPLES (tests/decoder_component.rs)
+test library::tests::compressed_bytes_cannot_spend_the_decode_reservation ... ok
+test library::tests::decoder_budget_protects_visible_movies_and_reclaims_inactive_ones ... ok
+test library::tests::playback_queue_continues_after_a_truncated_frame ... FAILED
+test library::tests::read_member_detaches_from_disk_and_skips_canceled_frames ... ok
+test library::tests::safe_join_refuses_escapes ... ok
+test library::tests::sequence_batch_replaces_lookahead_and_respects_the_frame_budget ... FAILED
+test library::tests::sequence_step_is_local_to_each_source_and_delivery ... ok
+test library::tests::source_keys_include_options ... ok
+test library::tests::spare_pixels_share_the_working_budget_and_drop_on_cancel ... ok
+test mov_animation::tests::a_frame_is_read_from_the_file_once ... FAILED
+test mov_animation::tests::claimed_lengths_are_checked_against_the_file ... ok
+test mov_animation::tests::frames_decode_from_their_key_frame ... ok
+test mov_animation::tests::frames_read_ahead_are_the_right_ones ... ok
+test mov_animation::tests::half_a_prores_frame_looks_like_the_whole_one_made_smaller ... FAILED
+test mov_animation::tests::movies_carry_their_start_timecode ... ok
+test mov_animation::tests::png_movies_read_with_their_alpha ... ok
+test mov_animation::tests::prores_speed ... ignored, measurement: BAE_BENCH_VIDEO
+test mov_animation::tests::prores_without_alpha_is_the_same_from_its_planes ... FAILED
+test mov_animation::tests::run_length_coding_round_trips_runs_literals_and_alpha ... ok
+test mov_animation::tests::whole_and_ntsc_rates_get_exact_time_scales ... ok
+test mov_animation::tests::writes_animation_samples_and_pcm_sound_in_quicktime_atoms ... ok
+thread 'cache::tests::frames_decoded_ahead_stay_until_they_are_shown' (32576) panicked at /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/wgpu-30.0.2/src/api/instance.rs:65:13:
+No wgpu backend feature that is implemented for the target platform was enabled. See `wgpu::Instance::enabled_backend_features()` for more information.
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+thread 'cache::tests::pictures_made_ready_give_way_to_those_being_drawn' (32578) panicked at /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/wgpu-30.0.2/src/api/instance.rs:65:13:
+No wgpu backend feature that is implemented for the target platform was enabled. See `wgpu::Instance::enabled_backend_features()` for more information.
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+thread 'cache::tests::pictures_that_turn_out_small_make_room_for_the_others' (32579) panicked at /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/wgpu-30.0.2/src/api/instance.rs:65:13:
+No wgpu backend feature that is implemented for the target platform was enabled. See `wgpu::Instance::enabled_backend_features()` for more information.
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+thread 'cache::tests::the_pictures_of_a_frame_stay_while_it_is_drawn_again' (32581) panicked at /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/wgpu-30.0.2/src/api/instance.rs:65:13:
+No wgpu backend feature that is implemented for the target platform was enabled. See `wgpu::Instance::enabled_backend_features()` for more information.
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+ok 92s  -p bae-plugin --lib --test market_effects --features bae-gpu/vulkan: 33 passed, 0 failed, 1 ignored
+linux: done, 16 minutes, 06:29 UTC

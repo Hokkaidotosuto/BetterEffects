@@ -1,0 +1,120 @@
+[1m[92m    Updating[0m crates.io index
+[1m[91merror[0m[1m: unreachable expression[0m
+  [1m[94m--> [0mcrates/bae-aex-runner/src/gpu.rs:99:9
+   [1m[94m|[0m
+[1m[94m86[0m [1m[94m|[0m [1m[94m/[0m         match &self.backend {
+[1m[94m87[0m [1m[94m|[0m [1m[94m|[0m             #[cfg(target_os = "macos")]
+[1m[94m88[0m [1m[94m|[0m [1m[94m|[0m             Backend::Metal(m) => {
+[1m[94m89[0m [1m[94m|[0m [1m[94m|[0m                 info.devicePV = m.device_ptr();
+[1m[94m...[0m  [1m[94m|[0m
+[1m[94m98[0m [1m[94m|[0m [1m[94m|[0m         }
+   [1m[94m|[0m [1m[94m|_________-[0m [1m[94many code following this expression is unreachable[0m
+[1m[94m99[0m [1m[94m|[0m           info
+   [1m[94m|[0m           [1m[91m^^^^[0m [1m[91munreachable expression[0m
+   [1m[94m|[0m
+   [1m[94m= [0m[1mnote[0m: `-D unreachable-code` implied by `-D warnings`
+   [1m[94m= [0m[1mhelp[0m: to override `-D warnings` add `#[allow(unreachable_code)]`
+
+[1m[91merror[E0004][0m[1m: non-exhaustive patterns: type `&gpu::Backend` is non-empty[0m
+  [1m[94m--> [0mcrates/bae-aex-runner/src/gpu.rs:86:15
+   [1m[94m|[0m
+[1m[94m86[0m [1m[94m|[0m         match &self.backend {
+   [1m[94m|[0m               [1m[91m^^^^^^^^^^^^^[0m
+   [1m[94m|[0m
+[1m[92mnote[0m: `gpu::Backend` defined here
+  [1m[94m--> [0mcrates/bae-aex-runner/src/gpu.rs:48:6
+   [1m[94m|[0m
+[1m[94m48[0m [1m[94m|[0m enum Backend {
+   [1m[94m|[0m      [1m[92m^^^^^^^[0m
+   [1m[94m= [0m[1mnote[0m: the matched value is of type `&gpu::Backend`
+   [1m[94m= [0m[1mnote[0m: references are always considered inhabited
+[1m[96mhelp[0m: ensure that all possible cases are being handled by adding a match arm with a wildcard pattern as shown
+   [1m[94m|[0m
+[1m[94m86[0m [92m~ [0m        match &self.backend[92m {[0m
+[1m[94m87[0m [92m+             _ => todo!(),[0m
+[1m[94m88[0m [92m+         }[0m
+   [1m[94m|[0m
+
+[1m[91merror[E0004][0m[1m: non-exhaustive patterns: type `&gpu::Backend` is non-empty[0m
+   [1m[94m--> [0mcrates/bae-aex-runner/src/gpu.rs:105:15
+    [1m[94m|[0m
+[1m[94m105[0m [1m[94m|[0m         match &self.backend {
+    [1m[94m|[0m               [1m[91m^^^^^^^^^^^^^[0m
+    [1m[94m|[0m
+[1m[92mnote[0m: `gpu::Backend` defined here
+   [1m[94m--> [0mcrates/bae-aex-runner/src/gpu.rs:48:6
+    [1m[94m|[0m
+[1m[94m 48[0m [1m[94m|[0m enum Backend {
+    [1m[94m|[0m      [1m[92m^^^^^^^[0m
+    [1m[94m= [0m[1mnote[0m: the matched value is of type `&gpu::Backend`
+    [1m[94m= [0m[1mnote[0m: references are always considered inhabited
+[1m[96mhelp[0m: ensure that all possible cases are being handled by adding a match arm with a wildcard pattern as shown
+    [1m[94m|[0m
+[1m[94m105[0m [92m~ [0m        match &self.backend[92m {[0m
+[1m[94m106[0m [92m+             _ => todo!(),[0m
+[1m[94m107[0m [92m+         }[0m
+    [1m[94m|[0m
+
+[1m[91merror[E0004][0m[1m: non-exhaustive patterns: type `&gpu::Backend` is non-empty[0m
+   [1m[94m--> [0mcrates/bae-aex-runner/src/gpu.rs:114:15
+    [1m[94m|[0m
+[1m[94m114[0m [1m[94m|[0m         match &self.backend {
+    [1m[94m|[0m               [1m[91m^^^^^^^^^^^^^[0m
+    [1m[94m|[0m
+[1m[92mnote[0m: `gpu::Backend` defined here
+   [1m[94m--> [0mcrates/bae-aex-runner/src/gpu.rs:48:6
+    [1m[94m|[0m
+[1m[94m 48[0m [1m[94m|[0m enum Backend {
+    [1m[94m|[0m      [1m[92m^^^^^^^[0m
+    [1m[94m= [0m[1mnote[0m: the matched value is of type `&gpu::Backend`
+    [1m[94m= [0m[1mnote[0m: references are always considered inhabited
+[1m[96mhelp[0m: ensure that all possible cases are being handled by adding a match arm with a wildcard pattern as shown
+    [1m[94m|[0m
+[1m[94m114[0m [92m~ [0m        match &self.backend[92m {[0m
+[1m[94m115[0m [92m+             _ => todo!(),[0m
+[1m[94m116[0m [92m+         }[0m
+    [1m[94m|[0m
+
+[1m[91merror[E0004][0m[1m: non-exhaustive patterns: type `&gpu::Backend` is non-empty[0m
+   [1m[94m--> [0mcrates/bae-aex-runner/src/gpu.rs:124:15
+    [1m[94m|[0m
+[1m[94m124[0m [1m[94m|[0m         match &self.backend {
+    [1m[94m|[0m               [1m[91m^^^^^^^^^^^^^[0m
+    [1m[94m|[0m
+[1m[92mnote[0m: `gpu::Backend` defined here
+   [1m[94m--> [0mcrates/bae-aex-runner/src/gpu.rs:48:6
+    [1m[94m|[0m
+[1m[94m 48[0m [1m[94m|[0m enum Backend {
+    [1m[94m|[0m      [1m[92m^^^^^^^[0m
+    [1m[94m= [0m[1mnote[0m: the matched value is of type `&gpu::Backend`
+    [1m[94m= [0m[1mnote[0m: references are always considered inhabited
+[1m[96mhelp[0m: ensure that all possible cases are being handled by adding a match arm with a wildcard pattern as shown
+    [1m[94m|[0m
+[1m[94m124[0m [92m~ [0m        match &self.backend[92m {[0m
+[1m[94m125[0m [92m+             _ => todo!(),[0m
+[1m[94m126[0m [92m+         }[0m
+    [1m[94m|[0m
+
+[1m[91merror[E0004][0m[1m: non-exhaustive patterns: type `&gpu::Backend` is non-empty[0m
+   [1m[94m--> [0mcrates/bae-aex-runner/src/gpu.rs:135:15
+    [1m[94m|[0m
+[1m[94m135[0m [1m[94m|[0m         match &self.backend {
+    [1m[94m|[0m               [1m[91m^^^^^^^^^^^^^[0m
+    [1m[94m|[0m
+[1m[92mnote[0m: `gpu::Backend` defined here
+   [1m[94m--> [0mcrates/bae-aex-runner/src/gpu.rs:48:6
+    [1m[94m|[0m
+[1m[94m 48[0m [1m[94m|[0m enum Backend {
+    [1m[94m|[0m      [1m[92m^^^^^^^[0m
+    [1m[94m= [0m[1mnote[0m: the matched value is of type `&gpu::Backend`
+    [1m[94m= [0m[1mnote[0m: references are always considered inhabited
+[1m[96mhelp[0m: ensure that all possible cases are being handled by adding a match arm with a wildcard pattern as shown
+    [1m[94m|[0m
+[1m[94m135[0m [92m~ [0m        match &self.backend[92m {[0m
+[1m[94m136[0m [92m+             _ => todo!(),[0m
+[1m[94m137[0m [92m+         }[0m
+    [1m[94m|[0m
+
+[1mFor more information about this error, try `rustc --explain E0004`.[0m
+[1m[91merror[0m: could not compile `bae-aex-runner` (lib) due to 6 previous errors
+[1m[33mwarning[0m: build failed, waiting for other jobs to finish...

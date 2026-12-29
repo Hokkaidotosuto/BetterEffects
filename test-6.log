@@ -1,0 +1,400 @@
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: <wgpu::api::instance::Instance>::new
+   3: create_instance
+             at crates/bae-gpu/src/context.rs:987:20
+   4: {async_fn#0}
+             at crates/bae-gpu/src/context.rs:472:24
+   5: block_on<bae_gpu::context::{impl#6}::new_headless_async::{async_fn_env#0}>
+             at /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pollster-0.4.0/src/lib.rs:126:28
+   6: <bae_gpu::context::GpuContext>::new_headless
+             at crates/bae-gpu/src/context.rs:467:9
+   7: bae_gpu::testing::shared_context::{closure#0}
+             at crates/bae-gpu/src/testing.rs:39:15
+   8: <std::sync::once_lock::OnceLock<bae_gpu::testing::Shared>>::get_or_init::<bae_gpu::testing::shared_context::{closure#0}>::{closure#0}
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sync/once_lock.rs:350:50
+   9: {closure#0}<bae_gpu::testing::Shared, std::sync::once_lock::{impl#0}::get_or_init::{closure_env#0}<bae_gpu::testing::Shared, bae_gpu::testing::shared_context::{closure_env#0}>, !>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sync/once_lock.rs:572:19
+  10: {closure#0}<std::sync::once_lock::{impl#0}::initialize::{closure_env#0}<bae_gpu::testing::Shared, std::sync::once_lock::{impl#0}::get_or_init::{closure_env#0}<bae_gpu::testing::Shared, bae_gpu::testing::shared_context::{closure_env#0}>, !>>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sync/once.rs:227:40
+  11: <std::sys::sync::once::futex::Once>::call
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sys/sync/once/futex.rs:183:21
+  12: call_once_force<std::sync::once_lock::{impl#0}::initialize::{closure_env#0}<bae_gpu::testing::Shared, std::sync::once_lock::{impl#0}::get_or_init::{closure_env#0}<bae_gpu::testing::Shared, bae_gpu::testing::shared_context::{closure_env#0}>, !>>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sync/once.rs:227:20
+  13: <std::sync::once_lock::OnceLock<bae_gpu::testing::Shared>>::initialize::<<std::sync::once_lock::OnceLock<bae_gpu::testing::Shared>>::get_or_init<bae_gpu::testing::shared_context::{closure#0}>::{closure#0}, !>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sync/once_lock.rs:571:19
+  14: get_or_try_init<bae_gpu::testing::Shared, std::sync::once_lock::{impl#0}::get_or_init::{closure_env#0}<bae_gpu::testing::Shared, bae_gpu::testing::shared_context::{closure_env#0}>, !>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sync/once_lock.rs:439:14
+  15: <std::sync::once_lock::OnceLock<bae_gpu::testing::Shared>>::get_or_init::<bae_gpu::testing::shared_context::{closure#0}>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sync/once_lock.rs:350:20
+  16: bae_gpu::testing::shared_context
+             at crates/bae-gpu/src/testing.rs:36:25
+  17: a_frame_of_more_pictures_than_the_cache_holds_decodes_each_once
+             at ./tests/library.rs:864:21
+  18: library::a_frame_of_more_pictures_than_the_cache_holds_decodes_each_once::{closure#0}
+             at ./tests/library.rs:863:69
+  19: <library::a_frame_of_more_pictures_than_the_cache_holds_decodes_each_once::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+  20: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+---- a_sequence_that_loops_reads_on_with_its_first_files stdout ----
+
+thread 'a_sequence_that_loops_reads_on_with_its_first_files' (33087) panicked at /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/wgpu-30.0.2/src/api/instance.rs:65:13:
+No wgpu backend feature that is implemented for the target platform was enabled. See `wgpu::Instance::enabled_backend_features()` for more information.
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: <wgpu::api::instance::Instance>::new
+   3: create_instance
+             at crates/bae-gpu/src/context.rs:987:20
+   4: {async_fn#0}
+             at crates/bae-gpu/src/context.rs:472:24
+   5: block_on<bae_gpu::context::{impl#6}::new_headless_async::{async_fn_env#0}>
+             at /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pollster-0.4.0/src/lib.rs:126:28
+   6: <bae_gpu::context::GpuContext>::new_headless
+             at crates/bae-gpu/src/context.rs:467:9
+   7: bae_gpu::testing::shared_context::{closure#0}
+             at crates/bae-gpu/src/testing.rs:39:15
+   8: <std::sync::once_lock::OnceLock<bae_gpu::testing::Shared>>::get_or_init::<bae_gpu::testing::shared_context::{closure#0}>::{closure#0}
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sync/once_lock.rs:350:50
+   9: {closure#0}<bae_gpu::testing::Shared, std::sync::once_lock::{impl#0}::get_or_init::{closure_env#0}<bae_gpu::testing::Shared, bae_gpu::testing::shared_context::{closure_env#0}>, !>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sync/once_lock.rs:572:19
+  10: {closure#0}<std::sync::once_lock::{impl#0}::initialize::{closure_env#0}<bae_gpu::testing::Shared, std::sync::once_lock::{impl#0}::get_or_init::{closure_env#0}<bae_gpu::testing::Shared, bae_gpu::testing::shared_context::{closure_env#0}>, !>>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sync/once.rs:227:40
+  11: <std::sys::sync::once::futex::Once>::call
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sys/sync/once/futex.rs:183:21
+  12: call_once_force<std::sync::once_lock::{impl#0}::initialize::{closure_env#0}<bae_gpu::testing::Shared, std::sync::once_lock::{impl#0}::get_or_init::{closure_env#0}<bae_gpu::testing::Shared, bae_gpu::testing::shared_context::{closure_env#0}>, !>>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sync/once.rs:227:20
+  13: <std::sync::once_lock::OnceLock<bae_gpu::testing::Shared>>::initialize::<<std::sync::once_lock::OnceLock<bae_gpu::testing::Shared>>::get_or_init<bae_gpu::testing::shared_context::{closure#0}>::{closure#0}, !>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sync/once_lock.rs:571:19
+  14: get_or_try_init<bae_gpu::testing::Shared, std::sync::once_lock::{impl#0}::get_or_init::{closure_env#0}<bae_gpu::testing::Shared, bae_gpu::testing::shared_context::{closure_env#0}>, !>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sync/once_lock.rs:439:14
+  15: <std::sync::once_lock::OnceLock<bae_gpu::testing::Shared>>::get_or_init::<bae_gpu::testing::shared_context::{closure#0}>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sync/once_lock.rs:350:20
+  16: bae_gpu::testing::shared_context
+             at crates/bae-gpu/src/testing.rs:36:25
+  17: library::common::gpu
+             at ./tests/common/mod.rs:50:5
+  18: a_sequence_that_loops_reads_on_with_its_first_files
+             at ./tests/library.rs:456:21
+  19: library::a_sequence_that_loops_reads_on_with_its_first_files::{closure#0}
+             at ./tests/library.rs:453:57
+  20: <library::a_sequence_that_loops_reads_on_with_its_first_files::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+  21: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+---- concurrent_requests_from_threads stdout ----
+
+thread 'concurrent_requests_from_threads' (33091) panicked at /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/wgpu-30.0.2/src/api/instance.rs:65:13:
+No wgpu backend feature that is implemented for the target platform was enabled. See `wgpu::Instance::enabled_backend_features()` for more information.
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: <wgpu::api::instance::Instance>::new
+   3: create_instance
+             at crates/bae-gpu/src/context.rs:987:20
+   4: {async_fn#0}
+             at crates/bae-gpu/src/context.rs:472:24
+   5: block_on<bae_gpu::context::{impl#6}::new_headless_async::{async_fn_env#0}>
+             at /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pollster-0.4.0/src/lib.rs:126:28
+   6: <bae_gpu::context::GpuContext>::new_headless
+             at crates/bae-gpu/src/context.rs:467:9
+   7: bae_gpu::testing::shared_context::{closure#0}
+             at crates/bae-gpu/src/testing.rs:39:15
+   8: <std::sync::once_lock::OnceLock<bae_gpu::testing::Shared>>::get_or_init::<bae_gpu::testing::shared_context::{closure#0}>::{closure#0}
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sync/once_lock.rs:350:50
+   9: {closure#0}<bae_gpu::testing::Shared, std::sync::once_lock::{impl#0}::get_or_init::{closure_env#0}<bae_gpu::testing::Shared, bae_gpu::testing::shared_context::{closure_env#0}>, !>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sync/once_lock.rs:572:19
+  10: {closure#0}<std::sync::once_lock::{impl#0}::initialize::{closure_env#0}<bae_gpu::testing::Shared, std::sync::once_lock::{impl#0}::get_or_init::{closure_env#0}<bae_gpu::testing::Shared, bae_gpu::testing::shared_context::{closure_env#0}>, !>>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sync/once.rs:227:40
+  11: <std::sys::sync::once::futex::Once>::call
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sys/sync/once/futex.rs:183:21
+  12: call_once_force<std::sync::once_lock::{impl#0}::initialize::{closure_env#0}<bae_gpu::testing::Shared, std::sync::once_lock::{impl#0}::get_or_init::{closure_env#0}<bae_gpu::testing::Shared, bae_gpu::testing::shared_context::{closure_env#0}>, !>>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sync/once.rs:227:20
+  13: <std::sync::once_lock::OnceLock<bae_gpu::testing::Shared>>::initialize::<<std::sync::once_lock::OnceLock<bae_gpu::testing::Shared>>::get_or_init<bae_gpu::testing::shared_context::{closure#0}>::{closure#0}, !>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sync/once_lock.rs:571:19
+  14: get_or_try_init<bae_gpu::testing::Shared, std::sync::once_lock::{impl#0}::get_or_init::{closure_env#0}<bae_gpu::testing::Shared, bae_gpu::testing::shared_context::{closure_env#0}>, !>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sync/once_lock.rs:439:14
+  15: <std::sync::once_lock::OnceLock<bae_gpu::testing::Shared>>::get_or_init::<bae_gpu::testing::shared_context::{closure#0}>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sync/once_lock.rs:350:20
+  16: bae_gpu::testing::shared_context
+             at crates/bae-gpu/src/testing.rs:36:25
+  17: library::common::gpu
+             at ./tests/common/mod.rs:50:5
+  18: concurrent_requests_from_threads
+             at ./tests/library.rs:238:21
+  19: library::concurrent_requests_from_threads::{closure#0}
+             at ./tests/library.rs:237:38
+  20: <library::concurrent_requests_from_threads::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+  21: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+---- a_picture_from_memory_still_says_where_it_has_anything stdout ----
+
+thread 'a_picture_from_memory_still_says_where_it_has_anything' (33086) panicked at /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/wgpu-30.0.2/src/api/instance.rs:65:13:
+No wgpu backend feature that is implemented for the target platform was enabled. See `wgpu::Instance::enabled_backend_features()` for more information.
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: <wgpu::api::instance::Instance>::new
+   3: create_instance
+             at crates/bae-gpu/src/context.rs:987:20
+   4: {async_fn#0}
+             at crates/bae-gpu/src/context.rs:472:24
+   5: block_on<bae_gpu::context::{impl#6}::new_headless_async::{async_fn_env#0}>
+             at /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pollster-0.4.0/src/lib.rs:126:28
+   6: <bae_gpu::context::GpuContext>::new_headless
+             at crates/bae-gpu/src/context.rs:467:9
+   7: bae_gpu::testing::shared_context::{closure#0}
+             at crates/bae-gpu/src/testing.rs:39:15
+   8: <std::sync::once_lock::OnceLock<bae_gpu::testing::Shared>>::get_or_init::<bae_gpu::testing::shared_context::{closure#0}>::{closure#0}
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sync/once_lock.rs:350:50
+   9: {closure#0}<bae_gpu::testing::Shared, std::sync::once_lock::{impl#0}::get_or_init::{closure_env#0}<bae_gpu::testing::Shared, bae_gpu::testing::shared_context::{closure_env#0}>, !>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sync/once_lock.rs:572:19
+  10: {closure#0}<std::sync::once_lock::{impl#0}::initialize::{closure_env#0}<bae_gpu::testing::Shared, std::sync::once_lock::{impl#0}::get_or_init::{closure_env#0}<bae_gpu::testing::Shared, bae_gpu::testing::shared_context::{closure_env#0}>, !>>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sync/once.rs:227:40
+  11: <std::sys::sync::once::futex::Once>::call
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sys/sync/once/futex.rs:183:21
+  12: call_once_force<std::sync::once_lock::{impl#0}::initialize::{closure_env#0}<bae_gpu::testing::Shared, std::sync::once_lock::{impl#0}::get_or_init::{closure_env#0}<bae_gpu::testing::Shared, bae_gpu::testing::shared_context::{closure_env#0}>, !>>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sync/once.rs:227:20
+  13: <std::sync::once_lock::OnceLock<bae_gpu::testing::Shared>>::initialize::<<std::sync::once_lock::OnceLock<bae_gpu::testing::Shared>>::get_or_init<bae_gpu::testing::shared_context::{closure#0}>::{closure#0}, !>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sync/once_lock.rs:571:19
+  14: get_or_try_init<bae_gpu::testing::Shared, std::sync::once_lock::{impl#0}::get_or_init::{closure_env#0}<bae_gpu::testing::Shared, bae_gpu::testing::shared_context::{closure_env#0}>, !>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sync/once_lock.rs:439:14
+  15: <std::sync::once_lock::OnceLock<bae_gpu::testing::Shared>>::get_or_init::<bae_gpu::testing::shared_context::{closure#0}>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sync/once_lock.rs:350:20
+  16: bae_gpu::testing::shared_context
+             at crates/bae-gpu/src/testing.rs:36:25
+  17: a_picture_from_memory_still_says_where_it_has_anything
+             at ./tests/library.rs:905:21
+  18: library::a_picture_from_memory_still_says_where_it_has_anything::{closure#0}
+             at ./tests/library.rs:904:60
+  19: <library::a_picture_from_memory_still_says_where_it_has_anything::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+  20: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+---- gpu_frames_cache_and_invalidate stdout ----
+
+thread 'gpu_frames_cache_and_invalidate' (33094) panicked at /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/wgpu-30.0.2/src/api/instance.rs:65:13:
+No wgpu backend feature that is implemented for the target platform was enabled. See `wgpu::Instance::enabled_backend_features()` for more information.
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: <wgpu::api::instance::Instance>::new
+   3: create_instance
+             at crates/bae-gpu/src/context.rs:987:20
+   4: {async_fn#0}
+             at crates/bae-gpu/src/context.rs:472:24
+   5: block_on<bae_gpu::context::{impl#6}::new_headless_async::{async_fn_env#0}>
+             at /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pollster-0.4.0/src/lib.rs:126:28
+   6: <bae_gpu::context::GpuContext>::new_headless
+             at crates/bae-gpu/src/context.rs:467:9
+   7: bae_gpu::testing::shared_context::{closure#0}
+             at crates/bae-gpu/src/testing.rs:39:15
+   8: <std::sync::once_lock::OnceLock<bae_gpu::testing::Shared>>::get_or_init::<bae_gpu::testing::shared_context::{closure#0}>::{closure#0}
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sync/once_lock.rs:350:50
+   9: {closure#0}<bae_gpu::testing::Shared, std::sync::once_lock::{impl#0}::get_or_init::{closure_env#0}<bae_gpu::testing::Shared, bae_gpu::testing::shared_context::{closure_env#0}>, !>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sync/once_lock.rs:572:19
+  10: {closure#0}<std::sync::once_lock::{impl#0}::initialize::{closure_env#0}<bae_gpu::testing::Shared, std::sync::once_lock::{impl#0}::get_or_init::{closure_env#0}<bae_gpu::testing::Shared, bae_gpu::testing::shared_context::{closure_env#0}>, !>>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sync/once.rs:227:40
+  11: <std::sys::sync::once::futex::Once>::call
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sys/sync/once/futex.rs:183:21
+  12: call_once_force<std::sync::once_lock::{impl#0}::initialize::{closure_env#0}<bae_gpu::testing::Shared, std::sync::once_lock::{impl#0}::get_or_init::{closure_env#0}<bae_gpu::testing::Shared, bae_gpu::testing::shared_context::{closure_env#0}>, !>>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sync/once.rs:227:20
+  13: <std::sync::once_lock::OnceLock<bae_gpu::testing::Shared>>::initialize::<<std::sync::once_lock::OnceLock<bae_gpu::testing::Shared>>::get_or_init<bae_gpu::testing::shared_context::{closure#0}>::{closure#0}, !>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sync/once_lock.rs:571:19
+  14: get_or_try_init<bae_gpu::testing::Shared, std::sync::once_lock::{impl#0}::get_or_init::{closure_env#0}<bae_gpu::testing::Shared, bae_gpu::testing::shared_context::{closure_env#0}>, !>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sync/once_lock.rs:439:14
+  15: <std::sync::once_lock::OnceLock<bae_gpu::testing::Shared>>::get_or_init::<bae_gpu::testing::shared_context::{closure#0}>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sync/once_lock.rs:350:20
+  16: bae_gpu::testing::shared_context
+             at crates/bae-gpu/src/testing.rs:36:25
+  17: library::common::gpu
+             at ./tests/common/mod.rs:50:5
+  18: gpu_frames_cache_and_invalidate
+             at ./tests/library.rs:191:21
+  19: library::gpu_frames_cache_and_invalidate::{closure#0}
+             at ./tests/library.rs:190:37
+  20: <library::gpu_frames_cache_and_invalidate::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+  21: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    a_frame_of_more_pictures_than_the_cache_holds_decodes_each_once
+    a_picture_from_memory_still_says_where_it_has_anything
+    a_sequence_that_loops_reads_on_with_its_first_files
+    concurrent_requests_from_threads
+    gpu_frames_cache_and_invalidate
+
+test result: FAILED. 6 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.12s
+
+[1m[91merror[0m: test failed, to rerun pass `-p bae-media --test library`
+[1m[92m     Running[0m tests/low_rate_sound.rs (target/debug/build/bae-media/426421f71dc86163/out/low_rate_sound-426421f71dc86163)
+
+running 4 tests
+test parametric_stereo_has_both_channels ... FAILED
+test a_jump_reads_the_same_sound ... FAILED
+test he_aac_is_heard_whole ... FAILED
+test an_mp3_opens_behind_any_cover ... ok
+
+failures:
+
+---- parametric_stereo_has_both_channels stdout ----
+
+thread 'parametric_stereo_has_both_channels' (33111) panicked at crates/bae-media/tests/low_rate_sound.rs:87:43:
+called `Result::unwrap()` on an `Err` value: Decode { path: "crates/bae-media/tests/fixtures/sound/he-aac-v2-said.m4a", message: "unsupported feature: aac: aac too complex" }
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: core::result::unwrap_failed
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/result.rs:1870:5
+   3: unwrap<bae_media::audio::FileAudio, bae_media::source::MediaError>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/result.rs:1232:23
+   4: stereo
+             at ./tests/low_rate_sound.rs:87:43
+   5: low_rate_sound::parametric_stereo_has_both_channels
+             at ./tests/low_rate_sound.rs:82:9
+   6: low_rate_sound::parametric_stereo_has_both_channels::{closure#0}
+             at ./tests/low_rate_sound.rs:80:41
+   7: <low_rate_sound::parametric_stereo_has_both_channels::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   8: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+---- a_jump_reads_the_same_sound stdout ----
+
+thread 'a_jump_reads_the_same_sound' (33108) panicked at crates/bae-media/tests/low_rate_sound.rs:39:5:
+he-aac.m4a: 0.8112471655328798 s
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: heard
+             at ./tests/low_rate_sound.rs:39:5
+   3: a_jump_reads_the_same_sound
+             at ./tests/low_rate_sound.rs:109:19
+   4: low_rate_sound::a_jump_reads_the_same_sound::{closure#0}
+             at ./tests/low_rate_sound.rs:106:33
+   5: <low_rate_sound::a_jump_reads_the_same_sound::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   6: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+---- he_aac_is_heard_whole stdout ----
+
+thread 'he_aac_is_heard_whole' (33110) panicked at crates/bae-media/tests/low_rate_sound.rs:39:5:
+he-aac.m4a: 0.8112471655328798 s
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: heard
+             at ./tests/low_rate_sound.rs:39:5
+   3: low_rate_sound::he_aac_is_heard_whole
+             at ./tests/low_rate_sound.rs:72:9
+   4: low_rate_sound::he_aac_is_heard_whole::{closure#0}
+             at ./tests/low_rate_sound.rs:70:27
+   5: <low_rate_sound::he_aac_is_heard_whole::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   6: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    a_jump_reads_the_same_sound
+    he_aac_is_heard_whole
+    parametric_stereo_has_both_channels
+
+test result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+[1m[91merror[0m: test failed, to rerun pass `-p bae-media --test low_rate_sound`
+[1m[92m     Running[0m tests/movie_audio.rs (target/debug/build/bae-media/7c6af019b0d8ca31/out/movie_audio-7c6af019b0d8ca31)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[1m[92m     Running[0m tests/orientation.rs (target/debug/build/bae-media/0e6eb9a633a278c6/out/orientation-0e6eb9a633a278c6)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[1m[92m     Running[0m tests/photoshop_layers.rs (target/debug/build/bae-media/10939095d7a58ef2/out/photoshop_layers-10939095d7a58ef2)
+
+running 2 tests
+test half_of_a_file_is_not_read ... ok
+test a_layer_that_is_gone_is_the_only_one ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[1m[92m     Running[0m tests/playback.rs (target/debug/build/bae-media/09c641c149fc5512/out/playback-09c641c149fc5512)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[1m[92m     Running[0m tests/trim_movie.rs (target/debug/build/bae-media/dbc9e439cd47fc2c/out/trim_movie-dbc9e439cd47fc2c)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[1m[92m     Running[0m tests/trim_sound.rs (target/debug/build/bae-media/3f5ea842c8918d0b/out/trim_sound-3f5ea842c8918d0b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[1m[92m     Running[0m tests/uneven_movies.rs (target/debug/build/bae-media/258c9db5802547c8/out/uneven_movies-258c9db5802547c8)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[1m[92m     Running[0m tests/video.rs (target/debug/build/bae-media/6a72f280b991162e/out/video-6a72f280b991162e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+[1m[92m   Doc-tests[0m bae_media
+
+running 2 tests
+test crates/bae-media/src/library.rs - library (line 26) ... ignored
+test crates/bae-media/src/lib.rs - (line 21) - compile ... ok
+
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+all doctests ran in 0.24s; merged doctests compilation took 0.24s
+[1m[91merror[0m: 4 targets failed:
+    `-p bae-media --lib`
+    `-p bae-media --test gpu`
+    `-p bae-media --test library`
+    `-p bae-media --test low_rate_sound`
