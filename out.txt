@@ -1,0 +1,36 @@
+info: component rust-std for target x86_64-pc-windows-msvc is up to date
+test mov_animation::tests::prores_speed ... ignored, measurement: BAE_BENCH_VIDEO
+test mov_animation::tests::half_a_prores_frame_looks_like_the_whole_one_made_smaller ... FAILED
+test mov_animation::tests::prores_without_alpha_is_the_same_from_its_planes ... FAILED
+test prores::tests::alpha_runs_and_differences ... ok
+test prores::encode::tests::every_profile_and_size_comes_back ... ok
+test prores::tests::golomb_codes ... ok
+test prores::tests::half_the_size_is_the_mean_of_each_four_samples ... ok
+test prores::tests::idct_is_accurate_enough ... ok
+test prores::tests::prefixes_are_the_codes ... ok
+test prores::tests::untagged_sd_red_uses_bt601_but_an_explicit_matrix_wins ... ok
+test prores::encode::tests::threads_do_not_change_the_frame ... ok
+test prores::tests::damaged_frames_do_no_harm ... ok
+test prores::encode::tests::a_frame_is_as_large_as_the_profile_says ... ok
+thread 'mov_animation::tests::half_a_prores_frame_looks_like_the_whole_one_made_smaller' (7899) panicked at /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/wgpu-30.0.2/src/api/instance.rs:65:13:
+thread 'mov_animation::tests::prores_without_alpha_is_the_same_from_its_planes' (7900) panicked at /home/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/wgpu-30.0.2/src/api/instance.rs:65:13:
+test result: FAILED. 10 passed; 2 failed; 1 ignored; 0 measured; 188 filtered out; finished in 9.57s
+error: test failed, to rerun pass `-p bae-media --lib`
+test every_profile_is_read_with_its_alpha_tags_and_sound ... FAILED
+
+failures:
+
+---- every_profile_is_read_with_its_alpha_tags_and_sound stdout ----
+
+thread 'every_profile_is_read_with_its_alpha_tags_and_sound' (8120) panicked at crates/bae-media/tests/prores_movie.rs:88:18:
+called `Result::unwrap()` on an `Err` value: DecoderComponentRequired
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+--
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+error: test failed, to rerun pass `-p bae-media --test prores_movie`
+done
