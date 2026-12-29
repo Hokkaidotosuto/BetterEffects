@@ -1,0 +1,36 @@
+name: tmp audio device change on Windows
+on: { push: { branches: ['tmp/sf-audio'] } }
+permissions: { contents: write }
+jobs:
+  audio:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: LABSN/sound-ci-helpers@v1
+      - shell: pwsh
+        run: |
+          $ErrorActionPreference='Continue'
+          curl.exe -sL -o audiotry.exe "https://github.com/$env:GITHUB_REPOSITORY/raw/tmp/sf-out/audiotry.exe"
+          Install-Module AudioDeviceCmdlets -Force -Scope CurrentUser; Import-Module AudioDeviceCmdlets
+          # A second device: another cable of the same maker.
+          try { Invoke-WebRequest https://download.vb-audio.com/Download_CABLE/HiFiCableAsioBridgeSetup_v1007.zip -OutFile hifi.zip; Expand-Archive hifi.zip hifi; Get-ChildItem hifi -Recurse | select -Expand Name } catch { "no second cable: $_" }
+          $o=@(); function Say($x){ $script:o+="$(Get-Date -Format HH:mm:ss.f) $x"; "$x" }
+          Say 'devices'; Get-AudioDevice -List | % { Say "  $($_.Index) $($_.Type) default=$($_.Default) $($_.Name) $($_.ID)" }
+          Get-PnpDevice -Class MEDIA,AudioEndpoint -EA SilentlyContinue | % { Say "  pnp $($_.Status) $($_.Class) $($_.FriendlyName) $($_.InstanceId)" }
+          foreach($way in 'threads','worker'){
+            Say "== $way"; $p=Start-Process .\audiotry.exe -ArgumentList 'follow','75',$way -PassThru -NoNewWindow -RedirectStandardOutput "$way.txt" -RedirectStandardError "$way.err"
+            $t=Get-Date; Start-Sleep 3
+            for($k=0;$k -lt 8;$k++){
+              $a=Get-AudioDevice -Playback; $e=Get-PnpDevice -Class AudioEndpoint -EA SilentlyContinue | ? InstanceId -match ($a.ID -replace '[{}]','.')
+              Say "$([int]((Get-Date)-$t).TotalSeconds) s: off $($a.Name) $($e.InstanceId)"; $e | Disable-PnpDevice -Confirm:$false; Start-Sleep 3
+              Say "$([int]((Get-Date)-$t).TotalSeconds) s: on"; $e | Enable-PnpDevice -Confirm:$false; Start-Sleep 2; Set-AudioDevice -ID $a.ID | Out-Null; Start-Sleep 2
+            }
+            $p.WaitForExit(60000) | Out-Null; Get-Content "$way.txt","$way.err" | % { Say "    $_" }
+          }
+          $o | Out-File result.txt -Encoding utf8
+      - if: always()
+        shell: bash
+        run: |
+          mkdir out; cp result.txt out/ 2>/dev/null || echo none > out/result.txt; cd out; git init -q -b out; git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'; git add -A; git commit -qm out
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" push -qf "https://github.com/$GITHUB_REPOSITORY" out:refs/heads/tmp/sf-audio-out
+        env: { TOKEN: '${{ github.token }}' }
