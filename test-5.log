@@ -1,0 +1,11 @@
+[1m[91merror:[0m unexpected argument '[1m[93m--lib
+[0m' found
+
+  [1m[96mtip:[0m a similar argument exists: '[1m[96m--lib[0m'
+  [1m[96mtip:[0m to pass '[1m[93m--lib
+[0m' as a value, use '[1m[96m-- --lib
+[0m'
+
+[1m[92mUsage:[0m [1m[96mcargo.exe test[0m [1m[96m--locked[0m [1m[96m--no-fail-fast[0m [1m[96m--package[0m[36m [[0m[36m<SPEC>[0m[36m][0m [1m[96m--lib[0m [36m[TESTNAME][0m [1m[96m[--[0m [36m[ARGS]...[0m[1m[96m][0m
+
+For more information, try '[1m[96m--help[0m'.

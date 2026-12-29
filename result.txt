@@ -1,0 +1,29 @@
+win-b: of 20c3ae456bc6f4d767250736c909dda3bc7fbdb9 (tmp: train 1 of next/0.2.7), 06:12 UTC
+ok 425s clippy
+ok 85s  -p bae-aex-host --lib -- ipc scan
+: 3 passed, 0 failed, 0 ignored
+RED 1 0s  -p bae-aex --lib
+: 0 passed, 0 failed, 0 ignored
+RED 101 0s  -p bae-aex-runner
+: 0 passed, 0 failed, 0 ignored
+RED 101 0s  -p bae-render --test fbx
+: 0 passed, 0 failed, 0 ignored
+RED 1 0s  -p bae-ui --lib
+: 0 passed, 0 failed, 0 ignored
+ok 514s  -p bae-ui-motion --lib -- ae_templates shortcuts render_queue every_ demo menus ae_import
+: 121 passed, 0 failed, 0 ignored
+RED 101 605s  -p bae-shell --lib -- ae_import import_from_ae about recent i18n menus startup home every_ settings
+: 74 passed, 1 failed, 1 ignored
+test acceptance::menus::every_menu_item_is_compared_with_ae ... FAILED
+test acceptance::menus::render_queue_hint_has_no_missing_glyphs ... ok
+test acceptance::menus::no_missing_glyphs_on_any_screen ... ok
+test acceptance::menus::shortcut_variant_rows_say_what_they_do ... ok
+thread 'acceptance::menus::every_menu_item_is_compared_with_ae' (4460) panicked at crates\bae-shell\..\..\apps\bae\src\acceptance\menus.rs:160:5:
+menu items not covered by this test: ["shell.window.plugin_market"]
+stack backtrace:
+   0: std::panicking::panic_handler
+test result: FAILED. 74 passed; 1 failed; 1 ignored; 0 measured; 525 filtered out; finished in 160.09s
+
+[1m[91merror[0m: test failed, to rerun pass `-p bae-shell --lib`
+[1m[91merror[0m: 1 target failed:
+win-b: done, 29 minutes, 06:42 UTC
