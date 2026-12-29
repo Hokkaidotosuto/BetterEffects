@@ -1,8 +1,9 @@
 //! Where BAE is on the web. Every address the program opens is made from these, and the
 //! front page (README.md) has the same ones (`the_front_page_has_the_same_links`).
 
-/// The project: its code, issues and releases.
-pub const REPOSITORY: &str = "https://github.com/FELIXDAD/betterAfterEffects";
+/// The project: its code, issues and releases. (Until 0.2.6 it was called betterAfterEffects:
+/// GitHub leads the old addresses here, as long as nothing new takes that name.)
+pub const REPOSITORY: &str = "https://github.com/FELIXDAD/BetterEffects";
 /// Whether rimlight.studio has the downloads. With `false` nothing in BAE names it as a place
 /// to get BAE from, and nobody asks it for new versions: this is all there is to change.
 const SITE_HAS_DOWNLOADS: bool = false;

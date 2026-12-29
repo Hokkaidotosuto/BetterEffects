@@ -1,6 +1,6 @@
 # 下载和第一次打开
 
-到项目的 [GitHub Releases](https://github.com/FELIXDAD/betterAfterEffects/releases/tag/v0.2.6) 下载和你的系统对应的文件。请只从这个发布页下载。
+到项目的 [GitHub Releases](https://github.com/FELIXDAD/BetterEffects/releases/tag/v0.2.6) 下载和你的系统对应的文件。请只从这个发布页下载。
 
 | 系统 | 下载这个文件 | 要求 |
 | --- | --- | --- |

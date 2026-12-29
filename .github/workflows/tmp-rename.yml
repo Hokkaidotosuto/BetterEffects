@@ -1,0 +1,31 @@
+name: tmp rename
+on: { push: { branches: ['tmp/rename-*'] } }
+permissions: { contents: write }
+concurrency: { group: tmp-rename, cancel-in-progress: true }
+env: { CARGO_TERM_COLOR: never, CARGO_INCREMENTAL: 0, CARGO_PROFILE_DEV_DEBUG: 0, CARGO_PROFILE_TEST_DEBUG: 0 }
+defaults: { run: { shell: bash } }
+jobs:
+  windows:
+    runs-on: ${{ matrix.on }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { on: windows-latest, key: x86_64-pc-windows-msvc-build, to: told-rename-a, what: '-p bae-ui-motion -p bae-shell --lib -- every_english_ui_string_has_chinese english_ui_has_no_chinese chinese_menus_use_ae_terms version_line_and_about' }
+          - { on: macos-latest, key: aarch64-apple-darwin-build, to: told-rename-b, what: '-p bae-shell --lib -- acceptance::i18n_scan version_line_and_about' }
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install || rustup show
+      - uses: Swatinem/rust-cache@v2.9.3
+        with: { shared-key: "${{ matrix.key }}", save-if: false }
+      - name: check
+        run: |
+          set +e; mkdir -p out; r=out/result.txt; echo "of ${{ github.sha }}" > $r
+          t() { echo "== $*" >> $r; cargo test --locked --no-fail-fast "$@" > t.txt 2>&1; echo "exit $?" >> $r; grep -E '^test |^test result|panicked|^error' -A1 t.txt | grep -v '^--\|^$' | cut -c1-300 | head -40 >> $r; }
+          t ${{ matrix.what }}
+      - name: tell
+        if: always()
+        run: |
+          git config user.name ci; git config user.email ci@users.noreply.github.com; cp -r out "$RUNNER_TEMP/o"
+          git worktree add -q -f --detach "$RUNNER_TEMP/told"; cd "$RUNNER_TEMP/told"; git checkout -q --orphan told; git rm -rqf . ; cp -r "$RUNNER_TEMP/o" out; git add -f out; git commit -qm result; git push -qf origin HEAD:refs/heads/tmp/${{ matrix.to }}

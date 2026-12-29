@@ -7,6 +7,12 @@ import server
 
 
 class ParityTest(unittest.TestCase):
+    def test_the_project_is_known_by_both_its_names(self):
+        for name in ("BetterEffects", "betterAfterEffects"):
+            for text in (f"Fixes FELIXDAD/{name}#12", f"closes https://github.com/FELIXDAD/{name}/issues/12"):
+                self.assertEqual(server.CLOSES.findall(text), ["12"], text)
+        self.assertEqual(server.CLOSES.findall("fixes someone/BetterEffects#12"), [])
+
     def test_fix_lifecycle_and_independent_acceptance(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(server, "DB", Path(tmp) / "board.db"):
             server.initialize()

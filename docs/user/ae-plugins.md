@@ -57,7 +57,7 @@ BAE 按这个次序找，文件夹里的文件夹也找：
 | Optical Flares | 能载入，编辑窗口和画面还没有逐项对过 |
 | Cineware、mocha shape | 不支持。工程里已有的原样保留，画面上没有它们 |
 
-别的插件用不了时，请把插件名、版本和日志一起[告诉我们](https://github.com/FELIXDAD/betterAfterEffects/issues/new)。
+别的插件用不了时，请把插件名、版本和日志一起[告诉我们](https://github.com/FELIXDAD/BetterEffects/issues/new)。
 
 ### 插件没起作用时
 
