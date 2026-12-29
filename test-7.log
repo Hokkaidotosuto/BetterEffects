@@ -1,0 +1,4 @@
+[1m[91merror[0m: no test target named `native
+` in `bae-plugin` package
+
+help: a target with a similar name exists: `native`

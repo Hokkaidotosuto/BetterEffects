@@ -1,0 +1,16 @@
+win-a: of 20c3ae456bc6f4d767250736c909dda3bc7fbdb9 (tmp: train 1 of next/0.2.7), 06:11 UTC
+RED 101 1s  -p bae-prefs -p bae-platform -p bae-update -p bae-host -p bae-catalog -p bae-actions -p bae-ipc
+: 0 passed, 0 failed, 0 ignored
+RED 101 0s  -p bae-market -p bae-ui-market
+: 0 passed, 0 failed, 0 ignored
+ok 114s  -p xtask -- market dist
+: 5 passed, 0 failed, 0 ignored
+RED 101 0s  -p bae-interop-ae
+: 0 passed, 0 failed, 0 ignored
+RED 101 0s  -p bae-script
+: 0 passed, 0 failed, 0 ignored
+RED 101 0s  -p bae-media
+: 0 passed, 0 failed, 0 ignored
+RED 101 13s  -p bae-plugin --lib --test market_effects --test native
+: 0 passed, 0 failed, 0 ignored
+win-a: done, 2 minutes, 06:14 UTC

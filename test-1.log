@@ -1,0 +1,3 @@
+[1m[91merror[0m: invalid character `
+` in package name: `bae-ipc
+`, characters must be Unicode XID characters (numbers, `-`, `_`, or most letters)

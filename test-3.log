@@ -1,0 +1,13 @@
+[1m[92m    Updating[0m crates.io index
+[1m[92m    Finished[0m `test` profile [unoptimized + debuginfo] target(s) in 1m 52s
+[1m[92m     Running[0m unittests src\main.rs (target\debug\build\xtask/d6e8781ff6cf637b\out\xtask-d6e8781ff6cf637b.exe)
+
+running 5 tests
+test market::publish::tests::what_people_read_stands_and_what_was_found_is_looked_at_once ... ok
+test market::publish::tests::whoever_reads_it_sees_what_is_new ... ok
+test market::publish::tests::only_the_catalog_that_was_pushed_from_here_is_followed_by_another ... ok
+test dist::tests::the_market_comes_along ... ok
+test market::publish::tests::only_what_carries_no_code_and_stays_what_it_is_is_taken_by_itself ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 41 filtered out; finished in 0.14s
+
