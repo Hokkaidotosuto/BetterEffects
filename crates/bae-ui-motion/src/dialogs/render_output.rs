@@ -608,11 +608,14 @@ impl CustomSpan {
 
 /// QuickTime is a container; the video codec is a separate output setting
 /// (AE's order: Animation first).
-const QT_CODECS: [(ExportFormat, &str); 6] = [
+const QT_CODECS: [(ExportFormat, &str); 9] = [
     (ExportFormat::QuickTimeAnimation, "Animation"),
     (ExportFormat::ProRes422, "Apple ProRes 422"),
     (ExportFormat::ProRes, "Apple ProRes 422 HQ"),
+    (ExportFormat::ProResLt, "Apple ProRes 422 LT"),
+    (ExportFormat::ProResProxy, "Apple ProRes 422 Proxy"),
     (ExportFormat::ProRes4444, "Apple ProRes 4444"),
+    (ExportFormat::ProRes4444Xq, "Apple ProRes 4444 XQ"),
     (ExportFormat::QuickTimeH264, "H.264"),
     (ExportFormat::QuickTimeHevc, "HEVC"),
 ];
@@ -2143,9 +2146,8 @@ fn fixed_group(ui: &mut Ui, title: &str, add: impl FnOnce(&mut Ui)) {
 fn quicktime_audio(ui: &mut Ui, format: &ExportFormat, pcm: &mut bool) {
     dialog::group_box(ui, GroupTitle::Text(tr("Basic Audio Settings")), |ui| {
         option_row(ui, 70.0, tr("Audio Codec:"), |ui| {
-            // Animation movies are written by BAE: uncompressed sound only.
             // AAC is BAE's (AE's QuickTime writes uncompressed sound).
-            let aac = *format != ExportFormat::QuickTimeAnimation;
+            let aac = !format.only_pcm();
             let choices = [
                 Choice::Item(tr("Uncompressed")),
                 if aac {

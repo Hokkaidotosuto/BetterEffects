@@ -726,3 +726,143 @@ fn alpha(values: &[u16], bits: &mut impl Bits) {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::prores::{Wish, decode, header};
+
+    const ALL: [&Profile; 6] = [&PROXY, &LT, &STANDARD, &HQ, &P4444, &P4444_XQ];
+
+    fn movie(profile: &'static Profile, width: usize, height: usize, alpha: bool) -> Movie {
+        Movie {
+            profile,
+            width,
+            height,
+            alpha,
+            luma_weights: (0.2126, 0.0722),
+            color: [1, 1, 1],
+            rate: (30000, 1001),
+        }
+    }
+
+    /// Soft waves with some grain, and an alpha with runs of all lengths and any difference.
+    fn picture(width: usize, height: usize, grain: f32) -> Vec<u16> {
+        let mut seed = 5_u32;
+        let mut random = move || {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            seed >> 16
+        };
+        let (mut run, mut a) = (0, 0);
+        let mut all = Vec::with_capacity(width * height * 4);
+        for i in 0..width * height {
+            let (x, y) = ((i % width) as f32, (i / width) as f32);
+            for c in 0..3 {
+                let wave = ((x * 0.021 + y * 0.013 + c as f32) * (1.0 + 0.2 * c as f32)).sin();
+                let grain = (random() as f32 / 65535.0 - 0.5) * grain;
+                all.push(((0.5 + 0.4 * wave + grain).clamp(0.0, 1.0) * 65535.0) as u16);
+            }
+            if run == 0 {
+                run = [1, 2, 15, 16, 17, 40, 3000][random() as usize % 7];
+                a = [
+                    0,
+                    65535,
+                    a.wrapping_add(64),
+                    a.wrapping_sub(65),
+                    random() as u16,
+                ][random() as usize % 5];
+            }
+            run -= 1;
+            all.push(a);
+        }
+        all
+    }
+
+    fn bytes(pixels: &[u16]) -> Vec<u8> {
+        pixels.iter().flat_map(|v| v.to_ne_bytes()).collect()
+    }
+
+    /// Encoded and decoded: the pixels, and how many bytes that took.
+    fn again(movie: &Movie, pixels: &[u16], threads: usize) -> (Vec<u16>, usize) {
+        let frame = encode(movie, &bytes(pixels), threads);
+        assert_eq!(
+            frame.len(),
+            u32::from_be_bytes(frame[..4].try_into().unwrap()) as usize
+        );
+        let mut out = vec![0; pixels.len() * 2];
+        let read = decode(&frame, &mut *out, movie.width * 8, 2, Wish::default()).unwrap();
+        assert_eq!((read.width, read.height), (movie.width, movie.height));
+        assert_eq!(
+            (read.interlace, read.alpha),
+            (0, if movie.alpha { 2 } else { 0 })
+        );
+        assert_eq!(header(&frame), Ok(read));
+        let pair = |b: &[u8; 2]| u16::from_ne_bytes(*b);
+        (
+            out.as_chunks::<2>().0.iter().map(pair).collect(),
+            frame.len(),
+        )
+    }
+
+    /// The mean and the largest difference of the colours, of 65535.
+    fn apart(a: &[u16], b: &[u16]) -> (f64, u16) {
+        let mut sum = 0.0;
+        let mut most = 0;
+        for (a, b) in a.as_chunks::<4>().0.iter().zip(b.as_chunks::<4>().0) {
+            for c in 0..3 {
+                sum += f64::from(a[c].abs_diff(b[c]));
+                most = most.max(a[c].abs_diff(b[c]));
+            }
+        }
+        (sum / (a.len() / 4 * 3) as f64, most)
+    }
+
+    #[test]
+    fn every_profile_and_size_comes_back() {
+        for (width, height) in [(1, 1), (2, 3), (15, 17), (16, 16), (129, 31), (322, 181)] {
+            let pixels = picture(width, height, 0.0);
+            for profile in ALL {
+                let alpha = profile.chroma444;
+                let (out, _) = again(&movie(profile, width, height, alpha), &pixels, 3);
+                let (mean, most) = apart(&pixels, &out);
+                // 422 has half the columns of colour.
+                let (all, one) = if alpha { (60.0, 500) } else { (900.0, 9000) };
+                let at = format!("{} {width}×{height}", profile.name);
+                assert!(mean < all && most < one, "{at}: {mean} {most}");
+                let same = |a: &[u16], b: &[u16]| {
+                    a.iter().skip(3).step_by(4).eq(b.iter().skip(3).step_by(4))
+                };
+                assert!(!alpha || same(&pixels, &out), "{at}: the alpha");
+                assert!(alpha || out.iter().skip(3).step_by(4).all(|&a| a == u16::MAX));
+            }
+        }
+    }
+
+    #[test]
+    fn a_frame_is_as_large_as_the_profile_says() {
+        let (width, height) = (1280, 720);
+        for grain in [0.1, 0.6] {
+            let pixels = picture(width, height, grain);
+            for profile in ALL {
+                let movie = movie(profile, width, height, false);
+                let (_, size) = again(&movie, &pixels, 8);
+                let part = size as f64 * 8.0 / movie.target() as f64;
+                assert!((0.95..1.05).contains(&part), "{}: {part}", profile.name);
+            }
+        }
+        // Nothing to see: next to nothing to write.
+        let (out, size) = again(
+            &movie(&HQ, width, height, false),
+            &vec![65535; width * height * 4],
+            1,
+        );
+        assert!(size < 40_000 && out.iter().all(|&v| v > 65500), "{size}");
+    }
+
+    #[test]
+    fn threads_do_not_change_the_frame() {
+        let pixels = bytes(&picture(700, 300, 0.3));
+        let movie = movie(&P4444, 700, 300, true);
+        assert_eq!(encode(&movie, &pixels, 1), encode(&movie, &pixels, 7));
+    }
+}

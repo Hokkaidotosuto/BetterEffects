@@ -923,12 +923,18 @@ pub enum ExportFormat {
     QuickTimeH264,
     /// HEVC in a QuickTime container.
     QuickTimeHevc,
+    /// ProRes 422 Proxy movie.
+    ProResProxy,
+    /// ProRes 422 LT movie.
+    ProResLt,
     /// Standard ProRes 422 movie.
     ProRes422,
-    /// ProRes 422 HQ movie (macOS).
+    /// ProRes 422 HQ movie.
     ProRes,
-    /// ProRes 4444 movie with alpha (macOS).
+    /// ProRes 4444 movie, with alpha or without.
     ProRes4444,
+    /// ProRes 4444 XQ movie, with alpha or without.
+    ProRes4444Xq,
     /// Apple Animation in a QuickTime container (AE's "Lossless" output
     /// modules; every platform).
     QuickTimeAnimation,
@@ -940,7 +946,7 @@ const JPEG_QUALITY: u8 = 90;
 
 impl ExportFormat {
     /// Names accepted by [`Self::parse`] (`bae render --format`).
-    pub const NAMES: [&'static str; 13] = [
+    pub const NAMES: [&'static str; 16] = [
         "png",
         "tiff",
         "jpeg",
@@ -949,9 +955,12 @@ impl ExportFormat {
         "hevc",
         "mov-h264",
         "mov-hevc",
+        "prores-proxy",
+        "prores-lt",
         "prores422",
         "prores",
         "prores4444",
+        "prores4444-xq",
         "mov-animation",
         "wav",
     ];
@@ -968,9 +977,12 @@ impl ExportFormat {
             "hevc" => Self::Hevc,
             "mov-h264" => Self::QuickTimeH264,
             "mov-hevc" => Self::QuickTimeHevc,
+            "prores-proxy" => Self::ProResProxy,
+            "prores-lt" => Self::ProResLt,
             "prores422" => Self::ProRes422,
             "prores" | "mov" => Self::ProRes,
             "prores4444" => Self::ProRes4444,
+            "prores4444-xq" => Self::ProRes4444Xq,
             "mov-animation" => Self::QuickTimeAnimation,
             _ => return None,
         })
@@ -994,9 +1006,12 @@ impl ExportFormat {
             Self::Hevc => "hevc",
             Self::QuickTimeH264 => "mov-h264",
             Self::QuickTimeHevc => "mov-hevc",
+            Self::ProResProxy => "prores-proxy",
+            Self::ProResLt => "prores-lt",
             Self::ProRes422 => "prores422",
             Self::ProRes => "prores",
             Self::ProRes4444 => "prores4444",
+            Self::ProRes4444Xq => "prores4444-xq",
             Self::QuickTimeAnimation => "mov-animation",
         }
     }
@@ -1010,9 +1025,12 @@ impl ExportFormat {
             Self::Jpeg => "jpg",
             Self::Exr => "exr",
             Self::H264 | Self::Hevc => "mp4",
-            Self::ProRes
+            Self::ProResProxy
+            | Self::ProResLt
             | Self::ProRes422
+            | Self::ProRes
             | Self::ProRes4444
+            | Self::ProRes4444Xq
             | Self::QuickTimeH264
             | Self::QuickTimeHevc
             | Self::QuickTimeAnimation => "mov",
@@ -1034,10 +1052,31 @@ impl ExportFormat {
             | Self::H264
             | Self::Hevc
             | Self::QuickTimeH264
+            | Self::ProResProxy
+            | Self::ProResLt
             | Self::ProRes422
             | Self::ProRes => false,
             _ => true,
         }
+    }
+
+    /// One of the ProRes profiles.
+    pub fn is_prores(self) -> bool {
+        matches!(
+            self,
+            Self::ProResProxy
+                | Self::ProResLt
+                | Self::ProRes422
+                | Self::ProRes
+                | Self::ProRes4444
+                | Self::ProRes4444Xq
+        )
+    }
+
+    /// BAE writes these movies itself, not the system: their sound is always PCM. (macOS has a
+    /// ProRes encoder.)
+    pub fn only_pcm(self) -> bool {
+        self == Self::QuickTimeAnimation || self.is_prores() && !cfg!(target_os = "macos")
     }
 
     /// The output module writes a QuickTime container.
@@ -1644,9 +1683,12 @@ fn encode_settings(
         }),
         ExportFormat::H264 | ExportFormat::QuickTimeH264 => VideoCodec::H264,
         ExportFormat::Hevc | ExportFormat::QuickTimeHevc => VideoCodec::Hevc,
+        ExportFormat::ProResProxy => VideoCodec::ProRes(ProResProfile::Proxy),
+        ExportFormat::ProResLt => VideoCodec::ProRes(ProResProfile::Lt),
         ExportFormat::ProRes422 => VideoCodec::ProRes(ProResProfile::Standard),
         ExportFormat::ProRes => VideoCodec::ProRes(ProResProfile::Hq),
         ExportFormat::ProRes4444 => VideoCodec::ProRes(ProResProfile::P4444),
+        ExportFormat::ProRes4444Xq => VideoCodec::ProRes(ProResProfile::P4444Xq),
         ExportFormat::QuickTimeAnimation => VideoCodec::Animation,
     };
     let mut encode = EncodeSettings::new(path, codec, size[0], size[1], rate);
@@ -1847,10 +1889,8 @@ impl Sink {
             };
             if audio.is_some() {
                 let format = settings.audio;
-                // Animation movies are written without a platform encoder:
-                // their sound is always PCM.
                 let pcm = (settings.pcm_audio && settings.format.is_quicktime())
-                    || settings.format == ExportFormat::QuickTimeAnimation;
+                    || settings.format.only_pcm();
                 let codec = if pcm {
                     bae_media::pcm::Pcm::from_bits(format.bits)
                         .unwrap_or(bae_media::pcm::Pcm::Int16)

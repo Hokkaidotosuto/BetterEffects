@@ -57,10 +57,12 @@ pub const FORMATS: &[ExportFormat] = &[
     ExportFormat::QuickTimeH264,
     #[cfg(any(windows, target_os = "macos"))]
     ExportFormat::QuickTimeHevc,
-    #[cfg(target_os = "macos")]
     ExportFormat::ProRes422,
     ExportFormat::ProRes,
+    ExportFormat::ProResLt,
+    ExportFormat::ProResProxy,
     ExportFormat::ProRes4444,
+    ExportFormat::ProRes4444Xq,
     ExportFormat::QuickTimeAnimation,
     ExportFormat::Wav,
 ];
@@ -391,9 +393,11 @@ pub fn format_available(format: ExportFormat) -> bool {
     if let Some(codec) = mf_codec(format) {
         return bae_media::media_foundation::encoder_available(codec);
     }
-    // Animation movies are written by BAE itself on every platform.
+    // Animation movies are written by BAE itself on every platform, ProRes where the system
+    // has no encoder.
     format == ExportFormat::Wav
         || format == ExportFormat::QuickTimeAnimation
+        || format.is_prores()
         || format.is_image()
         || cfg!(target_os = "macos")
 }
@@ -507,7 +511,7 @@ pub fn supports_alpha(format: ExportFormat) -> bool {
 /// with Alpha" template.
 pub fn default_channels(format: ExportFormat) -> Channels {
     match format {
-        ExportFormat::ProRes4444 => Channels::RgbAlpha,
+        ExportFormat::ProRes4444 | ExportFormat::ProRes4444Xq => Channels::RgbAlpha,
         _ => Channels::Rgb,
     }
 }
@@ -909,7 +913,7 @@ pub const AUDIO_BITS: [u16; 3] = [8, 16, 32];
 /// without PCM) takes fewer (Windows' encoder only 44.1 and 48 kHz).
 pub fn audio_rates(format: ExportFormat, pcm_audio: bool) -> &'static [u32] {
     let aac = matches!(format, ExportFormat::H264 | ExportFormat::Hevc)
-        || (format.is_quicktime() && format != ExportFormat::QuickTimeAnimation && !pcm_audio);
+        || (format.is_quicktime() && !format.only_pcm() && !pcm_audio);
     if aac && cfg!(windows) {
         &[44_100, 48_000]
     } else if aac {
@@ -4166,9 +4170,12 @@ pub(crate) fn format_label(format: ExportFormat) -> &'static str {
         ExportFormat::Hevc => "HEVC",
         ExportFormat::QuickTimeH264 => "QuickTime (H.264)",
         ExportFormat::QuickTimeHevc => "QuickTime (HEVC)",
+        ExportFormat::ProResProxy => "QuickTime (Apple ProRes 422 Proxy)",
+        ExportFormat::ProResLt => "QuickTime (Apple ProRes 422 LT)",
         ExportFormat::ProRes422 => "QuickTime (Apple ProRes 422)",
         ExportFormat::ProRes => "QuickTime (Apple ProRes 422 HQ)",
         ExportFormat::ProRes4444 => "QuickTime (Apple ProRes 4444)",
+        ExportFormat::ProRes4444Xq => "QuickTime (Apple ProRes 4444 XQ)",
         ExportFormat::QuickTimeAnimation => "QuickTime (Animation)",
     }
 }
@@ -4341,7 +4348,6 @@ pub(crate) const ZH: &[(&str, &str)] = &[
         "This format has no alpha channel.",
         "此格式没有 Alpha 通道。",
     ),
-    ("ProRes export requires macOS.", "ProRes 导出需要 macOS。"),
     (
         "BAE cannot yet decode H.264 4:2:2 10-bit on Windows. Convert the footage to ProRes or H.264 4:2:0 first.",
         "Windows 版 BAE 暂时无法解码 H.264 4:2:2 10 位素材。可以先转成 ProRes 或 H.264 4:2:0。",
@@ -5707,6 +5713,7 @@ mod tests {
                 format_available(f),
                 f == ExportFormat::Wav
                     || f == ExportFormat::QuickTimeAnimation
+                    || f.is_prores()
                     || f.is_image()
                     || cfg!(target_os = "macos"),
                 "{f:?}"
@@ -5873,7 +5880,6 @@ mod tests {
         let formats: Vec<_> = [
             ExportFormat::H264,
             ExportFormat::ProRes4444,
-            #[cfg(target_os = "macos")]
             ExportFormat::ProRes422,
             #[cfg(any(windows, target_os = "macos"))]
             ExportFormat::QuickTimeH264,

@@ -218,8 +218,8 @@ fn args(cmd: clap::Command) -> clap::Command {
             .value_name("FORMAT")
             .value_parser(ExportFormat::NAMES)
             .help(
-                "png | tiff | jpeg | exr image sequences, wav, h264 | hevc | mov-h264 | mov-hevc | mov-animation movies, or prores (422 HQ) | \
-                 prores4444 on macOS. Default: from the -o extension, else png",
+                "png | tiff | jpeg | exr image sequences, wav, h264 | hevc | mov-h264 | mov-hevc | mov-animation | \
+                 prores-proxy | prores-lt | prores422 | prores (422 HQ) | prores4444 | prores4444-xq movies. Default: from the -o extension, else png",
             ),
     )
     .arg(
@@ -641,13 +641,13 @@ fn run(
             format.name()
         );
     }
-    let needs_avfoundation = match format {
-        ExportFormat::QuickTimeAnimation => false,
-        ExportFormat::QuickTimeH264 | ExportFormat::QuickTimeHevc => !cfg!(windows),
-        _ => format.is_quicktime(),
-    };
-    if needs_avfoundation && !cfg!(target_os = "macos") {
-        anyhow::bail!("{} export needs macOS", format.name());
+    // (Linux has no system encoder.)
+    if matches!(
+        format,
+        ExportFormat::QuickTimeH264 | ExportFormat::QuickTimeHevc
+    ) && !cfg!(any(windows, target_os = "macos"))
+    {
+        anyhow::bail!("{} export needs macOS or Windows", format.name());
     }
     let out_pattern = m.get_one::<PathBuf>("out").cloned().unwrap_or_else(|| {
         PathBuf::from(if sequence && format.is_image() {
