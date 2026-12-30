@@ -822,6 +822,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "bae-headless"
+version = "0.2.12"
+dependencies = [
+ "bae-actions",
+ "bae-agent",
+ "bae-anim",
+ "bae-app",
+ "bae-gpu",
+ "bae-media",
+ "bae-model",
+ "bae-motion",
+ "bae-prefs",
+ "bae-render",
+ "bae-text",
+ "tempfile",
+ "tracing",
+]
+
+[[package]]
 name = "bae-host"
 version = "0.2.12"
 dependencies = [
@@ -1224,6 +1243,7 @@ dependencies = [
  "bae-cep",
  "bae-effects",
  "bae-gpu",
+ "bae-headless",
  "bae-host",
  "bae-hub",
  "bae-interop-ae",

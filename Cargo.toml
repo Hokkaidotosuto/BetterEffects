@@ -72,6 +72,7 @@ bae-app = { path = "crates/bae-app" }
 bae-catalog = { path = "crates/bae-catalog" }
 bae-delta = { path = "crates/bae-delta" }
 bae-host = { path = "crates/bae-host" }
+bae-headless = { path = "crates/bae-headless" }
 bae-import = { path = "crates/bae-import" }
 bae-i18n = { path = "crates/bae-i18n" }
 bae-platform = { path = "crates/bae-platform" }
@@ -371,6 +372,9 @@ opt-level = "z"
 opt-level = "s"
 [profile.release.package.bae-agent]
 opt-level = "z"
+# Headless host services shared by the command line, agents and the desktop app.
+[profile.release.package.bae-headless]
+opt-level = "s"
 [profile.release.package.bae-ui-motion]
 opt-level = "s"
 [profile.release.package.bae-motion]
