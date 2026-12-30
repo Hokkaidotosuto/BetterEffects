@@ -22,7 +22,7 @@ LAYER_GROUPS: dict[int, tuple[str, ...]] = {
         "bae-effects", "bae-interop-ae", "bae-interop-ai", "bae-extendscript", "bae-script",
         "bae-plugin", "bae-aex", "bae-cep", "bae-host", "bae-import", "bae-track", "bae-market",
         "bae-motion"),
-    4: ("bae-ui", "bae-ui-motion", "bae-ui-collab", "bae-ui-market"),
+    4: ("bae-headless", "bae-ui", "bae-ui-motion", "bae-ui-collab", "bae-ui-market"),
     5: ("bae", "bae-shell"),
 }
 LAYERS: dict[str, int] = {pkg: layer for layer, pkgs in LAYER_GROUPS.items() for pkg in pkgs}
