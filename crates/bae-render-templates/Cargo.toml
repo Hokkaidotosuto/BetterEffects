@@ -1,0 +1,28 @@
+[package]
+name = "bae-render-templates"
+description = "Headless render settings and output module templates (presets) for the render queue"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bae-anim.workspace = true
+bae-gpu.workspace = true
+bae-i18n.workspace = true
+bae-model.workspace = true
+bae-motion.workspace = true
+bae-platform.workspace = true
+bae-prefs.workspace = true
+bae-render.workspace = true
+bae-render-queue.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

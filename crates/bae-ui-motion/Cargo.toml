@@ -40,6 +40,8 @@ bae-platform.workspace = true
 # The viewer shares its GPU and system RAM budgets with the media renderer.
 bae-render = { workspace = true, features = ["media"] }
 bae-render-queue.workspace = true
+# Render Settings / Output Module templates: headless library behind the UI adapter.
+bae-render-templates.workspace = true
 # Probing files for File > Import (the app links bae-media through bae-render's
 # `media` feature already).
 bae-media.workspace = true

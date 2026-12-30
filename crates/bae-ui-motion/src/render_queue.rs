@@ -20,7 +20,7 @@ use bae_model::{FrameRate, PrimPath, Stage, Time};
 use bae_motion::query::CompInfo;
 #[cfg(test)]
 use bae_render::AnimEvaluator;
-use bae_render::{ExportFormat, LayerSwitchUse, ProxyUse, RenderError, SourceProvider, SwitchUse};
+use bae_render::{ExportFormat, ProxyUse, RenderError, SourceProvider, SwitchUse};
 use bae_ui::Accessible as _;
 use bae_ui::theme::color;
 use bae_ui::{Panel, PanelContext, TabInfo, tr};
@@ -975,7 +975,7 @@ impl RenderQueuePanel {
                 if let Some(store) = store
                     && let Err(e) = store.save("", &Template::DefaultFilename(pattern))
                 {
-                    queue.lock().set_error(Some(e));
+                    queue.lock().set_error(Some(templates::error_text(e)));
                 }
             }
             Some((id, QueueLink::Make(module, template))) => {
@@ -2099,6 +2099,7 @@ mod motion_blur_test;
 #[cfg(test)]
 mod tests {
     use bae_model::{Project, TimeRange, Value};
+    use bae_render::LayerSwitchUse;
     use std::sync::Mutex;
     use std::sync::atomic::Ordering;
     use std::time::Instant;
@@ -2193,28 +2194,6 @@ mod tests {
         assert_eq!(item.outputs[0].output, first);
     }
 
-    /// Templates saved by the previous version are kept, not reset.
-    #[test]
-    fn version_1_templates_load() {
-        use bae_platform::{SettingsFile, settings::LoadStatus};
-        let dir = tempfile::tempdir().unwrap();
-        let file = dir.path().join("render-templates.json");
-        std::fs::write(
-            &file,
-            r#"{"kind":"render-queue-templates","version":1,"data":{
-                "render":{"Half":{"Custom":[0,352800000]}},
-                "outputs":{"Mov":{"format":"prores","alpha":false,"mbps":20.0}},
-                "names":{},"default_name":null}}"#,
-        )
-        .unwrap();
-        let loaded = SettingsFile::<Library>::new(&file).load();
-        assert_eq!(loaded.status, LoadStatus::Migrated { from: 1 });
-        let render = &loaded.value.render["Half"];
-        assert_eq!(render.span, Span::Custom(Time(0), Time(352_800_000)));
-        assert_eq!(render.resolution, QueueResolution::Full);
-        assert!(loaded.value.outputs["Mov"].pcm_audio);
-    }
-
     /// CBR on an encoder without a constant bit rate: the item says under
     /// "Done (with Warnings)" that the movie is VBR, in the UI language.
     #[test]
@@ -2236,66 +2215,6 @@ mod tests {
         assert_eq!(
             chinese.map(|(_, zh)| *zh),
             Some("这台电脑的编码器没有固定码率，已按 VBR 导出")
-        );
-    }
-
-    /// Bitrate Encoding is part of an output module template; templates
-    /// saved before it are VBR, 1 pass.
-    #[test]
-    fn output_templates_keep_the_bitrate_encoding() {
-        let module = |constant| {
-            let mut module =
-                QueueOutput::new(ExportFormat::H264, "/r/x.mp4".into(), Default::default());
-            module.constant_bit_rate = constant;
-            module
-        };
-        let saved = serde_json::to_string(&templates::Output::capture(&module(true))).unwrap();
-        let constant: templates::Output = serde_json::from_str(&saved).unwrap();
-        assert!(constant.matches(&module(true)) && !constant.matches(&module(false)));
-        let mut applied = module(false);
-        constant.apply(&mut applied);
-        assert!(applied.constant_bit_rate);
-        let old: templates::Output =
-            serde_json::from_str(r#"{"format":"h264","alpha":false,"mbps":15.0}"#).unwrap();
-        assert!(old.matches(&module(false)) && !old.matches(&module(true)));
-        old.apply(&mut applied);
-        assert!(!applied.constant_bit_rate);
-    }
-
-    #[test]
-    fn user_templates_round_trip_and_apply_to_another_composition() {
-        let source = comp_info("/comps/a", "A");
-        let mut target = comp_info("/comps/b", "B");
-        target.frame_rate = FrameRate::FPS_24;
-        target.work_area = bae_model::TimeRange::new(Time::ZERO, Time::ONE_SECOND);
-        let mut queue = RenderQueue::default();
-        let id = queue.add(&source, Path::new("output"));
-        let item = queue.item_mut(id).unwrap();
-        assert_eq!(item.time_span().range(&target), (0, 23));
-        item.start = 0;
-        item.end = 14;
-        item.resolution = QueueResolution::Third;
-        let custom = templates::Render::capture(item);
-        item.outputs[0].set_format(ExportFormat::Tiff);
-        item.outputs[0].channels = Channels::RgbAlpha;
-        let mut lib = Library::default();
-        lib.render.insert("半秒".into(), custom);
-        lib.outputs.insert(
-            "带透明".into(),
-            templates::Output::capture(&item.outputs[0]),
-        );
-        let restored: Library = serde_json::from_value(serde_json::to_value(lib).unwrap()).unwrap();
-        item.resolution = QueueResolution::Full;
-        restored.render["半秒"].apply(item, &target);
-        assert_eq!((item.start, item.end), (0, 11));
-        assert_eq!(item.resolution, QueueResolution::Third);
-        assert_eq!(
-            restored.outputs["带透明"].settings().unwrap(),
-            (
-                ExportFormat::Tiff,
-                Channels::RgbAlpha,
-                DEFAULT_BIT_RATE_MBPS
-            )
         );
     }
 

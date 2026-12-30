@@ -566,7 +566,7 @@ pub(crate) fn save_template(
             templates::Template::Output(templates::Output::capture(module))
         }
     };
-    store.save(name, &template)?;
+    store.save(name, &template).map_err(templates::error_text)?;
     Ok(Value::Null)
 }
 

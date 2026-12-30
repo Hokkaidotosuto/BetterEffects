@@ -267,7 +267,7 @@ impl RenderTemplates {
                 match store.replace(self.library.clone()) {
                     Ok(()) => false,
                     Err(e) => {
-                        self.error = Some(e);
+                        self.error = Some(templates::error_text(e));
                         true
                     }
                 }
@@ -416,7 +416,12 @@ impl RenderTemplates {
         };
         let picker = cx.resources.get::<SharedFilePicker>();
         if let Some(file) = picker.and_then(|p| p.0.save(&request)) {
-            self.error = self.library.only(self.output).write(&file).err();
+            self.error = self
+                .library
+                .only(self.output)
+                .write(&file)
+                .err()
+                .map(templates::error_text);
         }
     }
 
@@ -437,7 +442,7 @@ impl RenderTemplates {
                     self.error = None;
                     self.select(self.selected.clone());
                 }
-                Err(e) => self.error = Some(e),
+                Err(e) => self.error = Some(templates::error_text(e)),
             }
         }
     }

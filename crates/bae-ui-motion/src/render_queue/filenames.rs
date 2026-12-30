@@ -280,7 +280,7 @@ impl Editor {
                     context.apply(module, &self.pattern);
                     return true;
                 }
-                Err(e) => self.error = Some(e),
+                Err(e) => self.error = Some(templates::error_text(e)),
             }
         }
         match shown {
