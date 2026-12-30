@@ -30,12 +30,12 @@ def metadata(packages: dict[str, list[dict]]) -> dict:
 
 
 class LayerTable(unittest.TestCase):
-    def test_table_has_45_unique_packages_across_layers_0_to_5(self):
+    def test_table_has_47_unique_packages_across_layers_0_to_5(self):
         self.assertEqual(set(LAYER_GROUPS), {0, 1, 2, 3, 4, 5})
-        self.assertEqual({k: len(v) for k, v in LAYER_GROUPS.items()}, {0: 7, 1: 4, 2: 9, 3: 19, 4: 4, 5: 2})
+        self.assertEqual({k: len(v) for k, v in LAYER_GROUPS.items()}, {0: 7, 1: 4, 2: 9, 3: 21, 4: 4, 5: 2})
         raw_count = sum(len(v) for v in LAYER_GROUPS.values())
-        self.assertEqual(raw_count, 45)
-        self.assertEqual(len(LAYERS), 45)
+        self.assertEqual(raw_count, 47)
+        self.assertEqual(len(LAYERS), 47)
         self.assertEqual(EXCLUDED, {"xtask", "bae-dep-probe"})
         self.assertTrue(EXCLUDED.isdisjoint(LAYERS))
 
@@ -43,6 +43,7 @@ class LayerTable(unittest.TestCase):
         expected = {
             "bae-catalog": 0, "bae-delta": 0, "bae-update": 1,
             "bae-motion": 3,
+            "bae-render-queue": 3, "bae-render-templates": 3,
             "bae-host": 3, "bae-import": 3, "bae-track": 3, "bae-market": 3,
             "bae-ui-market": 4, "bae-shell": 5,
         }
